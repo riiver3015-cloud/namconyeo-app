@@ -78,6 +78,9 @@ ul, ol { margin:0; padding-left:1.2em; }
 .slot img { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:8px; display:block; background:var(--bg); }
 label.btn.up { display:inline-flex; align-items:center; justify-content:center; min-height:44px; cursor:pointer; font-size:.88rem; padding:6px 14px; border-radius:8px; border:1px dashed var(--muted); color:var(--fg); }
 .slot label.btn.up { width:100%; aspect-ratio:3/4; }
+.gslots .slot img { touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+.gslots .slot.drop-on { outline:3px dashed var(--accent); outline-offset:2px; border-radius:8px; }
+.gghost { position:fixed; z-index:80; width:90px; aspect-ratio:3/4; object-fit:cover; border-radius:8px; pointer-events:none; opacity:.85; box-shadow:0 4px 14px rgba(0,0,0,.35); transform:translate(-50%,-50%); }
 .repbox { display:flex; flex-direction:column; gap:10px; margin-top:12px; } .repbox h4 { margin:10px 0 0; font-size:.9rem; }
 .buy { display:grid; grid-template-columns:64px 1fr 1.4fr .7fr .8fr auto; gap:6px; align-items:start; } .buy textarea { grid-column:2 / -2; min-height:44px; }
 @media (max-width:640px) { .buy { grid-template-columns:64px 1fr 1fr; } .buy textarea { grid-column:2 / -1; } .buy .bthumb { grid-row:span 3; } }
@@ -473,6 +476,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         }
       };
       draw();
+      return draw;
     };
     // 여러 장 칸 (택·코디)
     const gallery = (parent, list, tag, label) => {
@@ -553,13 +557,55 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const s6 = step(6, '어울리는 이미지 고르기', '여러 개 골라도 돼요.');
     chipRow(s6, 'image', null, R.IMAGE[0][2], true, rep.image);
     // 7. 안경
-    const s7 = step(7, '안경 씌워 찍고 어울리는 안경 고르기', '종류마다 사진을 찍고 순위를 누르세요. 사진이 없으면 사전 준비 때 그린 예상도가 리포트에 들어가요.');
-    const g7 = el('div', 'slots'); s7.append(g7);
+    const s7 = step(7, '안경 씌워 찍고 어울리는 안경 고르기', '4장을 한 번에 올리면 안경 X → 뿔테 → 하금테 → 실버테 순서로 들어가요. 자리가 틀리면 사진을 끌어서 다른 칸에 놓으면 서로 바뀌어요. 그다음 순위를 누르세요. 사진이 없으면 사전 준비 때 그린 예상도가 리포트에 들어가요.');
+    const g7 = el('div', 'slots gslots');
+    { // 4장 한 번에 올리기
+      const row = el('div'); row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px';
+      const lab = el('label', 'btn primary'); const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.hidden = true; lab.append('안경 사진 4장 한 번에 올리기', inp);
+      const msg = el('span', 'cap'); row.append(lab, msg); s7.append(row);
+      inp.onchange = async () => {
+        const files = [...inp.files].slice(0, 4); inp.value = ''; if (!files.length) return;
+        // 4장이면 네 칸을 모두 새로 채우고, 적으면 빈 칸부터 채움
+        const keys = R.GLASSES.map(([k]) => k); const targets = files.length >= 4 ? keys : keys.filter((k) => !rep.glass_photos[k]);
+        if (!targets.length) { msg.textContent = '빈 칸이 없어요. 4장을 고르면 네 칸을 모두 바꿔요.'; return; }
+        lab.firstChild.textContent = '올리는 중…';
+        try {
+          for (let i = 0; i < Math.min(files.length, targets.length); i++) { msg.textContent = `${i + 1}/${Math.min(files.length, targets.length)}`; rep.glass_photos[targets[i]] = await upload(files[i], 'glass_' + targets[i]); }
+          queueSave(); gDraw.forEach((d) => d()); msg.textContent = '다 넣었어요. 자리가 틀린 사진은 끌어서 바꾸세요.';
+        } catch (e) { msg.textContent = '실패: ' + e.message; }
+        lab.firstChild.textContent = '안경 사진 4장 한 번에 올리기';
+      };
+    }
+    s7.append(g7);
+    const gDraw = [];
     R.GLASSES.forEach(([k, l]) => {
-      const cell = el('div'); g7.append(cell);
-      slot(cell, l, () => rep.glass_photos[k], (v) => { rep.glass_photos[k] = v; }, 'glass_' + k);
+      const cell = el('div'); cell.dataset.gk = k; g7.append(cell);
+      gDraw.push(slot(cell, l, () => rep.glass_photos[k], (v) => { rep.glass_photos[k] = v; }, 'glass_' + k));
       chipRow(cell, 'g_' + k, null, R.GLASS_RANKS, false, rep.glasses[k]);
     });
+    { // 사진을 끌어서 다른 칸에 놓으면 두 칸의 사진이 바뀜 (마우스·손가락 모두)
+      let drag = null;
+      const cellAt = (x, y) => document.elementFromPoint(x, y)?.closest('[data-gk]');
+      const clear = () => g7.querySelectorAll('.drop-on').forEach((x) => x.classList.remove('drop-on'));
+      g7.addEventListener('pointerdown', (e) => {
+        const im = e.target.closest('.slot img'); const cell = im?.closest('[data-gk]'); if (!im || !cell || !rep.glass_photos[cell.dataset.gk]) return;
+        e.preventDefault(); drag = { from: cell.dataset.gk, x0: e.clientX, y0: e.clientY, ghost: null, id: e.pointerId }; try { im.setPointerCapture(e.pointerId); } catch {}
+      });
+      g7.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (!drag.ghost) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return; const src = g7.querySelector(`[data-gk="${drag.from}"] .slot img`); drag.ghost = el('img', 'gghost'); drag.ghost.src = src?.src || ''; drag.ghost.alt = ''; document.body.append(drag.ghost); }
+        drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+        clear(); const c = cellAt(e.clientX, e.clientY); if (c && c.dataset.gk !== drag.from) c.querySelector('.slot')?.classList.add('drop-on');
+      });
+      const end = (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const d = drag; drag = null; clear(); if (!d.ghost) return; d.ghost.remove();
+        const c = e.type === 'pointerup' ? cellAt(e.clientX, e.clientY) : null; const to = c?.dataset.gk; if (!to || to === d.from) return;
+        const gp = rep.glass_photos; [gp[d.from], gp[to]] = [gp[to] || null, gp[d.from]];
+        queueSave(); const ks = R.GLASSES.map(([k]) => k); gDraw[ks.indexOf(d.from)](); gDraw[ks.indexOf(to)]();
+      };
+      g7.addEventListener('pointerup', end); g7.addEventListener('pointercancel', end);
+    }
     // 8. 헤어
     const isHM = /헤메/.test(s.service || '');
     const s8 = step(8, isHM ? '헤어 · 메이크업 · 향수 (고객용 초안 → 선생님 코멘트)' : '헤어 · 향수');
