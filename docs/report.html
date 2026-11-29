@@ -365,8 +365,9 @@ if (PDF_MODE) {
     hd(p, title); const g = el('div', 'grid g4'); ba.forEach(([, cap], i) => { if (!us[i]) return; const f = img(us[i], cap, 'ph'); f.append(el('figcaption', null, cap)); g.append(f); }); p.append(g);
   };
   // 향수: AI 문구(첫 문단 + "1. 이름" + "ㄴ> 두 줄")를 첫 문단 + 향수별 표로 보여 줌. 형식이 다르면 문구 그대로
+  const SHOW_PF = false; // 향수는 후기 이벤트로 따로 드림 → 리포트에서는 뺌 (다시 넣으려면 true)
   const perfume = (p) => {
-    if (!rep.pf_text) return; hd(p, '어울리는 향수');
+    if (!SHOW_PF || !rep.pf_text) return; hd(p, '어울리는 향수');
     const intro = [], items = [];
     rep.pf_text.split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => {
       const m = l.match(/^(\d+)[.)]\s*(.+)$/);
@@ -401,9 +402,9 @@ if (PDF_MODE) {
     if (rep.mk_steps) { hd(pm, '맞춤 메이크업 순서'); table(pm, [['순서', rep.mk_steps]]); }
     if (!brow && !cos.length && !rep.mk_steps) warns.push('07 메이크업: 눈썹 모양 · 화장품 · 메이크업 순서가 비어 있어요.');
     await beforeAfter(pm, 'makeup', '메이크업 BEFORE · AFTER');
-    if (rep.pf_text) { const pp = page(); head(pp, '08 향수'); perfume(pp); }
+    if (SHOW_PF && rep.pf_text) { const pp = page(); head(pp, '08 향수'); perfume(pp); }
   } else {
-    const p7 = page(); head(p7, '06 헤어스타일 · 향수');
+    const p7 = page(); head(p7, SHOW_PF && rep.pf_text ? '06 헤어스타일 · 향수' : '06 헤어스타일');
     if (hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7); }
     const rows = [['추천 헤어스타일', styleName], ['미용실 요청법', rep.hair_request]].filter(([, v]) => v);
     if (rows.length) table(p7, rows);
@@ -411,7 +412,7 @@ if (PDF_MODE) {
   }
 
   // ---- 동행쇼핑 ----
-  const shopTitle = (isHM ? (rep.pf_text ? '09' : '08') : '07') + ' 동행쇼핑';
+  const shopTitle = (isHM ? (SHOW_PF && rep.pf_text ? '09' : '08') : '07') + ' 동행쇼핑';
   const p8 = page(); head(p8, shopTitle);
   const p8tail = []; const mark = (fn) => { const n0 = p8.childNodes.length; fn(); p8tail.push(...[...p8.childNodes].slice(n0)); }; // A4를 넘치면 다음 장으로 옮길 부분 (공식 · TIP)
   if (uShop.length) { const g = el('div', 'grid g3'); uShop.slice(0, 6).forEach((u, i) => g.append(img(u, '동행쇼핑 ' + (i + 1), 'ph'))); p8.append(g); }
@@ -437,7 +438,7 @@ if (PDF_MODE) {
       const byPid = Object.fromEntries(buys.filter((b) => b.pid).map((b) => [b.pid, b]));
       const paths = [...new Set(outfits.flatMap((o) => (o.items || []).map((k) => byPid[k]?.photo).filter(Boolean)))];
       const us = await sign('survey-photos', paths); const urlOf = Object.fromEntries(paths.map((p, i) => [p, us[i]]));
-      const num = isHM ? (rep.pf_text ? '10' : '09') : '08';
+      const num = isHM ? (SHOW_PF && rep.pf_text ? '10' : '09') : '08';
       const cat = (t) => /코트|자켓|재킷|블루종|점퍼|패딩|아우터|카디건|가디건|무스탕|베스트|트러커/.test(t) ? 0 : /팬츠|바지|슬랙스|치노|트라우저|쇼츠|데님|진/.test(t) ? 2 : /슈즈|신발|부츠|스니커즈|로퍼|더비|첼시|샌들|구두/.test(t) ? 3 : 1;
       { // 확인할 것: 안 쓴 옷 · 거의 같은 코디 · 피하라는 색 대비 · 공식과 다른 코디
         const used = new Set(outfits.flatMap((x) => x.items || []));
