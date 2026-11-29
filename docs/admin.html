@@ -561,7 +561,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const g7 = el('div', 'slots gslots');
     { // 4장 한 번에 올리기
       const row = el('div'); row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px';
-      const lab = el('label', 'btn primary'); const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.hidden = true; lab.append('안경 사진 4장 한 번에 올리기', inp);
+      const lab = el('label', 'btn primary'); const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.hidden = true; lab.style.cssText = 'display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:8px;background:var(--accent);color:var(--accent-fg);cursor:pointer;font-size:.88rem'; lab.append('안경 사진 4장 한 번에 올리기', inp);
       const msg = el('span', 'cap'); row.append(lab, msg); s7.append(row);
       inp.onchange = async () => {
         const files = [...inp.files].slice(0, 4); inp.value = ''; if (!files.length) return;
