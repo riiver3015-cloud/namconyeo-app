@@ -73,6 +73,8 @@ ul, ol { margin:0; padding-left:1.2em; }
 .step.done .num { background:var(--ok); } .step .tick { margin-left:auto; color:var(--ok); font-weight:700; }
 .step .sub { font-size:.8rem; color:var(--muted); margin:4px 0 -4px; }
 .slots { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+.newsbar { position:sticky; top:0; z-index:30; display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 14px; border-radius:10px; background:var(--accent); color:var(--accent-fg); }
+.newsbar .btn { background:var(--panel); color:var(--fg); }
 .aistep { border-style:dashed; } .ainote { color:var(--warn); }
 .slot { display:flex; flex-direction:column; gap:6px; align-items:flex-start; } .slot b { font-size:.82rem; font-weight:500; color:var(--muted); }
 .slot img { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:8px; display:block; background:var(--bg); }
@@ -151,7 +153,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   <div class="listbar" id="listbar" hidden><button class="btn" type="button" id="toggleList" aria-controls="app" aria-expanded="true">◀ 고객 목록 숨기기</button></div>
   <div id="app" class="layout" hidden>
     <nav class="card" aria-label="고객 목록">
-      <div class="top"><h2 style="margin:0">고객</h2><select id="filter" style="width:auto"><option value="upcoming">다가오는 컨설팅</option><option value="new">일정 미정</option><option value="all">전체</option></select></div>
+      <div class="top"><h2 style="margin:0">고객</h2><select id="filter" style="width:auto"><option value="upcoming">다가오는 컨설팅</option><option value="new">일정 미정</option><option value="todo">리포트 미완성</option><option value="all">전체</option></select></div>
       <div class="list" id="list"></div>
     </nav>
 
@@ -170,7 +172,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <label class="field">서비스<select data-in="service"><option value="">선택</option><option>오프라인</option><option>오프라인+헤메</option><option>오프라인+헤메+촬영</option><option>온라인 컨설팅</option></select></label>
       <label class="field">쇼핑 지역 (예약 시트 T열)<select data-in="shop_area"><option value="">미정</option><option>잠실</option><option>여의도</option></select></label>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" data-act="reanalyze">AI 계획서 다시 만들기</button><span class="cap" data-f="metamsg"></span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" data-act="reanalyze">AI 계획서 다시 만들기</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
+    <div data-f="delbox" hidden style="margin-top:10px"></div>
   </div>
   <nav class="tabs" data-f="toc" aria-label="목록" role="tablist"></nav>
   <div data-f="day" style="display:flex;flex-direction:column;gap:16px"></div>
@@ -221,8 +224,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     ['color_temp', '온도', ['웜', '쿨', '뉴트럴']],
     ['style', '스타일', ['캐쥬얼', '댄디', '포멀', '스트리트', '아메카지']],
   ];
-  const state = { surveys: [], plans: {}, onsite: {}, current: null, checks: [] };
-  const today = () => { const d = new Date(); return d.toISOString().slice(0, 10); };
+  const state = { surveys: [], plans: {}, onsite: {}, current: null, checks: [], local: {}, seen: {} };
+  // 마지막으로 만지거나 입력한 시각 (새 소식이 와도 입력 중이면 화면을 그대로 둠)
+  ['input', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { window.__nkTouch = Date.now(); }, true));
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
   // 대표님 체형 분류 기준 v1.0
   function classify(h, w, s, wa, hi) {
@@ -259,6 +264,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const { data: adm } = await sb.from('admins').select('user_id').eq('user_id', session.user.id);
     if (!adm || !adm.length) { $('#noadmin').hidden = false; return; }
     $('#app').hidden = false; $('#listbar').hidden = false;
+    addBackup();
     let hide = false; try { hide = localStorage.getItem('nk-list-hidden') === '1'; } catch {}
     setList(hide);
     await loadAll();
@@ -280,6 +286,38 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     $('#detail').replaceChildren(el('p', 'muted card', '왼쪽에서 고객을 골라 주세요.'));
     window.scrollTo({ top: 0 });
   };
+  // ---------- 데이터 백업 (표 전체를 파일 하나로 내려받기. 사진 파일은 경로만) ----------
+  const BACKUP_TABLES = ['surveys', 'plans', 'onsite', 'lookbook', 'settings', 'stylist_links', 'stylist_uploads', 'stylist_staff', 'stylist_comments', 'stylist_picks'];
+  function addBackup() {
+    const b = el('button', 'btn', '데이터 백업'); b.type = 'button';
+    const m = el('span');
+    const note = () => {
+      let last = 0; try { last = +localStorage.getItem('nk-backup-at') || 0; } catch {}
+      const d = last ? Math.floor((Date.now() - last) / 864e5) : null;
+      m.textContent = d == null ? ' 이 기기에서 백업한 적 없음' : d >= 7 ? ` 마지막 백업 ${d}일 전 — 백업해 주세요` : ` 마지막 백업 ${d ? d + '일 전' : '오늘'}`;
+      m.className = d == null || d >= 7 ? 'warn' : '';
+    };
+    b.onclick = async () => {
+      b.disabled = true; b.textContent = '백업 중…';
+      try {
+        const out = { made_at: new Date().toISOString(), note: '남코녀 관리자 데이터 백업. 사진 파일 자체는 없고 저장 위치(경로)만 들어 있어요. 고객 개인정보가 들어 있으니 안전한 곳에 보관하세요.', tables: {} };
+        for (const tb of BACKUP_TABLES) {
+          const rows = []; let err = null;
+          for (let from = 0; ; from += 1000) {
+            const { data, error } = await sb.from(tb).select('*').range(from, from + 999);
+            if (error) { err = error.message; break; }
+            rows.push(...data); if (data.length < 1000) break;
+          }
+          out.tables[tb] = err ? { error: err } : rows;
+        }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
+        a.download = `남코녀_백업_${today()}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        try { localStorage.setItem('nk-backup-at', String(Date.now())); } catch {}
+      } catch (e) { alert('백업 실패: ' + e.message); }
+      b.disabled = false; b.textContent = '데이터 백업'; note();
+    };
+    note(); $('#who').append(' ', b, m);
+  }
   async function logout() { await sb.auth.signOut(); location.reload(); }
   $('#logout2').onclick = logout;
   $('#pwform').addEventListener('submit', async (ev) => {
@@ -307,7 +345,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   };
 
   // ---------- 데이터 ----------
-  async function loadAll() {
+  async function loadAll(soft) {
     const [s, p, o] = await Promise.all([
       sb.from('surveys').select('*').order('created_at', { ascending: false }),
       sb.from('plans').select('*'),
@@ -316,15 +354,35 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     state.surveys = s.data || [];
     state.plans = Object.fromEntries((p.data || []).map((r) => [r.survey_id, r]));
     state.onsite = Object.fromEntries((o.data || []).map((r) => [r.survey_id, r]));
+    // 방금 입력해서 아직 서버에 덜 들어간 내 기록이 더 새로우면 내 것을 씀 (입력한 글자가 화면에서 사라지지 않게)
+    for (const [k, r] of Object.entries(state.local)) { const d = state.onsite[k]; if (!d || Date.parse(r.updated_at) > Date.parse(d.updated_at)) state.onsite[k] = r; }
     // 설명 모드에서 '닫기'로 돌아오면 보던 고객을 다시 엶
     if (!state.current) { try { const back = sessionStorage.getItem('nk_back'); sessionStorage.removeItem('nk_back'); if (back && state.surveys.some((x) => x.id === back)) state.current = back; } catch (e) {} }
     renderList();
-    if (state.current) renderDetail(state.current);
+    if (state.current && !soft) renderDetail(state.current);
   }
+  // 새 소식(AI 계획서 완성, 사진 선·도형, 선생님 업로드, 새 설문)이 오면 목록만 바로 바꾸고,
+  // 보고 있는 고객 화면은 입력 중이 아닐 때만 다시 그림. 입력 중이면 위에 '새 내용' 알림만 띄움
   function subscribe() {
-    sb.channel('nk').on('postgres_changes', { event: '*', schema: 'public', table: 'plans' }, loadAll)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'surveys' }, loadAll)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'stylist_uploads' }, loadAll).subscribe();
+    let t = null; const ids = new Set();
+    const on = (pl) => {
+      const r = pl.new || pl.old || {}; ids.add(r.survey_id || r.id);
+      clearTimeout(t); t = setTimeout(async () => { const mine = state.current && ids.has(state.current); ids.clear(); await loadAll(true); if (mine) remoteUpdate(); }, 800);
+    };
+    sb.channel('nk').on('postgres_changes', { event: '*', schema: 'public', table: 'plans' }, on)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'surveys' }, on)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'stylist_uploads' }, on).subscribe();
+  }
+  function remoteUpdate() {
+    if (window.__nkBusy && window.__nkBusy()) { showNews(); return; }
+    renderDetail(state.current);
+  }
+  function showNews() {
+    const d = $('#detail'); if (d.querySelector('.newsbar')) return;
+    const bar = el('div', 'newsbar'); const b = el('button', 'btn', '지금 새로 보기'); b.type = 'button';
+    b.onclick = async () => { if (window.__nkFlush) await window.__nkFlush(); renderDetail(state.current); };
+    bar.append(el('span', null, '새 내용이 도착했어요 (AI 계획서·사진 선·선생님 업로드). 입력 중이라 화면은 그대로 뒀어요.'), b);
+    d.prepend(bar);
   }
 
   // ---------- 목록 ----------
@@ -334,13 +392,24 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     let rows = state.surveys.slice();
     if (f === 'upcoming') rows = rows.filter((s) => s.consult_date && s.consult_date >= t).sort((a, b) => (a.consult_date + (a.consult_time || '')).localeCompare(b.consult_date + (b.consult_time || '')));
     if (f === 'new') rows = rows.filter((s) => !s.consult_date);
+    // 지난 컨설팅 중 빠진 것이 있는 고객 (현장 기록·체형·구매한 옷·리포트 완성하기)
+    const todo = (s) => {
+      if (!s.consult_date || s.consult_date >= t) return null;
+      const o = state.onsite[s.id], r = o?.report || {}, miss = [];
+      if (!o) miss.push('현장 기록 없음');
+      else { if (!o.body_type) miss.push('체형'); if (!(r.purchases || []).length) miss.push('구매한 옷'); if (!Object.keys(r.ai_last || {}).length) miss.push('리포트 완성하기'); }
+      return miss.length ? miss : null;
+    };
+    { const opt = $('#filter option[value="todo"]'); if (opt) opt.textContent = `리포트 미완성 (${state.surveys.filter(todo).length})`; }
+    if (f === 'todo') rows = rows.filter(todo).sort((a, b) => b.consult_date.localeCompare(a.consult_date));
     const list = $('#list'); list.replaceChildren();
-    if (!rows.length) list.append(el('p', 'cap', f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : '아직 설문이 없어요.'));
+    if (!rows.length) list.append(el('p', 'cap', f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : f === 'todo' ? '지난 컨설팅은 모두 리포트까지 끝났어요.' : '아직 설문이 없어요.'));
     rows.forEach((s) => {
       const b = el('button', 'item'); b.type = 'button'; b.setAttribute('aria-pressed', String(state.current === s.id));
       const r1 = el('div', 'row'); r1.append(el('b', null, s.name), statusPill(state.plans[s.id]));
       const when = s.consult_date ? `${s.consult_date.slice(5).replace('-', '/')} ${s.consult_time || ''}` : '일정 미정';
       b.append(r1, el('span', 'cap', `${when} · ${s.service || '서비스 미정'} · ${s.height_weight || ''}`));
+      if (f === 'todo') b.append(el('span', 'cap warn', '빠진 것: ' + todo(s).join(', ')));
       b.onclick = () => { try { sessionStorage.removeItem('nk_tab'); } catch (e) {} state.current = s.id; renderList(); renderDetail(s.id); };
       list.append(b);
     });
@@ -348,8 +417,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 
   // ---------- 상세 ----------
   window.__nkBeforeReload = async () => { if (window.__nkFlush) await window.__nkFlush(); if (state.current) sessionStorage.setItem('nk_back', state.current); };
+  let lastShown = null;
   async function renderDetail(id) {
     if (window.__nkFlush) window.__nkFlush();
+    const keepY = lastShown === id ? window.scrollY : null; lastShown = id;
     const s = state.surveys.find((x) => x.id === id); if (!s) return;
     const p = state.plans[id], o = state.onsite[id] || {};
     const node = $('#tpl').content.cloneNode(true);
@@ -996,20 +1067,42 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       f2('progress').textContent = `${n} / ${N} 단계`;
     };
     const f2 = (k) => root.querySelector(`[data-f="${k}"]`);
-    let timer = null, saving = Promise.resolve(true);
-    const saveOnsite = async () => {
+    let timer = null, saving = Promise.resolve(true), conflict = false;
+    // 이 화면이 알고 있는 저장 시각들 (불러온 것 + 이 브라우저가 저장한 것). 서버 기록이 이 밖이면 다른 기기가 고친 것
+    const seen = state.seen[id] || (state.seen[id] = new Set()); if (o.updated_at) seen.add(Date.parse(o.updated_at));
+    const showConflict = () => {
+      const m = f2('onmsg'); m.replaceChildren();
+      const a = el('button', 'btn', '다른 기기 내용 불러오기'), b = el('button', 'btn', '내 내용으로 덮어쓰기'); a.type = 'button'; b.type = 'button';
+      a.onclick = async () => {
+        const { data, error } = await sb.from('onsite').select('*').eq('survey_id', id).maybeSingle(); if (error) { alert('불러오기 실패: ' + error.message); return; }
+        delete state.local[id]; if (data) { state.onsite[id] = data; seen.add(Date.parse(data.updated_at)); } conflict = false; clearTimeout(timer); timer = null; renderDetail(id);
+      };
+      b.onclick = () => saveOnsite(true);
+      m.append(el('span', 'bad', '⚠ 다른 기기(휴대폰·PC)에서 이 고객의 현장 기록이 고쳐졌어요. 덮어쓰지 않도록 자동 저장을 멈췄어요. '), a, ' ', b);
+    };
+    const saveOnsite = async (force) => {
       clearTimeout(timer); timer = null;
       const row = collect(); progress(row);
+      state.local[id] = row; state.onsite[id] = row; seen.add(Date.parse(row.updated_at));
+      if (conflict && force !== true) return false;
       f2('onmsg').textContent = '저장 중…';
-      saving = sb.from('onsite').upsert(row).then(({ error }) => {
+      saving = (async () => {
+        if (force !== true) {
+          const { data: cur, error: e1 } = await sb.from('onsite').select('updated_at').eq('survey_id', id).maybeSingle();
+          if (!e1 && cur && !seen.has(Date.parse(cur.updated_at))) { conflict = true; showConflict(); return false; }
+        }
+        const { error } = await sb.from('onsite').upsert(row);
         f2('onmsg').textContent = error ? '⚠ 저장 실패: ' + error.message + ' — 인터넷 연결을 확인하고 "지금 저장"을 눌러 주세요.' : '자동 저장됨 ' + new Date().toLocaleTimeString('ko-KR');
-        if (!error) state.onsite[id] = row; return !error;
-      });
+        if (!error) { conflict = false; if (state.local[id] === row) delete state.local[id]; }
+        return !error;
+      })();
       return saving;
     };
-    const queueSave = () => { clearTimeout(timer); f2('onmsg').textContent = '입력 중…'; timer = setTimeout(saveOnsite, 1200); };
+    const queueSave = () => { clearTimeout(timer); if (!conflict) f2('onmsg').textContent = '입력 중…'; timer = setTimeout(saveOnsite, 1200); };
+    window.__nkBusy = () => !!timer || conflict || Date.now() - (window.__nkTouch || 0) < 20000 || (!!document.activeElement?.closest?.('#detail') && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
 
     const detail = $('#detail'); detail.replaceChildren(node);
+    if (keepY != null) requestAnimationFrame(() => window.scrollTo(0, keepY));
     { // 목록: 가로 메뉴. 누른 항목 하나만 보이고 나머지는 숨김. 기본은 '현장 기록'
       const toc = detail.querySelector('[data-f="toc"]'); toc.replaceChildren();
       const head = detail.querySelector('[data-f="title"]')?.closest('.card');
@@ -1039,7 +1132,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     root.addEventListener('input', queueSave);
     root.addEventListener('click', (e) => { if (e.target.closest('.chip') || e.target.matches('[data-check]')) queueSave(); });
     progress(collect());
-    window.onbeforeunload = () => (timer ? '아직 저장되지 않은 현장 기록이 있어요.' : undefined);
+    window.onbeforeunload = () => (timer || conflict ? '아직 저장되지 않은 현장 기록이 있어요.' : undefined);
 
     $('#detail [data-act="save-meta"]').onclick = async () => {
       const upd = {}; detail.querySelectorAll('[data-in]').forEach((i) => { upd[i.dataset.in] = i.value || null; });
@@ -1072,6 +1165,33 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       $('#detail [data-f="title"]').textContent = `${s.name} · ${s.age || '?'}세`;
       $('#detail [data-f="sub"]').textContent = `${s.phone} · 제출 ${new Date(s.created_at).toLocaleString('ko-KR')}`;
       factsMsg.textContent = '수정했어요. AI 계획서에 반영하려면 "AI 계획서 다시 만들기"를 눌러 주세요.';
+    };
+    $('#detail [data-act="delete-customer"]').onclick = () => {
+      const box = $('#detail [data-f="delbox"]'); if (!box.hidden) { box.hidden = true; return; }
+      box.hidden = false; box.replaceChildren();
+      const inp = el('input'); inp.placeholder = s.name; inp.style.maxWidth = '200px';
+      const go = el('button', 'btn', '영구 삭제'); go.type = 'button'; go.style.cssText = 'background:var(--bad);color:#fff;border-color:var(--bad)';
+      const no = el('button', 'btn', '취소'); no.type = 'button'; const msg = el('span', 'cap');
+      box.append(el('p', 'bad', `${s.name}님의 사전설문·사진·AI 계획서·현장 기록·선생님 업로드가 모두 지워지고 되돌릴 수 없어요. 먼저 위의 "데이터 백업"을 받아 두세요. 지우려면 고객 이름을 똑같이 입력하세요.`), inp, ' ', go, ' ', no, ' ', msg);
+      no.onclick = () => { box.hidden = true; };
+      go.onclick = async () => {
+        if (inp.value.trim() !== s.name) { msg.textContent = '이름이 달라요.'; return; }
+        go.disabled = true; msg.textContent = '지우는 중…';
+        try {
+          clearTimeout(timer); timer = null; window.__nkFlush = null; window.onbeforeunload = null; delete state.local[id];
+          const { data: files, error: le } = await sb.storage.from('survey-photos').list(id, { limit: 1000 }); if (le) throw le;
+          const paths = (files || []).filter((x) => x.name && x.id).map((x) => `${id}/${x.name}`);
+          if (paths.length) { const { error } = await sb.storage.from('survey-photos').remove(paths); if (error) throw error; }
+          const { data: ups, error: ue } = await sb.from('stylist_uploads').select('path').eq('survey_id', id); if (ue) throw ue;
+          const sp = (ups || []).map((u) => u.path).filter(Boolean);
+          if (sp.length) { const { error } = await sb.storage.from('stylist-uploads').remove(sp); if (error) throw error; }
+          const { data: gone, error: de } = await sb.from('surveys').delete().eq('id', id).select('id'); if (de) throw de;
+          if (!gone || !gone.length) throw new Error('설문이 지워지지 않았어요 (권한 확인 필요)');
+          state.surveys = state.surveys.filter((x) => x.id !== id); delete state.plans[id]; delete state.onsite[id]; state.current = null; lastShown = null;
+          renderList(); $('#detail').replaceChildren(el('p', 'muted card', `${s.name}님 정보를 모두 지웠어요 (사진·파일 ${paths.length + sp.length}개 포함).`));
+        } catch (e) { msg.textContent = '삭제 실패: ' + (e.message || e) + ' — 일부만 지워졌을 수 있어요. 다시 눌러 주세요.'; go.disabled = false; }
+      };
+      inp.focus();
     };
     $('#detail [data-act="reanalyze"]').onclick = async () => {
       $('#detail [data-f="metamsg"]').textContent = 'AI에게 다시 요청하는 중…';
