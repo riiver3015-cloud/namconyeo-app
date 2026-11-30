@@ -403,7 +403,7 @@ if (PDF_MODE) {
     table(p, items.map(([n, ls], i) => [`${i + 1}. ${n}`, ls.join(' ')]));
   };
   const styleName = hairNames[0] || rep.hair_style;
-  const hairSynth = (p) => { const names = [].concat(rep.hair_pick || []).filter(Boolean).slice(0, 3); return synth(p, 'hair', names, names.map((n) => (rep.hair_why_map || {})[n] || ''), '내 얼굴로 미리 보는 추천 헤어'); };
+  const hairSynth = (p) => { const names = [].concat((isHM && (H.pick || []).length ? H.pick : null) || ((rep.hair_pick || []).length ? rep.hair_pick : rep.pre_hair) || []).filter(Boolean).slice(0, 3); return synth(p, 'hair', names, names.map((n) => (rep.hair_why_map || {})[n] || ''), '내 얼굴로 미리 보는 추천 헤어'); };
 
   if (isHM) {
     const p7 = page(); head(p7, '06 헤어스타일');
