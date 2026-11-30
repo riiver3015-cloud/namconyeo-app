@@ -134,3 +134,6 @@ alter table public.onsite add column if not exists color_chroma text, add column
 
 -- 고객 리포트용 현장 기록 (이미지·스타일 방향·안경 순위·헤어 진단·구매 리스트·공식·동행쇼핑 사진 경로)
 alter table public.onsite add column if not exists report jsonb;
+
+-- 새 사전질문지 (2026-12-01): 탈모 고민 · 헤어 경험 · 골격 자가진단. 사진은 photos.v = 2 (표준 촬영) + video(동영상 장면) + natural(자연광)
+alter table public.surveys add column if not exists hair_loss text, add column if not exists hair_history text, add column if not exists bone_check text;
