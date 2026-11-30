@@ -39,6 +39,11 @@ figcaption { font-size:.85rem; margin-top:4px; text-align:center; }
 .synth figcaption { text-align:left; }
 .grid.one { grid-template-columns:1fr; width:62%; margin:0 auto; }
 .logo img { height:38px; width:auto; display:inline-block; }
+h2 small.badge { display:inline-block; border:1.5px solid var(--brown); color:var(--brown); border-radius:999px; padding:1px 10px; font-size:.78rem; font-weight:700; margin-left:10px; vertical-align:middle; }
+td.k small { display:block; font-weight:400; color:var(--muted); font-size:.72rem; line-height:1.35; margin-top:2px; }
+figcaption.small { white-space:pre-line; }
+.facepair { width:66%; margin-left:auto; margin-right:auto; }
+.tag-pre { display:inline-block; border:1px solid var(--brown); color:var(--brown); border-radius:999px; padding:0 8px; font-size:.72rem; margin-left:8px; }
 .prenote { margin-top:14px; font-size:.82rem; line-height:1.6; max-width:30em; }
 .bar-c { height:12px; border-radius:3px; margin-top:4px; }
 .cover { justify-content:center; }
@@ -91,7 +96,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=14"></script>
+<script src="nk-report.js?v=15"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -201,6 +206,10 @@ if (PDF_MODE) {
   if (PRE) t.append(el('div', 'meta prenote', '보내 주신 사진과 사전질문으로 미리 분석한 리포트예요. 퍼스널컬러와 골격은 컨설팅 당일 직접 확인해서 확정하고, 동행쇼핑 내용을 더해 최종 리포트를 보내 드려요.'));
   c.append(t);
 
+  // 한눈에 보기 (내용은 아래에서 값이 다 정해진 뒤 채움)
+  const pSum = page(); head(pSum, '한눈에 보기'); pSum.dataset.keep = '1';
+  const PREBADGE = '사전 예상 · 당일 확정';
+  const badge = (p) => { const sm = p.querySelector('h2 small'); if (sm) sm.classList.add('badge'); };
   // (사전질문지 페이지는 리포트에서 뺌 — 대시보드에서만 봄)
 
   // ---- 01 체형 진단 (첫 번째 기준: A / I / O / H / V) ----
@@ -224,7 +233,7 @@ if (PDF_MODE) {
   if (bodyFigs.length) { const g = el('div', 'grid g2'); bodyFigs.forEach(([r, u]) => { const f = img(u, r.caption); f.append(el('figcaption', null, r.caption)); g.append(f); }); p3.append(g); }
 
   // ---- 01 체형 진단 (두 번째 기준: 골격) ----
-  const p3b = page(); head(p3b, '01 체형 진단', '※ 참고용입니다');
+  const p3b = page(); head(p3b, '01 체형 진단', PRE ? PREBADGE : '※ 참고용입니다'); if (PRE) badge(p3b);
   hd(p3b, '골격 (스트레이트 · 웨이브 · 내추럴)');
   table(p3b, [['골격', chips(R.BONE, o.bone)]]);
   if (o.exception) p3b.append(el('p', 'note', o.exception));
@@ -236,7 +245,7 @@ if (PDF_MODE) {
   const faceFigs = figA.map((r, i) => [r, uFigA[i]]).filter(([r]) => /face_|head_/.test(r.path));
   if (faceKeys.length) { const g = el('div', 'grid g3'); faceKeys.forEach(([, l], i) => { const f = el('figure'); f.append(el('div', 'hd', l)); const im = img(uOnFace[i], l, 'ph sq'); f.append(im); g.append(f); }); p4.append(g); }
   else if (faceFigs.length) { const g = el('div', 'grid g3'); faceFigs.forEach(([r, u]) => { const f = img(u, r.caption); f.append(el('figcaption', null, r.caption)); g.append(f); }); p4.append(g); }
-  else if (uFace.length) { const g = el('div', 'grid g3'); uFace.slice(0, 3).forEach((u, i) => g.append(img(u, '얼굴 ' + (i + 1), 'ph sq'))); p4.append(g); }
+  else if (uFace.length) { const g = el('div', uFace.length === 2 ? 'grid g2 facepair' : 'grid g3'); uFace.slice(0, 3).forEach((u, i) => g.append(img(u, '얼굴 ' + (i + 1), 'ph sq'))); p4.append(g); }
   const mkFace = hasM('face', pFace) && (MK.face.outline || []).length >= 6;
   const faceShape = rep.face_shape || (mkFace ? MK.face.shape : '') || '';
   const thirds = (() => { // 상·중·하안부: 1단계 실측이 있으면 실측, 없으면 사진 위 선 기준
@@ -262,7 +271,9 @@ if (PDF_MODE) {
       const extra = grp.startsWith('상') && rep.face_ratio ? [['실제 비율', rep.face_ratio]] : [];
       if (!rows.some(([k]) => has(faceVal(k))) && !extra.length) return;
       const pg = grp === '얼굴형' ? p4 : p4b;
-      hd(pg, grp); table(pg, [...rows.map(([k, l, opts]) => [l, chips(opts, faceVal(k))]), ...extra]);
+      const GL = { face_upper: ['상안부', '이마 (헤어라인~눈썹)'], face_middle: ['중안부', '눈썹~코 밑'], face_lower: ['하안부', '코 밑~턱 끝'] };
+      hd(pg, grp); const tb = table(pg, [...rows.map(([k, l, opts]) => [(GL[k] || [l])[0], chips(opts, faceVal(k))]), ...extra]);
+      rows.forEach(([k], i) => { if (GL[k]) tb.rows[i].cells[0].append(el('small', null, GL[k][1])); });
       if (grp === '얼굴형' && rep.face_shape_note) pg.append(el('p', 'pftext', rep.face_shape_note));
       if (grp.startsWith('상') && rep.face_ratio_note) pg.append(el('p', 'pftext', rep.face_ratio_note));
     });
@@ -286,11 +297,12 @@ if (PDF_MODE) {
   const pickLook = (score, n) => { const rows = lbPool.filter((r) => !shown.has(r.key)).map((r) => ({ ...r, n: score(r) })).filter((r) => r.n > 0).sort((x, y) => y.n - x.n || x.key.localeCompare(y.key)).slice(0, n); rows.forEach((r) => shown.add(r.key)); return rows; };
   const lookGrid = async (p, rows, cap, cls = 'g4') => { if (!rows.length) return; const urls = await sign('lookbook', rows.map((r) => r.key + '.jpg')); const g = el('div', 'grid opt ' + cls); rows.forEach((r, i) => { const f = img(urls[i], r.colors || '', 'ph'); const t = cap(r); if (t) f.append(el('figcaption', 'small', t)); g.append(f); }); p.append(g); };
   const firstColors = (r) => (r.colors || '').split(/[,(]/)[0].trim();
+  const itemsOf = (r) => (r.items || '').split(',').slice(0, 3).map((x) => x.trim()).filter(Boolean).join(' + ');
 
   // ---- 03 컬러 진단 ----
-  const pc = page(); head(pc, '03 컬러 진단');
+  const pc = page(); head(pc, '03 컬러 진단', PRE ? PREBADGE : undefined); if (PRE) badge(pc);
   hd(pc, '퍼스널컬러');
-  { const CI = R.COLOR_INFO || {}; const ct = el('table'); R.COLOR.forEach(([k, l, opts, grad]) => { const tr2 = el('tr'); const td2 = el('td'); td2.append(chips(opts, o[k])); const b = el('div', 'bar-c'); b.style.background = grad; td2.append(b); if (CI[o[k]]) td2.append(el('div', 'why', CI[o[k]])); tr2.append(el('td', 'k', l), td2); ct.append(tr2); }); pc.append(ct); }
+  { const CI = R.COLOR_INFO || {}; const ct = el('table'); R.COLOR.forEach(([k, l, opts, grad]) => { const tr2 = el('tr'); const td2 = el('td'); td2.append(chips(opts, o[k])); const b = el('div', 'bar-c'); b.style.background = grad; td2.append(b); if (CI[o[k]]) td2.append(el('div', 'why', CI[o[k]])); const kc = el('td', 'k', l); const CG = { '채도': '색이 선명한 정도', '명도': '색의 밝기', '청탁도': '맑은 색 / 톤다운된 색', '온도': '따뜻한 색 / 차가운 색' }; if (CG[l]) kc.append(el('small', null, CG[l])); tr2.append(kc, td2); ct.append(tr2); }); pc.append(ct); }
   { // 잘 어울리는 색
     const pal = (R.PALETTE || {})[`${o.color_temp} ${o.color_value}`];
     if (pal) {
@@ -300,21 +312,21 @@ if (PDF_MODE) {
   }
   if (o.color_temp || o.color_value) { // 퍼스널컬러에 맞는 코디 4개
     const rows = pickLook((r) => colorScore(r.colors), 4);
-    if (rows.length) { hd(pc, '퍼스널컬러에 맞는 코디'); await lookGrid(pc, rows, firstColors); }
+    if (rows.length) { hd(pc, '퍼스널컬러에 맞는 코디'); pc.append(el('p', 'note', `${[o.color_temp, o.color_value].filter(Boolean).join(' · ')} 톤에 맞는 색 조합만 골랐어요. 색 이름 아래는 그 코디에 들어간 옷이에요.`)); await lookGrid(pc, rows, (r) => [firstColors(r), itemsOf(r)].filter(Boolean).join('\n')); }
   }
 
   // ---- 04 이미지 진단 ----
   const pi = page(); head(pi, '04 이미지 진단');
   hd(pi, '어울리는 이미지'); const imT = el('table'); const tr = el('tr'); const td = el('td'); td.style.textAlign = 'center'; td.append(chips(R.IMAGE[0][2], rep.image)); tr.append(td); imT.append(tr); pi.append(imT);
-  { const ims = [].concat(rep.image || []).filter((x) => (R.IMAGE_INFO || {})[x]); if (ims.length) table(pi, ims.map((x) => [x, R.IMAGE_INFO[x]])); }
+  { const ims = [].concat(rep.image || []).filter((x) => (R.IMAGE_INFO || {})[x]); if (ims.length) table(pi, ims.map((x) => [x, R.IMAGE_INFO[x]])); if (rep.image_why) table(pi, [['왜 어울릴까요', rep.image_why]]); }
   { // 추천 코디: 계획서에서 고른 코디 + 고른 이미지와 같은 스타일 코디로 6개까지 (색이 맞는 것 먼저)
     const ims = [].concat(rep.image || []);
     const extra = ims.length ? pickLook((r) => (ims.includes(r.style) ? 10 : 0) + (ims.includes(r.style) ? Math.max(colorScore(r.colors), 0) : 0), Math.max(0, 6 - planLooks.length)) : [];
     const all = [...planLooks, ...extra].slice(0, 6);
     if (all.length) {
-      hd(pi, '추천 코디'); const g = el('div', 'grid opt g3');
+      hd(pi, '추천 코디'); pi.append(el('p', 'note', `${ims.join(' · ')} 이미지에 맞는 코디예요. 퍼스널컬러와 맞는 색부터 골랐어요.`)); const g = el('div', 'grid opt g3');
       const urls = await sign('lookbook', all.map((r) => r.key + '.jpg'));
-      all.forEach((r, i) => { const f = img(urls[i], r.style, 'ph'); f.append(el('figcaption', 'small', `${r.style} · ${firstColors(r)}`)); g.append(f); });
+      all.forEach((r, i) => { const f = img(urls[i], r.style, 'ph'); f.append(el('figcaption', 'small', [`${r.style} · ${firstColors(r)}`, itemsOf(r)].filter(Boolean).join('\n'))); g.append(f); });
       pi.append(g);
     }
   }
@@ -349,8 +361,12 @@ if (PDF_MODE) {
     p5.append(g);
   }
   const p6 = page(); head(p6, '05 스타일 방향성');
-  R.STYLE.forEach(([group, rows]) => { hd(p6, group); table(p6, rows.map(([k, l, opts]) => [l, chips(opts, rep[k])])); });
-  if (!glPhotos && glList.length) {
+  { const WHY = { '상의': rep.top_why, '하의': rep.bottom_why, '아우터': rep.outer_why };
+    R.STYLE.forEach(([group, rows]) => { hd(p6, group); table(p6, [...rows.map(([k, l, opts]) => [l, chips(opts, rep[k])]), ...(WHY[group] ? [['왜 이렇게 입을까요', WHY[group]]] : [])]); });
+    const GLOSS = { '세미오버핏': '내 어깨보다 2~3cm 넓은, 살짝 여유 있는 핏', '오버핏': '어깨선이 팔 쪽으로 내려오는 넉넉한 핏', '슬림핏(머슬핏)': '몸에 붙는 핏', '헨리넥': '카라 없이 단추가 2~3개 달린 넥라인', '세미와이드': '일자보다 조금 넓은 바지통', '둥근핏(커브드)': '허벅지에서 넓어졌다가 발목으로 좁아지는 바지', '구조적인 어깨': '어깨선에 각이 잡혀 있는 재킷형 어깨', '드롭숄더': '어깨선이 팔 쪽으로 내려온 디자인', '래글런': '어깨선 없이 목에서 겨드랑이로 사선이 들어간 소매', '크롭': '허리선 정도에서 끝나는 짧은 기장', '하프': '엉덩이를 덮는 기장', '레이온': '찰랑거리고 부드럽게 떨어지는 소재', '절개선': '옷에 들어간 이음선 디테일' };
+    const used = [...new Set(R.STYLE.flatMap(([, rows]) => rows.flatMap(([k]) => [].concat(rep[k] || []))))].filter((v) => GLOSS[v]);
+    if (used.length) p6.append(el('p', 'note', '용어 풀이 · ' + used.map((v) => `${v}: ${GLOSS[v]}`).join(' / '))); }
+  if (!glPhotos && glList.length && !(rep.glasses_rec || []).length) { // 추천 안경 장이 따로 있으면 여기서는 안 보여 줌 (순위가 두 번 나오지 않게)
     hd(p6, '안경'); const ord = (r) => { const i = R.GLASS_RANKS.indexOf(r); return i < 0 ? 9 : i; };
     table(p6, glList.slice().sort((a, b) => ord(a.rank) - ord(b.rank)).map((x) => [x.rank || '', x.l]));
   }
@@ -404,6 +420,13 @@ if (PDF_MODE) {
     table(p, items.map(([n, ls], i) => [`${i + 1}. ${n}`, ls.join(' ')]));
   };
   const styleName = hairNames[0] || rep.hair_style;
+  const hairRefs = async (p) => { // 합성 사진이 있을 때: 실제 스타일 참고 사진을 순위마다 한 장씩 (설명은 위 합성 사진에 있으니 이름만)
+    const names = [].concat((rep.hair_pick || []).length ? rep.hair_pick : (rep.pre_hair || [])).filter(Boolean).slice(0, 3);
+    const rows = names.map((n) => [n, (hairList.find(([x]) => x === n) || [, []])[1][0]]).filter(([, x]) => x);
+    if (!rows.length) return;
+    const us = await sign('lookbook', rows.map(([, x]) => `hair/IMG_${x}.jpg`));
+    hd(p, '실제 스타일 참고 사진'); const g = el('div', 'grid opt g3'); rows.forEach(([n], i) => { if (!us[i]) return; const f = img(us[i], n, 'ph'); f.append(el('figcaption', null, n)); g.append(f); }); p.append(g);
+  };
   const hairSynth = (p) => { const names = [].concat((isHM && (H.pick || []).length ? H.pick : null) || ((rep.hair_pick || []).length ? rep.hair_pick : rep.pre_hair) || []).filter(Boolean).slice(0, 3); return synth(p, 'hair', names, names.map((n) => (rep.hair_why_map || {})[n] || ''), '내 얼굴로 미리 보는 추천 헤어'); };
 
   if (isHM) {
@@ -433,13 +456,39 @@ if (PDF_MODE) {
     if (SHOW_PF && rep.pf_text) { const pp = page(); head(pp, '08 향수'); perfume(pp); }
   } else {
     const p7 = page(); head(p7, SHOW_PF && rep.pf_text ? '06 헤어스타일 · 향수' : '06 헤어스타일');
-    await hairSynth(p7);
-    if (hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7); }
-    const rows = [['추천 헤어스타일', styleName], ['미용실 요청법', rep.hair_request]].filter(([, v]) => v);
+    if (rep.hair_diag) { hd(p7, '헤어 진단'); table(p7, [['진단', rep.hair_diag]]); }
+    const syn = await hairSynth(p7);
+    if (syn) await hairRefs(p7); else if (hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7); }
+    const rows = [['추천 헤어스타일', styleName], ['미용실 요청법', rep.hair_request], ['집에서 손질법', rep.hair_home]].filter(([, v]) => v);
     if (rows.length) table(p7, rows);
     perfume(p7);
   }
 
+  { // ---- 한눈에 보기 ----
+    const pre = (v) => { const sp = el('span', null, v); if (PRE) sp.append(el('span', 'tag-pre', '당일 확정')); return sp; };
+    const hairTop = [].concat((isHM && (H.pick || []).length ? H.pick : null) || ((rep.hair_pick || []).length ? rep.hair_pick : rep.pre_hair) || []).filter(Boolean).slice(0, 3);
+    const colorTxt = [o.color_temp, o.color_value, o.color_chroma, o.color_clarity].filter(Boolean).join(' · ');
+    const styleTxt = [[rep.top_fit, '상의'], [rep.bottom_width, '하의'], [rep.outer_length, '아우터 기장']].filter(([v]) => has(v)).map(([v, l]) => `${l} ${[].concat(v).join('·')}`).join(' / ');
+    const rows = [
+      ['체형', [].concat(bodyT || []).join(', ')], ['골격', o.bone ? pre(o.bone) : ''], ['얼굴형', faceVal('face_shape') || ''],
+      ['얼굴 비율', thirds ? `이마 : 눈썹~코 : 코~턱 = ${thirds.ratio}` : ''], ['퍼스널컬러', colorTxt ? pre(colorTxt) : ''],
+      ['어울리는 이미지', [].concat(rep.image || []).join(' · ')], ['추천 헤어', hairTop.map((n, i) => `${i + 1}순위 ${n}`).join(' / ')],
+      ['추천 안경', (rep.glasses_rec || []).map((n, i) => `${i + 1}순위 ${n}`).join(' / ')], ['옷 핏', styleTxt],
+    ].filter(([, v]) => v);
+    if (rep.pre_summary) pSum.append(el('p', 'pftext', rep.pre_summary));
+    if (rows.length) { hd(pSum, `${s.name} 님 스타일 요약`); table(pSum, rows); }
+    if (PRE) pSum.append(el('p', 'note', '"당일 확정" 표시는 사진으로 미리 본 예상이에요. 컨설팅 당일 직접 확인해서 확정해 드려요.'));
+  }
+  if (PRE) { // ---- 컨설팅 당일 안내 ----
+    const pd = page(); head(pd, '컨설팅 당일 안내'); pd.dataset.keep = '1';
+    const when = [s.consult_date ? s.consult_date.replace(/-/g, '.') : '', s.consult_time || ''].filter(Boolean).join(' ');
+    const info = [['일정', when], ['장소', s.shop_area || ''], ['의류 구매 예산', s.budget || ''], ['서비스', s.service || '']].filter(([, v]) => v);
+    if (info.length) { hd(pd, '일정'); table(pd, info); }
+    hd(pd, '이렇게 진행돼요'); table(pd, [['1. 진단 확인', '이 리포트의 내용을 직접 보면서 확인해요. 퍼스널컬러는 색 천을 얼굴에 대 보고, 골격은 직접 확인해서 확정해요.'], ['2. 동행쇼핑', '매장에서 직접 입어 보면서 핏과 사이즈, 색 조합을 확인하고 예산 안에서 구매를 결정해요.'], ['3. 최종 리포트', '당일 확정한 내용과 구매한 옷, 코디 방법을 더한 최종 리포트를 보내 드려요.']]);
+    const shop = (P.shopping || []).map((x) => [cleanNote(`${x.priority || ''} ${x.item || ''}`), cleanNote(x.budget || '')]).filter(([a]) => a).slice(0, 8);
+    if (shop.length) { hd(pd, '이번에 함께 볼 옷 (계획)'); table(pd, shop); pd.append(el('p', 'note', '실제 구매는 당일 입어 본 결과와 매장 재고에 따라 달라질 수 있어요.')); }
+    if (R.PRE_PREP) { hd(pd, '준비해 주세요'); pd.append(el('p', 'pftext', R.PRE_PREP)); }
+  }
   // ---- 동행쇼핑 ---- (사전 리포트에는 없음)
   if (!PRE) {
   const shopTitle = (isHM ? (SHOW_PF && rep.pf_text ? '09' : '08') : '07') + ' 동행쇼핑';
