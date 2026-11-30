@@ -203,7 +203,7 @@ if (PDF_MODE) {
   const d0 = s.consult_date ? s.consult_date.slice(2).replace(/-/g, '.') : '';
   const c = page(); c.classList.add('cover'); { const lg = el('div', 'logo'); const li = el('img'); li.src = R.LOGO; li.alt = 'NAM CO NYEO'; lg.append(li); c.append(lg); }
   const t = el('div', 't'); t.append(el('h1', null, `${s.name} 님`), el('div', 'sub', PRE ? '사전 스타일 진단 리포트' : '맞춤 코디 컨설팅 리포트'), el('div', 'meta', `컨설팅 일자 : ${d0} ${s.consult_time || ''}`), el('div', 'meta', `담당 컨설턴트 : ${R.CONSULTANT}`));
-  if (PRE) t.append(el('div', 'meta prenote', '보내 주신 사진과 사전질문으로 미리 분석한 리포트예요. 퍼스널컬러와 골격은 컨설팅 당일 직접 확인해서 확정하고, 동행쇼핑 내용을 더해 최종 리포트를 보내 드려요.'));
+  if (PRE) t.append(el('div', 'meta prenote', '보내 주신 사진과 사전질문으로 미리 분석한 리포트예요. 체형 · 골격 · 퍼스널컬러는 컨설팅 당일 옷을 입어 보면서 확정하고, 동행쇼핑 내용을 더해 최종 리포트를 보내 드려요.'));
   c.append(t);
 
   // 한눈에 보기 (내용은 아래에서 값이 다 정해진 뒤 채움)
@@ -213,7 +213,7 @@ if (PDF_MODE) {
   // (사전질문지 페이지는 리포트에서 뺌 — 대시보드에서만 봄)
 
   // ---- 01 체형 진단 (첫 번째 기준: A / I / O / H / V) ----
-  const p3 = page(); head(p3, '01 체형 진단', '※ 참고용입니다');
+  const p3 = page(); head(p3, '01 체형 진단', PRE ? undefined : '※ 참고용입니다');
   const bodyT = rep.body || o.body_type;
   const msr = [o.shoulder, o.waist, o.hip].every((x) => x != null) ? `${o.shoulder} / ${o.waist} / ${o.hip} cm` : '';
   hd(p3, '체형 (A · I · O · H · V)');
@@ -233,7 +233,7 @@ if (PDF_MODE) {
   if (bodyFigs.length) { const g = el('div', 'grid g2'); bodyFigs.forEach(([r, u]) => { const f = img(u, r.caption); f.append(el('figcaption', null, r.caption)); g.append(f); }); p3.append(g); }
 
   // ---- 01 체형 진단 (두 번째 기준: 골격) ----
-  const p3b = page(); head(p3b, '01 체형 진단', PRE ? PREBADGE : '※ 참고용입니다'); if (PRE) badge(p3b);
+  const p3b = page(); head(p3b, '01 체형 진단', PRE ? undefined : '※ 참고용입니다');
   hd(p3b, '골격 (스트레이트 · 웨이브 · 내추럴)');
   table(p3b, [['골격', chips(R.BONE, o.bone)]]);
   if (o.exception) p3b.append(el('p', 'note', o.exception));
@@ -300,7 +300,7 @@ if (PDF_MODE) {
   const itemsOf = (r) => (r.items || '').split(',').slice(0, 3).map((x) => x.trim()).filter(Boolean).join(' + ');
 
   // ---- 03 컬러 진단 ----
-  const pc = page(); head(pc, '03 컬러 진단', PRE ? PREBADGE : undefined); if (PRE) badge(pc);
+  const pc = page(); head(pc, '03 컬러 진단');
   hd(pc, '퍼스널컬러');
   { const CI = R.COLOR_INFO || {}; const ct = el('table'); R.COLOR.forEach(([k, l, opts, grad]) => { const tr2 = el('tr'); const td2 = el('td'); td2.append(chips(opts, o[k])); const b = el('div', 'bar-c'); b.style.background = grad; td2.append(b); if (CI[o[k]]) td2.append(el('div', 'why', CI[o[k]])); const kc = el('td', 'k', l); const CG = { '채도': '색이 선명한 정도', '명도': '색의 밝기', '청탁도': '맑은 색 / 톤다운된 색', '온도': '따뜻한 색 / 차가운 색' }; if (CG[l]) kc.append(el('small', null, CG[l])); tr2.append(kc, td2); ct.append(tr2); }); pc.append(ct); }
   { // 잘 어울리는 색
@@ -470,21 +470,21 @@ if (PDF_MODE) {
     const colorTxt = [o.color_temp, o.color_value, o.color_chroma, o.color_clarity].filter(Boolean).join(' · ');
     const styleTxt = [[rep.top_fit, '상의'], [rep.bottom_width, '하의'], [rep.outer_length, '아우터 기장']].filter(([v]) => has(v)).map(([v, l]) => `${l} ${[].concat(v).join('·')}`).join(' / ');
     const rows = [
-      ['체형', [].concat(bodyT || []).join(', ')], ['골격', o.bone ? pre(o.bone) : ''], ['얼굴형', faceVal('face_shape') || ''],
+      ['체형', [].concat(bodyT || []).length ? pre([].concat(bodyT || []).join(', ')) : ''], ['골격', o.bone ? pre(o.bone) : ''], ['얼굴형', faceVal('face_shape') || ''],
       ['얼굴 비율', thirds ? `이마 : 눈썹~코 : 코~턱 = ${thirds.ratio}` : ''], ['퍼스널컬러', colorTxt ? pre(colorTxt) : ''],
       ['어울리는 이미지', [].concat(rep.image || []).join(' · ')], ['추천 헤어', hairTop.map((n, i) => `${i + 1}순위 ${n}`).join(' / ')],
       ['추천 안경', (rep.glasses_rec || []).map((n, i) => `${i + 1}순위 ${n}`).join(' / ')], ['옷 핏', styleTxt],
     ].filter(([, v]) => v);
     if (rep.pre_summary) pSum.append(el('p', 'pftext', rep.pre_summary));
     if (rows.length) { hd(pSum, `${s.name} 님 스타일 요약`); table(pSum, rows); }
-    if (PRE) pSum.append(el('p', 'note', '"당일 확정" 표시는 사진으로 미리 본 예상이에요. 컨설팅 당일 직접 확인해서 확정해 드려요.'));
+    if (PRE) pSum.append(el('p', 'note', '"당일 확정" 표시는 사진으로 미리 본 예상이에요. 컨설팅 당일 옷을 입어 보면서 확정해 드려요.'));
   }
   if (PRE) { // ---- 컨설팅 당일 안내 ----
     const pd = page(); head(pd, '컨설팅 당일 안내'); pd.dataset.keep = '1';
     const when = [s.consult_date ? s.consult_date.replace(/-/g, '.') : '', s.consult_time || ''].filter(Boolean).join(' ');
     const info = [['일정', when], ['장소', s.shop_area || ''], ['의류 구매 예산', s.budget || ''], ['서비스', s.service || '']].filter(([, v]) => v);
     if (info.length) { hd(pd, '일정'); table(pd, info); }
-    hd(pd, '이렇게 진행돼요'); table(pd, [['1. 진단 확인', '이 리포트의 내용을 직접 보면서 확인해요. 퍼스널컬러는 색 천을 얼굴에 대 보고, 골격은 직접 확인해서 확정해요.'], ['2. 동행쇼핑', '매장에서 직접 입어 보면서 핏과 사이즈, 색 조합을 확인하고 예산 안에서 구매를 결정해요.'], ['3. 최종 리포트', '당일 확정한 내용과 구매한 옷, 코디 방법을 더한 최종 리포트를 보내 드려요.']]);
+    hd(pd, '이렇게 진행돼요'); table(pd, [['1. 진단 확인', '이 리포트의 내용을 함께 보면서 확인해요. 체형 · 골격 · 퍼스널컬러는 옷을 직접 입어 보면서 어울리는지 확인하고 확정해요.'], ['2. 동행쇼핑', '매장에서 직접 입어 보면서 핏과 사이즈, 색 조합을 확인하고 예산 안에서 구매를 결정해요.'], ['3. 최종 리포트', '당일 확정한 내용과 구매한 옷, 코디 방법을 더한 최종 리포트를 보내 드려요.']]);
     const shop = (P.shopping || []).map((x) => [cleanNote(`${x.priority || ''} ${x.item || ''}`), cleanNote(x.budget || '')]).filter(([a]) => a).slice(0, 8);
     if (shop.length) { hd(pd, '이번에 함께 볼 옷 (계획)'); table(pd, shop); pd.append(el('p', 'note', '실제 구매는 당일 입어 본 결과와 매장 재고에 따라 달라질 수 있어요.')); }
     if (R.PRE_PREP) { hd(pd, '준비해 주세요'); pd.append(el('p', 'pftext', R.PRE_PREP)); }
