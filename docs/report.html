@@ -38,6 +38,7 @@ figcaption { font-size:.85rem; margin-top:4px; text-align:center; }
 .gl figcaption { text-align:left; }
 .synth figcaption { text-align:left; }
 .grid.one { grid-template-columns:1fr; width:62%; margin:0 auto; }
+.logo img { height:38px; width:auto; display:inline-block; }
 .prenote { margin-top:14px; font-size:.82rem; line-height:1.6; max-width:30em; }
 .bar-c { height:12px; border-radius:3px; margin-top:4px; }
 .cover { justify-content:center; }
@@ -90,7 +91,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=13"></script>
+<script src="nk-report.js?v=14"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -195,7 +196,7 @@ if (PDF_MODE) {
 
   // ---- 표지 ----
   const d0 = s.consult_date ? s.consult_date.slice(2).replace(/-/g, '.') : '';
-  const c = page(); c.classList.add('cover'); c.append(el('div', 'logo', 'NAM CO NYEO'));
+  const c = page(); c.classList.add('cover'); { const lg = el('div', 'logo'); const li = el('img'); li.src = R.LOGO; li.alt = 'NAM CO NYEO'; lg.append(li); c.append(lg); }
   const t = el('div', 't'); t.append(el('h1', null, `${s.name} 님`), el('div', 'sub', PRE ? '사전 스타일 진단 리포트' : '맞춤 코디 컨설팅 리포트'), el('div', 'meta', `컨설팅 일자 : ${d0} ${s.consult_time || ''}`), el('div', 'meta', `담당 컨설턴트 : ${R.CONSULTANT}`));
   if (PRE) t.append(el('div', 'meta prenote', '보내 주신 사진과 사전질문으로 미리 분석한 리포트예요. 퍼스널컬러와 골격은 컨설팅 당일 직접 확인해서 확정하고, 동행쇼핑 내용을 더해 최종 리포트를 보내 드려요.'));
   c.append(t);
