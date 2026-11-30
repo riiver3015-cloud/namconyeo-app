@@ -212,7 +212,7 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
     </div>
 
     <div class="q" id="q-video"><span class="t">② 얼굴 동영상 (5~10초)<span class="req">*</span></span>
-      <p class="hint">후면 카메라로 얼굴을 5~10초 정도 찍어서 올려 주세요. 사진 한 장보다 얼굴 입체감과 옆모습을 훨씬 정확하게 볼 수 있어요.</p>
+      <p class="hint">아래 '동영상 찍기'를 누르면 이 화면에서 바로 8초 동안 찍혀요. 화면 안내대로 정면을 본 뒤 고개를 좌우로 돌려 주세요. 사진 한 장보다 얼굴 입체감과 옆모습을 훨씬 정확하게 볼 수 있어요.</p>
       <ul class="prep">
         <li>휴대폰을 <b>손으로 들고 찍지 말고</b>, 삼각대나 흔들리지 않는 곳에 놓아 <b>고정</b>해 주세요.</li>
         <li>카메라는 <b>눈높이</b>에 맞추고, 거리는 <b>팔 길이보다 조금 더 멀게</b> 해 주세요.</li>
@@ -221,7 +221,7 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
       </ul>
       <p class="hint">동영상 파일은 저장하지 않고, 진단에 필요한 장면 몇 개만 사진으로 저장해요.</p>
       <div class="vframes" id="vframes"></div>
-      <div class="row2"><button type="button" class="pick pri" data-v="rec">🎥 동영상 찍기</button><button type="button" class="pick" data-v="pick">찍어 둔 동영상 고르기</button></div>
+      <div class="row2"><button type="button" class="pick pri" data-v="rec">🎥 동영상 찍기</button><button type="button" class="link" data-v="pick">카메라가 안 되면: 찍어 둔 동영상 고르기</button></div>
       <input type="file" accept="video/*" capture="environment" hidden id="vrec"><input type="file" accept="video/*" hidden id="vpick">
       <p class="chk" id="vmsg"></p>
     </div>
@@ -408,7 +408,7 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
   const svg = (tag, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
   function drawOverlay(kind, W, H) {
     ov.setAttribute('viewBox', `0 0 ${W} ${H}`); ov.replaceChildren();
-    if (kind === 'face' || kind === 'side') {
+    if (kind === 'face' || kind === 'side' || kind === 'video') {
       const rx = W * 0.24, ry = Math.min(H * 0.36, rx * 1.35);
       ov.append(svg('ellipse', { cx: W / 2, cy: H * 0.45, rx, ry, fill: 'none', stroke: '#fff', 'stroke-width': W / 150, 'stroke-dasharray': `${W / 40} ${W / 60}` }));
     } else {
@@ -435,12 +435,33 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
     await v.play().catch(() => {});
     const W = v.videoWidth, H = v.videoHeight; $('#stage').style.aspectRatio = `${W} / ${H}`; drawOverlay(kind, W, H);
     if (kind === 'face') { btn('go').textContent = '바로 찍기 (3초)'; autoFace(); }
+    else if (kind === 'video') { btn('go').textContent = '시작 (3초 뒤 촬영)'; say.textContent = "휴대폰을 눈높이에 고정하고 얼굴을 틀에 맞춘 뒤 '시작'을 눌러 주세요. 8초 동안 화면 안내대로 고개를 돌려 주세요."; }
     else if (kind === 'side') { btn('go').textContent = '시작 (5초 뒤 찍힘)'; say.textContent = "휴대폰을 눈높이에 세워 두고 '시작'을 누른 뒤, 몸 전체를 옆으로 돌려 주세요."; }
     else { btn('go').textContent = '찍기 (10초 뒤 찍힘)'; say.textContent = "휴대폰을 고정하고 '찍기'를 누른 뒤, 초록색 상자 안에 몸이 들어오게 서 주세요."; }
   }
   function countdown(n, done) {
     clearInterval(st.timer); let left = n; count.textContent = left; beep();
     st.timer = setInterval(() => { left--; if (left <= 0) { clearInterval(st.timer); count.textContent = ''; beep(1320); done(); } else { count.textContent = left; beep(); } }, 1000);
+  }
+  // 얼굴 동영상: 8초 동안 안내에 따라 고개를 돌리고, 그동안 장면 6개를 고화질로 저장
+  function recordVideo() {
+    if (!st?.stream) return;
+    const mine = st, T = 8, at = [1.0, 2.2, 3.6, 4.8, 6.2, 7.4], frames = [], t0 = performance.now();
+    const grab = () => new Promise((res) => { const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); c.toBlob(res, 'image/jpeg', 0.9); });
+    let next = 0;
+    const tick = async () => {
+      if (st !== mine) return;
+      const s = (performance.now() - t0) / 1000;
+      say.textContent = s < 2.6 ? '정면을 봐 주세요' : s < 5.4 ? '고개를 천천히 왼쪽으로 돌려 주세요' : '고개를 천천히 오른쪽으로 돌려 주세요';
+      count.textContent = Math.max(0, Math.ceil(T - s));
+      if (next < at.length && s >= at[next]) { next++; const b = await grab(); if (b) frames.push(b); }
+      if (s < T) { mine.raf = requestAnimationFrame(tick); return; }
+      count.textContent = ''; beep(1320);
+      if (!frames.length) { say.textContent = '장면을 찍지 못했어요. 다시 찍어 주세요.'; btn('retake').hidden = false; return; }
+      mine.frames = frames; snap.src = URL.createObjectURL(frames[0]); snap.hidden = false; v.hidden = true; ov.hidden = true;
+      btn('retake').hidden = false; btn('use').hidden = false; btn('use').textContent = '이대로 쓰기'; say.textContent = `장면 ${frames.length}개를 찍었어요. 이대로 쓸까요?`;
+    };
+    mine.raf = requestAnimationFrame(tick);
   }
   function capture() {
     if (!st?.stream) return;
@@ -477,13 +498,17 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
     st.raf = requestAnimationFrame(loop);
   }
   btn('close').onclick = closeCam;
-  btn('go').onclick = () => { if (!st) return; st.manual = true; cancelAnimationFrame(st.raf); btn('go').hidden = true; countdown(st.kind === 'face' ? 3 : st.kind === 'side' ? 5 : 10, capture); };
-  btn('retake').onclick = () => { if (!st) return; st.manual = false; showLive(); btn('go').hidden = false; if (st.kind === 'face') autoFace(); else say.textContent = st.kind === 'side' ? "'시작'을 누른 뒤 몸 전체를 옆으로 돌려 주세요." : "'찍기'를 누른 뒤 초록색 상자 안에 서 주세요."; };
-  btn('use').onclick = () => { const { key, blob } = st; closeCam(); setShot(key, blob); };
+  btn('go').onclick = () => { if (!st) return; st.manual = true; cancelAnimationFrame(st.raf); btn('go').hidden = true; if (st.kind === 'video') { countdown(3, recordVideo); return; } countdown(st.kind === 'face' ? 3 : st.kind === 'side' ? 5 : 10, capture); };
+  btn('retake').onclick = () => { if (!st) return; st.manual = false; showLive(); btn('go').hidden = false; if (st.kind === 'face') autoFace(); else if (st.kind === 'video') say.textContent = "얼굴을 틀에 맞춘 뒤 '시작'을 눌러 주세요."; else say.textContent = st.kind === 'side' ? "'시작'을 누른 뒤 몸 전체를 옆으로 돌려 주세요." : "'찍기'를 누른 뒤 초록색 상자 안에 서 주세요."; };
+  btn('use').onclick = () => { const { key, blob, kind, frames } = st; btn('use').textContent = '이 사진 쓰기'; closeCam(); if (kind === 'video') setVideoFrames(frames, `✓ 장면 ${frames.length}개를 넣었어요.`); else setShot(key, blob); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !cam.hidden) closeCam(); });
 
   // ---------- 얼굴 동영상 → 장면 6개 ----------
-  $('[data-v="rec"]').onclick = () => $('#vrec').click();
+  $('[data-v="rec"]').onclick = () => openCam('video', 'video');
+  function setVideoFrames(frames, text) {
+    vframes = frames; $('#vframes').replaceChildren(...frames.map((b) => { const i = document.createElement('img'); i.alt = '동영상 장면'; i.src = URL.createObjectURL(b); return i; }));
+    const msg = $('#vmsg'); msg.className = 'chk ok'; msg.textContent = text; $('#q-video').classList.remove('invalid');
+  }
   $('[data-v="pick"]').onclick = () => $('#vpick').click();
   async function videoFrames(file) {
     const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = URL.createObjectURL(file);
@@ -513,9 +538,7 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
     const msg = $('#vmsg'); msg.className = 'chk wait'; msg.textContent = '동영상에서 장면을 뽑는 중…';
     try {
       const { frames, d } = await videoFrames(f);
-      vframes = frames; const box = $('#vframes'); box.replaceChildren(...frames.map((b) => { const i = document.createElement('img'); i.alt = '동영상 장면'; i.src = URL.createObjectURL(b); return i; }));
-      msg.className = 'chk ok'; msg.textContent = `✓ ${Math.round(d)}초 동영상에서 장면 ${frames.length}개를 넣었어요.` + (d < 5 ? ' (5~10초가 가장 좋아요)' : d > 12 ? ' (조금 길어요. 5~10초가 가장 좋아요)' : '');
-      $('#q-video').classList.remove('invalid');
+      setVideoFrames(frames, `✓ ${Math.round(d)}초 동영상에서 장면 ${frames.length}개를 넣었어요.` + (d < 5 ? ' (5~10초가 가장 좋아요)' : d > 12 ? ' (조금 길어요. 5~10초가 가장 좋아요)' : ''));
     } catch (err) { msg.className = 'chk no'; msg.textContent = '⚠ ' + err.message; }
   };
 
