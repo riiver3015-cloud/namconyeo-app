@@ -172,7 +172,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <label class="field">서비스<select data-in="service"><option value="">선택</option><option>오프라인</option><option>오프라인+헤메</option><option>오프라인+헤메+촬영</option><option>온라인 컨설팅</option></select></label>
       <label class="field">쇼핑 지역 (예약 시트 T열)<select data-in="shop_area"><option value="">미정</option><option>잠실</option><option>여의도</option></select></label>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" data-act="reanalyze">AI 계획서 다시 만들기</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" data-act="reanalyze">AI 계획서 다시 만들기</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="open-pre">사전 리포트 보기</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
+    <p class="cap" data-f="premsg" style="margin:8px 0 0"></p>
     <div data-f="delbox" hidden style="margin-top:10px"></div>
   </div>
   <nav class="tabs" data-f="toc" aria-label="목록" role="tablist"></nav>
@@ -917,6 +918,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         };
         if (!onlyHm) { const row = root.querySelector('[data-pick="body_type"]'); if (row && d.body_type && !row.querySelector('.chip[aria-pressed="true"]')) { const c = [...row.querySelectorAll('.chip')].find((x) => x.textContent === d.body_type); if (c) { c.setAttribute('aria-pressed', 'true'); n++; } } }
         if (!onlyHm) { fill('image', d.image); R.GLASSES.forEach(([k]) => fill('g_' + k, d.glasses?.[k])); }
+        if (!onlyHm) { // 사전 리포트용: 얼굴형 · 얼굴 설명 · 추천 안경 3개 (비어 있을 때만)
+          fill('face_shape', d.face_shape);
+          if (!rep.face_shape_note && d.face_shape_note) rep.face_shape_note = d.face_shape_note;
+          if (!rep.face_ratio_note && d.face_ratio_note) rep.face_ratio_note = d.face_ratio_note;
+          if (!(rep.glasses_rec || []).length && (d.glasses_rec || []).length) { rep.glasses_rec = d.glasses_rec.slice(0, 3); rep.glasses_rec_why = (d.glasses_rec_why || []).slice(0, 3); n++; }
+        }
         fill('hair_forehead', d.hair_forehead);
         fill('hair_bangs', d.hair_bangs); fill('hair_head', d.hair_head);
         { const pr = root.querySelector('[data-rkey="hair_pick"]'); const had = pr && pr.querySelector('.chip[aria-pressed="true"]'); fill('hair_pick', (d.hair_pick || []).slice(0, 3)); if (pr && !had) pr.dataset.order = (d.hair_pick || []).slice(0, 3).join('|'); }
@@ -931,6 +938,46 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       aiBtn.disabled = false;
     };
     aiBtn.onclick = () => runDraft();
+    // ===== 사전 리포트 만들기: AI 진단 초안 → 추천 헤어 3장 · 추천 안경 3장 합성 → 사전 리포트 =====
+    {
+      const preBtn = $('#detail [data-act="make-pre"]'), preMsg = $('#detail [data-f="premsg"]');
+      const preState = () => { const n = Object.values(rep.pre_imgs || {}).reduce((a, m) => a + Object.keys(m || {}).length, 0); if (rep.pre_at) preMsg.textContent = `사전 리포트 만든 날: ${new Date(rep.pre_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · 합성 사진 ${n}장`; };
+      preState();
+      preBtn.onclick = async () => {
+        const again = !!rep.pre_at;
+        if (!confirm((again ? '사전 리포트를 다시 만들까요? 이미 채운 칸과 이미 만든 합성 사진은 그대로 두고, 빠진 것만 채워요.\n' : '') + 'AI가 진단 초안을 채우고, 추천 헤어 3장 · 추천 안경 3장을 고객 얼굴에 합성해요.\n3~6분 걸리고 AI 사용료가 약 1,500~3,000원 들어요. 만들까요?')) return;
+        preBtn.disabled = true;
+        try {
+          // 골격 · 퍼스널컬러: 계획서의 임시 판단을 비어 있는 칸에만 넣음 (현장에서 확정)
+          const PK = p?.plan?.picks || {};
+          for (const k of ['bone', 'color_chroma', 'color_value', 'color_clarity', 'color_temp']) { const row = root.querySelector(`[data-pick="${k}"]`); if (row && PK[k] && !row.querySelector('.chip[aria-pressed="true"]')) { const c = [...row.querySelectorAll('.chip')].find((x) => x.textContent === PK[k]); if (c) c.setAttribute('aria-pressed', 'true'); } }
+          await runDraft(false, preBtn, preMsg); preBtn.disabled = true;
+          if (preMsg.textContent.startsWith('⚠')) throw new Error(preMsg.textContent.slice(1).trim());
+          const cur = collect().report;
+          const jobs = [...(cur.hair_pick || []).slice(0, 3).map((n) => ['hair', n]), ...(rep.glasses_rec || []).slice(0, 3).map((n) => ['glasses', n])].filter(([k, n]) => !rep.pre_imgs?.[k]?.[n]);
+          rep.pre_imgs = { hair: { ...(rep.pre_imgs?.hair || {}) }, glasses: { ...(rep.pre_imgs?.glasses || {}) } };
+          const { data: { session } } = await sb.auth.getSession();
+          let done = 0; const errs = [];
+          const one = async ([kind, name]) => {
+            try {
+              const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ survey_id: id, mode: 'pre_image', kind, name }) });
+              const j = await r.json().catch(() => ({})); if (!r.ok || !j.path) throw new Error(j.error || ('응답 오류 ' + r.status));
+              rep.pre_imgs[kind][name] = j.path;
+            } catch (e) { errs.push(`${name}: ${e.message}`); }
+            done++; preMsg.textContent = `합성 사진 만드는 중… ${done}/${jobs.length}`;
+          };
+          preMsg.textContent = jobs.length ? `합성 사진 만드는 중… 0/${jobs.length} (한 장에 30초~1분)` : '합성 사진은 이미 다 있어요.';
+          for (let i = 0; i < jobs.length; i += 2) await Promise.all(jobs.slice(i, i + 2).map(one));
+          rep.pre_at = new Date().toISOString(); await saveOnsite();
+          preMsg.textContent = errs.length ? `⚠ 일부만 만들었어요 (${errs.join(' / ')}). 다시 누르면 빠진 것만 만들어요.` : '✓ 사전 리포트 완성! "사전 리포트 보기"로 확인하고, 틀린 곳은 현장 기록에서 고치세요.';
+        } catch (e) { preMsg.textContent = '⚠ ' + e.message; }
+        preBtn.disabled = false;
+      };
+      $('#detail [data-act="open-pre"]').onclick = async () => {
+        const w = window.open('', '_blank');
+        if (await saveOnsite()) { if (w) w.location = 'report.html?id=' + id + '&pre=1'; else location.href = 'report.html?id=' + id + '&pre=1'; } else if (w) w.close();
+      };
+    }
 
     // 올인원: 대표님이 고객용 초안을 만들고 → 선생님께 보내기 → 선생님 코멘트 → 고쳐서 리포트
     const cmtBoxes = [];
@@ -1040,7 +1087,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       root.querySelectorAll('[data-on]').forEach((i) => { row[i.dataset.on] = i.value === '' ? null : (i.type === 'number' ? parseFloat(i.value) : i.value); });
       root.querySelectorAll('[data-pick]').forEach((r) => { row[r.dataset.pick] = r.querySelector('.chip[aria-pressed="true"]')?.textContent || null; });
       row.color = ['color_chroma', 'color_value', 'color_clarity', 'color_temp'].map((k) => row[k]).filter(Boolean).join(' · ') || null;
-      const out = { face: rep.face, body_photo: rep.body_photo, glass_photos: rep.glass_photos, tag_photos: rep.tag_photos, shop_photos: rep.shop_photos, ai_notes: rep.ai_notes, hm_brief: rep.hm_brief, ai_last: rep.ai_last, outfits: (rep.outfits || []).filter((o) => o.title || o.own || o.note || (o.items || []).length) };
+      const out = { face: rep.face, body_photo: rep.body_photo, glass_photos: rep.glass_photos, tag_photos: rep.tag_photos, shop_photos: rep.shop_photos, ai_notes: rep.ai_notes, hm_brief: rep.hm_brief, ai_last: rep.ai_last, glasses_rec: rep.glasses_rec || [], glasses_rec_why: rep.glasses_rec_why || [], pre_imgs: rep.pre_imgs || {}, pre_at: rep.pre_at || null, face_shape_note: rep.face_shape_note || '', face_ratio_note: rep.face_ratio_note || '', outfits: (rep.outfits || []).filter((o) => o.title || o.own || o.note || (o.items || []).length) };
       root.querySelectorAll('[data-rkey]').forEach((r) => { const v = [...r.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.textContent); out[r.dataset.rkey] = r.dataset.multi ? v : (v[0] || null); });
       out.glasses = {}; R.GLASSES.forEach(([k]) => { out.glasses[k] = out['g_' + k]; delete out['g_' + k]; });
       root.querySelectorAll('[data-rtxt]').forEach((i) => { out[i.dataset.rtxt] = i.value.trim(); });
