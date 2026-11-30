@@ -209,7 +209,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=13"></script>
+<script src="nk-report.js?v=14"></script>
 <script>
 (() => {
   const cfg = window.NK_CONFIG;
@@ -952,6 +952,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
           // 골격 · 퍼스널컬러: 계획서의 임시 판단을 비어 있는 칸에만 넣음 (현장에서 확정)
           const PK = p?.plan?.picks || {};
           for (const k of ['bone', 'color_chroma', 'color_value', 'color_clarity', 'color_temp']) { const row = root.querySelector(`[data-pick="${k}"]`); if (row && PK[k] && !row.querySelector('.chip[aria-pressed="true"]')) { const c = [...row.querySelectorAll('.chip')].find((x) => x.textContent === PK[k]); if (c) c.setAttribute('aria-pressed', 'true'); } }
+          { const FIX3 = ['뿔테 안경', '하금테 안경', '실버테 안경']; if ((rep.glasses_rec || []).some((n) => !FIX3.includes(n))) { rep.glasses_rec = []; rep.glasses_rec_why = []; rep.pre_imgs = { ...(rep.pre_imgs || {}), glasses: {} }; } } // 예전 방식 추천은 지우고 새로
           await runDraft(false, preBtn, preMsg); preBtn.disabled = true;
           if (preMsg.textContent.startsWith('⚠')) throw new Error(preMsg.textContent.slice(1).trim());
           const cur = collect().report;
