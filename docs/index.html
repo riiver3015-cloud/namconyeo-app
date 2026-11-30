@@ -373,7 +373,7 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
       it.check = j;
       if (!r.ok || j.skipped) { msg.className = 'chk'; msg.textContent = '사진을 넣었어요.'; return; }
       if (j.ok) { msg.className = 'chk ok'; msg.textContent = '✓ 조건에 맞아요.'; }
-      else { msg.className = 'chk no'; const p = (j.problems || []).join(' '); msg.textContent = '⚠ ' + p + (/찍어|올려/.test(p) ? '' : ' 다시 찍어 주세요.'); }
+      else { msg.className = 'chk no'; const p = (j.problems || []).join(' '); msg.textContent = '⚠ ' + p + (/찍어|올려|촬영/.test(p) ? '' : ' 다시 찍어 주세요.'); }
     } catch { if (shots[key] === it) { msg.className = 'chk'; msg.textContent = '사진을 넣었어요.'; } }
   }
   function setShot(key, blob) {
