@@ -510,6 +510,8 @@ if (PDF_MODE) {
     }
   }
   }
+  // 사진이 다 뜬 뒤에 장 높이를 재야 함 (덜 뜬 상태로 재면 두 장이 한 장으로 잘못 합쳐짐)
+  await Promise.all([...out.querySelectorAll('img')].map((i) => i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 8000); })));
   // 한 페이지(A4)를 넘치면: 코디 사진을 정사각형으로 → 그래도 넘치면 뒤에서부터 사진을 뺌
   if (innerWidth > 640) {
     const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const limit = mm.getBoundingClientRect().height + 1; mm.remove();
