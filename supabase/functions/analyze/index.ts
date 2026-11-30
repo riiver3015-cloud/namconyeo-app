@@ -191,6 +191,19 @@ async function analyze(surveyId: string) {
   }
 }
 
+// 사진 위에 짚은 선으로 잰 상·중·하안부 비중(%). 사진은 이마를 짧게 보는 버릇이 있어 평균 오차만큼 보정 (docs/nk-report.js 의 FACE_BIAS 와 같은 값)
+const FACE_BIAS = [6.3, -1.6, -4.7];
+// deno-lint-ignore no-explicit-any
+function photoThirds(plan: Record<string, any>): string {
+  const F = plan?.marks?.marks?.face;
+  if (!F?.found || !F.hairline || !F.brow_line || !F.nose_base || !F.chin) return "";
+  const d = [F.brow_line.y - F.hairline.y, F.nose_base.y - F.brow_line.y, F.chin.y - F.nose_base.y];
+  if (!d.every((x) => x > 0)) return "";
+  const tot = d[0] + d[1] + d[2];
+  const p = d.map((x, i) => Math.max(1, x / tot * 100 + FACE_BIAS[i]));
+  return `${p.map((x) => x.toFixed(0) + "%").join(" : ")} (세 구간이 같으면 33 : 33 : 33. 2%p 안쪽 차이는 '보통'으로 봄)`;
+}
+
 // ===== 현장 AI 초안 (관리자 화면 "AI 초안 채우기") =====
 // 현장 기록 1~4단계(실측·체형·골격·얼굴 사진)까지 넣은 뒤 누르면 5~8단계 초안을 돌려줍니다. DB에는 쓰지 않고, 관리자 화면이 비어 있는 칸만 채웁니다.
 const enumArr = (vals: string[]) => ({ type: "array", items: { type: "string", enum: vals } });
@@ -233,7 +246,7 @@ const DRAFT_INSTRUCTIONS = `당신은 남성 스타일 컨설팅 브랜드 '남�
 - 아래 "남코녀 분석 기준"을 먼저 따릅니다. 대표님이 현장에서 확정한 체형·골격·컬러가 있으면 사전 계획서보다 그것을 우선합니다.
 - image(어울리는 이미지)는 1~2개. 기준의 '체형 기준 + 얼굴 인상 기준' 매칭에서 겹치는 것을 고릅니다.
 - glasses_rec는 이 고객의 얼굴형·얼굴 비율·인상에 가장 어울리는 안경 3개를 1순위부터 적습니다. "프레임 모양 + 소재·색" 형태로 짧게(예: "라운드 뿔테 (블랙)", "하금테 (브라운)", "얇은 실버 스퀘어"). 서로 다른 느낌으로 고릅니다. glasses_rec_why는 같은 순서로 3개, 왜 어울리는지 고객에게 보여 줄 한 문장(존댓말, 기호 없이).
-- face_shape는 정면 사진과 기준으로 얼굴형 하나. 단, 아래 고객 정보에 대표님이 이미 고른 얼굴형이 있으면 반드시 그 얼굴형을 그대로 쓰고, face_shape_note도 그 얼굴형 기준으로 씁니다(다른 얼굴형이라고 쓰지 않음). face_shape_note는 "왜 이 얼굴형으로 봤는지 + 그래서 헤어·안경·넥라인을 어떻게 잡으면 좋은지"를 고객에게 보여 줄 2~3문장(존댓말, 기호 없이, 단점을 지적하는 말투 금지). face_ratio_note는 상안부·중안부·하안부 비율이 주는 인상과 보완 방향(앞머리·볼륨·안경 위치 등)을 같은 말투로 2~3문장. 실측 비율이 있으면 그것을, 없으면 사진을 기준으로 씁니다.
+- face_shape는 정면 사진과 기준으로 얼굴형 하나. 단, 아래 고객 정보에 대표님이 이미 고른 얼굴형이 있으면 반드시 그 얼굴형을 그대로 쓰고, face_shape_note도 그 얼굴형 기준으로 씁니다(다른 얼굴형이라고 쓰지 않음). face_shape_note는 "왜 이 얼굴형으로 봤는지 + 그래서 헤어·안경·넥라인을 어떻게 잡으면 좋은지"를 고객에게 보여 줄 2~3문장(존댓말, 기호 없이, 단점을 지적하는 말투 금지). face_ratio_note는 상안부·중안부·하안부 비율이 주는 인상과 보완 방향(앞머리·볼륨·안경 위치 등)을 같은 말투로 2~3문장. 실측 비율이 있으면 그것을, 없으면 고객 정보의 '사진으로 잰 비중 (보정 후)'을 기준으로 씁니다(사진을 눈으로 보고 다르게 판단하지 않음). 세 구간이 비슷하면 균형 잡힌 비율이라고 씁니다.
 - glasses는 안경 착용 X(none)·뿔테(horn)·하금테(brow)·실버테(silver) 각각에 1st/2nd/3rd/✕ 중 하나. 1st는 하나만. 안경 사진이 있으면 사진을 보고, 없으면 얼굴형 기준으로 판단하고 reason에 "사진 없음"이라고 적습니다.
 - 헤어는 두 단계로 고릅니다. (1) 어울림: 기준의 얼굴형·이마·두상 규칙, 얼굴 비율(실측이 있으면 실측), 이목구비, 고른 이미지에 맞는 후보를 뽑습니다. (2) 구현 가능: 모질·숱·곱슬기(현장 확인값, 없으면 설문 본인 선택), 두상, 머리 손질 시간으로 걸러 매일 유지할 수 있는 것만 남깁니다. 얼굴에 어울려도 손질 시간이 5분 미만인 고객에게 매일 드라이가 필요한 스타일은 1순위로 두지 않습니다.
 - hair_forehead는 정면 사진으로 판단. hair_head는 사진에서 분명히 보이는 것만 고릅니다(없으면 빈 배열). hair_pick은 추천 헤어스타일 3개를 1순위부터. hair_why는 hair_pick과 같은 순서로 3개, 각각 "왜 어울리는지 + 왜 관리할 수 있는지"를 고객에게 보여 줄 한 문장으로. hair_diag는 얼굴 비율·헤어라인·모질을 묶은 진단 한 문장(고객용).
@@ -278,6 +291,8 @@ async function onsiteDraft(req: Request, surveyId: string): Promise<Response> {
     `- 예외사항: ${o?.exception || "(없음)"}`,
     `- 모질/숱/곱슬 (현장 확인값, 없으면 설문 본인 선택): ${[rep.hair_thick || s.hair_thick, rep.hair_amount || s.hair_amount, rep.hair_curl || s.hair_curl].map((x) => x || "?").join(" / ")}`,
     `- 두상·헤어라인 (현장 체크): ${(rep.hair_head || []).join(", ") || "(없음)"}`,
+    `- 대표님이 고른 얼굴형: ${rep.face_shape || "(아직 없음)"}`,
+    `- 사진으로 잰 상:중:하안부 비중 (보정 후, 실측이 없을 때 이 값을 기준으로): ${photoThirds(plan) || "(없음)"}`,
     `- 얼굴 실측 비율 상:중:하안부 ${rep.face_ratio || "(없음)"} / 가로:세로 ${rep.face_wh || "(없음)"}`,
   ].join("\n");
   const planText = plan.summary ? `${plan.summary}\n${(plan.analysis || []).map((r: any) => `- ${r.item}: ${r.judgment}`).join("\n")}` : "(사전 계획서 없음)";
