@@ -214,7 +214,7 @@ const draftSchema = obj({
   image_reason: str,
   glasses: obj({ none: RANK, horn: RANK, brow: RANK, silver: RANK }),
   glasses_reason: str,
-  glasses_rec: strs, glasses_rec_why: strs,
+  glasses_rec: { type: "array", items: { type: "string", enum: ["뿔테 안경", "하금테 안경", "실버테 안경"] } }, glasses_rec_why: strs,
   face_shape: { type: "string", enum: ["타원형", "둥근형", "각진형", "긴형", "하트형", "역삼각형", "마름모형"] },
   face_shape_note: str, face_ratio_note: str,
   hair_forehead: { type: "string", enum: ["넓음", "중간", "좁음"] },
@@ -245,7 +245,7 @@ const DRAFT_INSTRUCTIONS = `당신은 남성 스타일 컨설팅 브랜드 '남�
 - body_type(A/I/O/H/V 체형): 현장에서 확정한 체형이 있으면 그대로. 없으면 실측 너비가 있으면 그것으로, 없으면 전신사진과 키·몸무게(BMI)로 기준의 판정 순서(O → A → I → V → H)를 따라 고릅니다.
 - 아래 "남코녀 분석 기준"을 먼저 따릅니다. 대표님이 현장에서 확정한 체형·골격·컬러가 있으면 사전 계획서보다 그것을 우선합니다.
 - image(어울리는 이미지)는 1~2개. 기준의 '체형 기준 + 얼굴 인상 기준' 매칭에서 겹치는 것을 고릅니다.
-- glasses_rec는 이 고객의 얼굴형·얼굴 비율·인상에 가장 어울리는 안경 3개를 1순위부터 적습니다. "프레임 모양 + 소재·색" 형태로 짧게(예: "라운드 뿔테 (블랙)", "하금테 (브라운)", "얇은 실버 스퀘어"). 서로 다른 느낌으로 고릅니다. glasses_rec_why는 같은 순서로 3개, 왜 어울리는지 고객에게 보여 줄 한 문장(존댓말, 기호 없이).
+- glasses_rec는 "뿔테 안경", "하금테 안경", "실버테 안경" 세 가지를 이 고객의 얼굴형·얼굴 비율·인상에 잘 어울리는 순서대로(1순위부터) 모두 적습니다(세 개 다, 겹치지 않게). glasses의 순위와 같은 순서여야 합니다. glasses_rec_why는 같은 순서로 3개, 그 안경이 이 고객에게 어떤 인상을 주는지 고객에게 보여 줄 한 문장(존댓말, 기호 없이. 3순위도 단점만 말하지 말고 어떤 자리에 어울리는지).
 - face_shape는 정면 사진과 기준으로 얼굴형 하나. 단, 아래 고객 정보에 대표님이 이미 고른 얼굴형이 있으면 반드시 그 얼굴형을 그대로 쓰고, face_shape_note도 그 얼굴형 기준으로 씁니다(다른 얼굴형이라고 쓰지 않음). face_shape_note는 "왜 이 얼굴형으로 봤는지 + 그래서 헤어·안경·넥라인을 어떻게 잡으면 좋은지"를 고객에게 보여 줄 2~3문장(존댓말, 기호 없이, 단점을 지적하는 말투 금지). face_ratio_note는 상안부·중안부·하안부 비율이 주는 인상과 보완 방향(앞머리·볼륨·안경 위치 등)을 같은 말투로 2~3문장. 실측 비율이 있으면 그것을, 없으면 고객 정보의 '사진으로 잰 비중 (보정 후)'을 기준으로 씁니다(사진을 눈으로 보고 다르게 판단하지 않음). 세 구간이 비슷하면 균형 잡힌 비율이라고 씁니다.
 - glasses는 안경 착용 X(none)·뿔테(horn)·하금테(brow)·실버테(silver) 각각에 1st/2nd/3rd/✕ 중 하나. 1st는 하나만. 안경 사진이 있으면 사진을 보고, 없으면 얼굴형 기준으로 판단하고 reason에 "사진 없음"이라고 적습니다.
 - 헤어는 두 단계로 고릅니다. (1) 어울림: 기준의 얼굴형·이마·두상 규칙, 얼굴 비율(실측이 있으면 실측), 이목구비, 고른 이미지에 맞는 후보를 뽑습니다. (2) 구현 가능: 모질·숱·곱슬기(현장 확인값, 없으면 설문 본인 선택), 두상, 머리 손질 시간으로 걸러 매일 유지할 수 있는 것만 남깁니다. 얼굴에 어울려도 손질 시간이 5분 미만인 고객에게 매일 드라이가 필요한 스타일은 1순위로 두지 않습니다.
@@ -814,6 +814,11 @@ const HAIR_DESC: Record<string, string> = {
   "히피펌": "굵은 컬이 전체에 들어간 중간 기장 히피펌",
   "울프컷": "윗머리는 볼륨 있고 뒷머리가 목덜미까지 내려오는 울프컷",
 };
+const GLASS_DESC: Record<string, string> = {
+  "뿔테 안경": "검정색 두꺼운 아세테이트 뿔테 안경 (살짝 둥근 사각, 웰링턴 모양)",
+  "하금테 안경": "윗부분만 검정 뿔테이고 렌즈 아래쪽은 얇은 금속 테인 하금테(브로우라인) 안경",
+  "실버테 안경": "아주 얇은 은색 메탈 테 안경 (살짝 둥근 사각 모양)",
+};
 async function preImage(req: Request, surveyId: string, body: Record<string, unknown>): Promise<Response> {
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   const denied = await requireAdmin(req);
@@ -835,7 +840,7 @@ async function preImage(req: Request, surveyId: string, body: Record<string, unk
   const keep = "첨부한 사진 속 인물의 얼굴 생김새(이목구비, 얼굴형, 피부색, 표정)와 얼굴 각도, 옷, 배경, 조명은 절대 바꾸지 마. 더 잘생기게 보정하거나 얼굴을 갸름하게 만들지 마. 실제로 찍은 사진 같은 질감으로.";
   const prompt = kind === "hair"
     ? `${keep}\n헤어스타일만 바꿔 줘: ${name} — ${HAIR_DESC[name] || name}. 머리색은 지금 그대로, 실제 미용실에서 방금 자른 것처럼 자연스럽게. 머리 전체와 귀, 턱선이 다 보이게.`
-    : `${keep}\n헤어도 그대로 두고 안경만 씌워 줘: ${name}. 안경이 얼굴 폭에 맞고 코와 귀에 자연스럽게 걸치게, 렌즈는 투명하게(색·반사 없이) 눈이 잘 보이게.`;
+    : `${keep}\n헤어도 그대로 두고 안경만 씌워 줘: ${name} — ${GLASS_DESC[name] || name}. 안경이 얼굴 폭에 맞고 코와 귀에 자연스럽게 걸치게, 렌즈는 투명하게(색·반사 없이) 눈이 잘 보이게.`;
   const model = Deno.env.get("OPENAI_IMAGE_MODEL") || "gpt-image-2";
   const call = async (fidelity: boolean) => {
     const form = new FormData();
