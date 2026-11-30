@@ -36,6 +36,9 @@ figure { margin:0; } figure img { width:100%; display:block; border-radius:4px; 
 figcaption { font-size:.85rem; margin-top:4px; text-align:center; }
 .rank { display:inline-block; border:1.5px solid var(--ink); padding:0 6px; font-weight:700; margin-right:6px; font-size:.8rem; }
 .gl figcaption { text-align:left; }
+.synth figcaption { text-align:left; }
+.grid.one { grid-template-columns:1fr; width:62%; margin:0 auto; }
+.prenote { margin-top:14px; font-size:.82rem; line-height:1.6; max-width:30em; }
 .bar-c { height:12px; border-radius:3px; margin-top:4px; }
 .cover { justify-content:center; }
 .cover .brand { position:absolute; } .logo { font-family:"Noto Serif KR", serif; letter-spacing:.12em; text-align:right; font-size:1rem; }
@@ -138,6 +141,7 @@ if (PDF_MODE) {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const fail = (t) => { const d = el('div', 'msg'); d.append(el('p', null, t)); out.replaceChildren(d); };
   const id = new URLSearchParams(location.search).get('id');
+  const PRE = new URLSearchParams(location.search).has('pre'); // 사전 리포트 (컨설팅 전): 동행쇼핑 장 없이 진단까지만
   if (!id) return fail('고객이 지정되지 않았어요. 관리자 화면의 "저장하고 고객 리포트 보기"로 열어 주세요.');
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return fail('관리자 로그인이 필요해요. 관리자 화면에서 로그인한 뒤 다시 열어 주세요.');
@@ -149,7 +153,8 @@ if (PDF_MODE) {
   ]);
   const s = sr.data; if (!s) return fail('고객 정보를 불러오지 못했어요. (관리자 계정인지 확인해 주세요)');
   const P = pr.data?.plan || {}, o = orr.data || {}, rep = o.report || {};
-  document.title = `[남코녀] ${s.name}님 스타일링 리포트`;
+  document.title = PRE ? `[남코녀] ${s.name}님 사전 스타일 리포트` : `[남코녀] ${s.name}님 스타일링 리포트`;
+  if (PRE) { const PK = P.picks || {}; for (const k of ['bone', 'color_temp', 'color_value', 'color_chroma', 'color_clarity']) if (!o[k] && PK[k]) o[k] = PK[k]; } // 아직 현장 확정 전이면 계획서의 임시 판단
 
   // 비공개 사진 → 1시간짜리 주소
   const sign = async (bucket, paths) => { if (!paths.length) return []; const { data } = await sb.storage.from(bucket).createSignedUrls(paths, 3600); return (data || []).map((d) => d.signedUrl); };
@@ -191,7 +196,8 @@ if (PDF_MODE) {
   // ---- 표지 ----
   const d0 = s.consult_date ? s.consult_date.slice(2).replace(/-/g, '.') : '';
   const c = page(); c.classList.add('cover'); c.append(el('div', 'logo', 'NAM CO NYEO'));
-  const t = el('div', 't'); t.append(el('h1', null, `${s.name} 님`), el('div', 'sub', '맞춤 코디 컨설팅 리포트'), el('div', 'meta', `컨설팅 일자 : ${d0} ${s.consult_time || ''}`), el('div', 'meta', `담당 컨설턴트 : ${R.CONSULTANT}`));
+  const t = el('div', 't'); t.append(el('h1', null, `${s.name} 님`), el('div', 'sub', PRE ? '사전 스타일 진단 리포트' : '맞춤 코디 컨설팅 리포트'), el('div', 'meta', `컨설팅 일자 : ${d0} ${s.consult_time || ''}`), el('div', 'meta', `담당 컨설턴트 : ${R.CONSULTANT}`));
+  if (PRE) t.append(el('div', 'meta prenote', '보내 주신 사진과 사전질문으로 미리 분석한 리포트예요. 퍼스널컬러와 골격은 컨설팅 당일 직접 확인해서 확정하고, 동행쇼핑 내용을 더해 최종 리포트를 보내 드려요.'));
   c.append(t);
 
   // (사전질문지 페이지는 리포트에서 뺌 — 대시보드에서만 봄)
@@ -224,7 +230,8 @@ if (PDF_MODE) {
   { const k = [].concat(o.bone || [])[0]; typeBlock(p3b, (R.BONE_INFO || {})[k], `${k} 골격`, 'boneimg', boneDraw ? boneDraw.url : (uFront || uSide ? [uFront, uSide] : null), boneDraw ? `${s.name} 님 · ${boneDraw.two ? '정면 / 측면' : '정면'}` : '', boneDraw?.two ? cleanNote(MK.body_side.note) : ''); }
 
   // ---- 02 얼굴 진단 ----
-  const p4 = page(); head(p4, '02 얼굴 진단');
+  const p4 = page(); head(p4, '02 얼굴 진단', '얼굴형'); p4.dataset.keep = '1';
+  const p4b = page(); head(p4b, '02 얼굴 진단', '상 · 중 · 하안부 비율'); p4b.dataset.keep = '1';
   const faceFigs = figA.map((r, i) => [r, uFigA[i]]).filter(([r]) => /face_|head_/.test(r.path));
   if (faceKeys.length) { const g = el('div', 'grid g3'); faceKeys.forEach(([, l], i) => { const f = el('figure'); f.append(el('div', 'hd', l)); const im = img(uOnFace[i], l, 'ph sq'); f.append(im); g.append(f); }); p4.append(g); }
   else if (faceFigs.length) { const g = el('div', 'grid g3'); faceFigs.forEach(([r, u]) => { const f = img(u, r.caption); f.append(el('figcaption', null, r.caption)); g.append(f); }); p4.append(g); }
@@ -244,9 +251,8 @@ if (PDF_MODE) {
   if (mkFace) {
     const pair = await safe(async () => { const u = await one(pFace); return u ? DR.faceFigsM(await DR.loadImg(u), MK.face, faceShape, thirds?.ratio || '') : null; });
     if (pair) {
-      const g = el('div', 'grid g2 fit'); const fnote = thirds?.src === '실측' ? '' : cleanNote(MK.face.note);
-      [[pair[0], faceShape ? `얼굴형 · ${faceShape}` : '얼굴 윤곽', ''], [pair[1], '상안부 · 중안부 · 하안부', fnote]].forEach(([u, cap, nt]) => { const f = img(u, cap, 'facefig'); f.append(el('figcaption', null, cap)); if (nt) f.append(el('p', 'mknote', nt)); g.append(f); });
-      p4.append(g);
+      const fnote = thirds?.src === '실측' ? '' : cleanNote(MK.face.note);
+      [[p4, pair[0], faceShape ? `얼굴형 · ${faceShape}` : '얼굴 윤곽', ''], [p4b, pair[1], '상안부 · 중안부 · 하안부' + (thirds?.ratio ? ` · ${thirds.ratio}` : ''), fnote]].forEach(([pg, u, cap, nt]) => { const g = el('div', 'grid fit one'); const f = img(u, cap, 'facefig'); f.append(el('figcaption', null, cap)); if (nt) f.append(el('p', 'mknote', nt)); g.append(f); pg.append(g); });
     }
   }
   { // 묶음별 표 (고른 값이 하나라도 있는 묶음만)
@@ -254,7 +260,10 @@ if (PDF_MODE) {
     groups.forEach(({ grp, rows }) => {
       const extra = grp.startsWith('상') && rep.face_ratio ? [['실제 비율', rep.face_ratio]] : [];
       if (!rows.some(([k]) => has(faceVal(k))) && !extra.length) return;
-      hd(p4, grp); table(p4, [...rows.map(([k, l, opts]) => [l, chips(opts, faceVal(k))]), ...extra]);
+      const pg = grp === '얼굴형' ? p4 : p4b;
+      hd(pg, grp); table(pg, [...rows.map(([k, l, opts]) => [l, chips(opts, faceVal(k))]), ...extra]);
+      if (grp === '얼굴형' && rep.face_shape_note) pg.append(el('p', 'pftext', rep.face_shape_note));
+      if (grp.startsWith('상') && rep.face_ratio_note) pg.append(el('p', 'pftext', rep.face_ratio_note));
     });
     if (!R.FACE.some(([k]) => has(faceVal(k)))) warns.push('02 얼굴 진단: 얼굴형 · 상중하안부 · 이목구비 칸이 비어 있어 사진만 나가요.');
     else if (!R.FACE.some(([k]) => has(rep[k]))) warns.push('02 얼굴 진단: 얼굴형 · 상중하안부는 AI가 사진에서 짚은 값이에요. 맞는지 확인하고, 이목구비는 현장 기록에서 골라 주세요.');
@@ -309,7 +318,23 @@ if (PDF_MODE) {
     }
   }
 
+  // 사전 리포트에서 만든 합성 사진 (고객 얼굴 + 추천 헤어 / 추천 안경)
+  const PI = rep.pre_imgs || {};
+  const synth = async (p, kind, names, whys, title) => {
+    const items = names.map((n, i) => [n, PI[kind]?.[n], whys[i], i]).filter(([, pth]) => pth);
+    if (!items.length) return false;
+    const us = await sign('survey-photos', items.map((x) => x[1]));
+    hd(p, title); const g = el('div', 'grid g3 synth');
+    items.forEach(([n, , why, i], k) => { if (!us[k]) return; const f = img(us[k], n, 'ph sq'); const cap = el('figcaption'); cap.append(el('span', 'rank', `${i + 1}순위`), n); f.prepend(cap); if (why) f.append(el('figcaption', 'small', why)); g.append(f); });
+    p.append(g, el('p', 'note', 'AI로 합성한 예상 이미지예요. 실제 모습과는 조금 다를 수 있어요.'));
+    return true;
+  };
   // ---- 05 스타일 방향성 ----
+  if ((rep.glasses_rec || []).length) { // 추천 안경 한 장
+    const pg = page(); head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.keep = '1';
+    const ok = await synth(pg, 'glasses', rep.glasses_rec, rep.glasses_rec_why || [], '어울리는 안경');
+    if (!ok) { hd(pg, '어울리는 안경'); table(pg, rep.glasses_rec.map((n, i) => [`${i + 1}순위 · ${n}`, (rep.glasses_rec_why || [])[i] || ''])); }
+  }
   const gl = rep.glasses || {};
   const glList = R.GLASSES.map(([k, l]) => { const i = figG.findIndex((r) => r.path.includes('glasses_' + k)); return { k, l, rank: gl[k], url: onGlass[k] || (i >= 0 ? uFigG[i] : null) }; }).filter((x) => x.rank || x.url);
   const glPhotos = glList.some((x) => x.url);
@@ -378,11 +403,13 @@ if (PDF_MODE) {
     table(p, items.map(([n, ls], i) => [`${i + 1}. ${n}`, ls.join(' ')]));
   };
   const styleName = hairNames[0] || rep.hair_style;
+  const hairSynth = (p) => { const names = [].concat(rep.hair_pick || []).filter(Boolean).slice(0, 3); return synth(p, 'hair', names, names.map((n) => (rep.hair_why_map || {})[n] || ''), '내 얼굴로 미리 보는 추천 헤어'); };
 
   if (isHM) {
     const p7 = page(); head(p7, '06 헤어스타일');
     const diag = [['진단', rep.hair_diag], ['가르마', H.part || rep.hair_part], ['앞머리', H.cover || rep.hair_cover]].filter(([, v]) => v);
     if (diag.length) { hd(p7, '헤어 진단'); table(p7, diag); }
+    await hairSynth(p7);
     if (hairNames.length) { hd(p7, '추천 헤어스타일 (1~3순위)'); await hairPhotos(p7); } else warns.push('06 헤어: 추천 헤어스타일(1~3순위)을 안 골라서 사진이 안 나가요.');
     if (!rep.hair_home && !(H.items || rep.hair_items)) warns.push('06 헤어: 손질법 · 추천 손질 아이템이 비어 있어요.');
     if (rep.hair_request) { hd(p7, '요청법'); table(p7, [['미용실에서 이렇게 말해 보세요', rep.hair_request]]); }
@@ -405,13 +432,15 @@ if (PDF_MODE) {
     if (SHOW_PF && rep.pf_text) { const pp = page(); head(pp, '08 향수'); perfume(pp); }
   } else {
     const p7 = page(); head(p7, SHOW_PF && rep.pf_text ? '06 헤어스타일 · 향수' : '06 헤어스타일');
+    await hairSynth(p7);
     if (hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7); }
     const rows = [['추천 헤어스타일', styleName], ['미용실 요청법', rep.hair_request]].filter(([, v]) => v);
     if (rows.length) table(p7, rows);
     perfume(p7);
   }
 
-  // ---- 동행쇼핑 ----
+  // ---- 동행쇼핑 ---- (사전 리포트에는 없음)
+  if (!PRE) {
   const shopTitle = (isHM ? (SHOW_PF && rep.pf_text ? '09' : '08') : '07') + ' 동행쇼핑';
   const p8 = page(); head(p8, shopTitle);
   const p8tail = []; const mark = (fn) => { const n0 = p8.childNodes.length; fn(); p8tail.push(...[...p8.childNodes].slice(n0)); }; // A4를 넘치면 다음 장으로 옮길 부분 (공식 · TIP)
@@ -480,6 +509,7 @@ if (PDF_MODE) {
       }
     }
   }
+  }
   // 한 페이지(A4)를 넘치면: 코디 사진을 정사각형으로 → 그래도 넘치면 뒤에서부터 사진을 뺌
   if (innerWidth > 640) {
     const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const limit = mm.getBoundingClientRect().height + 1; mm.remove();
@@ -502,6 +532,7 @@ if (PDF_MODE) {
     const ps = [...out.querySelectorAll('.page')];
     for (let i = 1; i < ps.length - 1; i++) {
       const A = ps[i], B = ps[i + 1];
+      if (A.dataset.keep || B.dataset.keep) continue; // 한 장으로 따로 보여 줄 장 (얼굴형 · 상중하안부 · 추천 안경)
       const hA = [...A.querySelectorAll('h2')].pop()?.firstChild?.textContent, hB = B.querySelector('h2')?.firstChild?.textContent;
       const drop = hA && hA === hB ? B.querySelector('h2') : null;
       const kids = [...B.children].filter((x) => x !== drop);
