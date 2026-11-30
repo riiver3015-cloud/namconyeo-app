@@ -943,11 +943,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // ===== 사전 리포트 만들기: AI 진단 초안 → 추천 헤어 3장 · 추천 안경 3장 합성 → 사전 리포트 =====
     {
       const preBtn = node.querySelector('[data-act="make-pre"]'), preMsg = node.querySelector('[data-f="premsg"]'); // 아직 화면에 붙기 전이라 node 에서 찾음
-      const preState = () => { const n = Object.values(rep.pre_imgs || {}).reduce((a, m) => a + Object.keys(m || {}).length, 0); if (rep.pre_at) preMsg.textContent = `사전 리포트 만든 날: ${new Date(rep.pre_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · 합성 사진 ${n}장`; };
+      const preState = () => { const n = Object.values(rep.pre_imgs || {}).reduce((a, m) => a + (m && typeof m === 'object' ? Object.keys(m).length : 0), 0); if (rep.pre_at) preMsg.textContent = `사전 리포트 만든 날: ${new Date(rep.pre_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · 합성 사진 ${n}장`; };
       preState();
       preBtn.onclick = async () => {
         const again = !!rep.pre_at;
-        if (!confirm((again ? '사전 리포트를 다시 만들까요? 이미 채운 칸과 이미 만든 합성 사진은 그대로 두고, 빠진 것만 채워요.\n' : '') + 'AI가 진단 초안을 채우고, 추천 헤어 3장 · 추천 안경 3장을 고객 얼굴에 합성해요.\n3~6분 걸리고 AI 사용료가 약 1,500~3,000원 들어요. 만들까요?')) return;
+        if (!confirm((again ? '사전 리포트를 다시 만들까요? 이미 채운 칸과 이미 만든 합성 사진은 그대로 두고, 빠진 것만 채워요.\n' : '') + 'AI가 진단 초안을 채우고, 추천 헤어 3장 · 안경 3장 · 베스트 착장 3장을 고객 사진에 합성해요.\n5~8분 걸리고 AI 사용료가 약 2,500~4,500원 들어요. 만들까요?')) return;
         preBtn.disabled = true;
         try {
           // 골격 · 퍼스널컬러: 계획서의 임시 판단을 비어 있는 칸에만 넣음 (현장에서 확정)
@@ -958,12 +958,16 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
           if (preMsg.textContent.startsWith('⚠')) throw new Error(preMsg.textContent.slice(1).trim());
           const cur = collect().report;
           const jobs = [...((cur.hair_pick || []).length ? cur.hair_pick : (rep.pre_hair || [])).slice(0, 3).map((n) => ['hair', n]), ...(rep.glasses_rec || []).slice(0, 3).map((n) => ['glasses', n])].filter(([k, n]) => !rep.pre_imgs?.[k]?.[n]);
-          rep.pre_imgs = { hair: { ...(rep.pre_imgs?.hair || {}) }, glasses: { ...(rep.pre_imgs?.glasses || {}) } };
+          // 베스트 착장: 계획서에서 고른 코디 3개를 1순위 헤어와 함께 전신사진에 입힘
+          const bestHair = ((cur.hair_pick || []).length ? cur.hair_pick : (rep.pre_hair || []))[0] || '';
+          if (rep.pre_imgs?.outfit_hair && rep.pre_imgs.outfit_hair !== bestHair) rep.pre_imgs.outfit = {}; // 1순위 헤어가 바뀌면 다시 만듦
+          (p?.plan?.lookbook || []).map((x) => x.key).filter(Boolean).slice(0, 3).forEach((k) => { if (!rep.pre_imgs?.outfit?.[k]) jobs.push(['outfit', k]); });
+          rep.pre_imgs = { hair: { ...(rep.pre_imgs?.hair || {}) }, glasses: { ...(rep.pre_imgs?.glasses || {}) }, outfit: { ...(rep.pre_imgs?.outfit || {}) }, outfit_hair: bestHair };
           const { data: { session } } = await sb.auth.getSession();
           let done = 0; const errs = [];
           const one = async ([kind, name]) => {
             try {
-              const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ survey_id: id, mode: 'pre_image', kind, name }) });
+              const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(kind === 'outfit' ? { survey_id: id, mode: 'pre_outfit', look: name, hair: bestHair } : { survey_id: id, mode: 'pre_image', kind, name }) });
               const j = await r.json().catch(() => ({})); if (!r.ok || !j.path) throw new Error(j.error || ('응답 오류 ' + r.status));
               rep.pre_imgs[kind][name] = j.path;
             } catch (e) { errs.push(`${name}: ${e.message}`); }
