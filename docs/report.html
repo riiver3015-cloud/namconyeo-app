@@ -90,7 +90,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=12"></script>
+<script src="nk-report.js?v=13"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -242,7 +242,7 @@ if (PDF_MODE) {
     let r = null, src = '';
     const m = String(rep.face_ratio || '').match(/([\d.]+)\s*:\s*([\d.]+)\s*:\s*([\d.]+)/);
     if (m) { r = m.slice(1).map(Number); src = '실측'; }
-    else if (mkFace) { const F = MK.face; const d = [F.brow_line.y - F.hairline.y, F.nose_base.y - F.brow_line.y, F.chin.y - F.nose_base.y]; if (d.every((x) => x > 0)) { r = d; src = '사진'; } }
+    else if (mkFace) { const F = MK.face; const d = [F.brow_line.y - F.hairline.y, F.nose_base.y - F.brow_line.y, F.chin.y - F.nose_base.y]; if (d.every((x) => x > 0)) { const tot = d[0] + d[1] + d[2], B = (window.NK_REPORT || {}).FACE_BIAS || [0, 0, 0]; r = d.map((x, i) => Math.max(1, x / tot * 100 + B[i])); src = '사진'; } }
     if (!r || !(r[0] > 0)) return null;
     const mean = (r[0] + r[1] + r[2]) / 3; const w = r.map((x) => (x / mean > 1.06 ? '긴 편' : x / mean < 0.94 ? '짧은 편' : '보통'));
     return { w, src, ratio: `1 : ${(r[1] / r[0]).toFixed(1)} : ${(r[2] / r[0]).toFixed(1)}` };
@@ -251,7 +251,7 @@ if (PDF_MODE) {
   if (mkFace) {
     const pair = await safe(async () => { const u = await one(pFace); return u ? DR.faceFigsM(await DR.loadImg(u), MK.face, faceShape, thirds?.ratio || '') : null; });
     if (pair) {
-      const fnote = thirds?.src === '실측' ? '' : cleanNote(MK.face.note);
+      const fnote = ''; // 사진 위 AI 메모는 보정 전 비율 기준이라 싣지 않음
       [[p4, pair[0], faceShape ? `얼굴형 · ${faceShape}` : '얼굴 윤곽', ''], [p4b, pair[1], '상안부 · 중안부 · 하안부' + (thirds?.ratio ? ` · ${thirds.ratio}` : ''), fnote]].forEach(([pg, u, cap, nt]) => { const g = el('div', 'grid fit one'); const f = img(u, cap, 'facefig'); f.append(el('figcaption', null, cap)); if (nt) f.append(el('p', 'mknote', nt)); g.append(f); pg.append(g); });
     }
   }
