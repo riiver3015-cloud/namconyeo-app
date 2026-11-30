@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500&display=swap">
 <style>
-:root { --bg:#f6f4f1; --card:#ffffff; --fg:#1d1b19; --muted:#6f6a64; --line:#e3ded7; --accent:#2b2a28; --accent-fg:#fff; --bad:#b3261e; --ok:#2e6b3f; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root { --bg:#151413; --card:#1f1e1c; --fg:#f1eee9; --muted:#a39d95; --line:#34312d; --accent:#f1eee9; --accent-fg:#151413; --bad:#f2b8b5; --ok:#9fd3a9; color-scheme: dark; } }
+:root { --bg:#f6f4f1; --card:#ffffff; --fg:#1d1b19; --muted:#6f6a64; --line:#e3ded7; --accent:#2b2a28; --accent-fg:#fff; --bad:#b3261e; --ok:#2e6b3f; --soft:#f3efe9; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151413; --card:#1f1e1c; --fg:#f1eee9; --muted:#a39d95; --line:#34312d; --accent:#f1eee9; --accent-fg:#151413; --bad:#f2b8b5; --ok:#9fd3a9; --soft:#2a2826; color-scheme: dark; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin:0; background:var(--bg); color:var(--fg); font-family:"Noto Sans KR", system-ui, sans-serif; font-size:16px; line-height:1.6; }
@@ -22,6 +22,7 @@ form { display:flex; flex-direction:column; gap:14px; margin-top:28px; }
 .q > label, .q > .t { font-weight:500; }
 .q .req { color:var(--bad); margin-left:2px; }
 .hint { color:var(--muted); font-size:.88rem; margin:0; }
+.sub { font-weight:500; font-size:.92rem; margin:8px 0 0; }
 input[type=text], input[type=tel], input[type=number], textarea, select { width:100%; font:inherit; color:var(--fg); background:transparent; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
 textarea { min-height:84px; resize:vertical; }
 input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
@@ -32,7 +33,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .photos figure { margin:0; position:relative; aspect-ratio:3/4; border-radius:8px; overflow:hidden; background:var(--line); }
 .photos img { width:100%; height:100%; object-fit:cover; display:block; }
 .photos button { position:absolute; top:4px; right:4px; width:26px; height:26px; border-radius:50%; border:0; background:rgba(0,0,0,.6); color:#fff; cursor:pointer; font-size:14px; line-height:1; }
-.pick { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px dashed var(--muted); border-radius:10px; padding:12px; cursor:pointer; color:var(--fg); background:transparent; font:inherit; }
+.pick { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px dashed var(--muted); border-radius:10px; padding:12px; cursor:pointer; color:var(--fg); background:transparent; font:inherit; min-height:44px; }
+.pick.pri { border-style:solid; border-color:var(--accent); background:var(--accent); color:var(--accent-fg); font-weight:500; }
+.link { background:none; border:0; padding:6px 0; font:inherit; font-size:.85rem; color:var(--muted); text-decoration:underline; cursor:pointer; min-height:32px; }
 .consent { font-size:.9rem; }
 .consent details { color:var(--muted); }
 .submit { font:inherit; font-weight:700; font-size:1.05rem; padding:16px; border:0; border-radius:12px; background:var(--accent); color:var(--accent-fg); cursor:pointer; }
@@ -43,6 +46,38 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
 @media (prefers-reduced-motion: no-preference) { .q { transition:border-color .2s; } }
 .q.invalid { border-color:var(--bad); }
+.sec { margin-top:14px; }
+.sec h2 { font-family:"Noto Serif KR", serif; font-weight:500; font-size:1.3rem; margin:0 0 4px; }
+.prep { margin:0; padding-left:20px; font-size:.9rem; display:flex; flex-direction:column; gap:4px; }
+.prep b { font-weight:700; }
+.badnote { font-size:.86rem; color:var(--bad); margin:0; }
+details.ex { font-size:.86rem; color:var(--muted); }
+details.ex summary { cursor:pointer; color:var(--fg); }
+details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-radius:8px; }
+.guide { margin:4px 0; display:flex; justify-content:center; }
+.guide svg { width:100%; max-width:260px; height:auto; }
+.shots { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.shot { border:1px solid var(--line); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:6px; }
+.shot .slot { aspect-ratio:3/4; border-radius:8px; background:var(--soft); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:.85rem; overflow:hidden; }
+.shot .slot img { width:100%; height:100%; object-fit:cover; }
+.chk { font-size:.84rem; margin:0; }
+.chk.ok { color:var(--ok); } .chk.no { color:var(--bad); } .chk.wait { color:var(--muted); }
+.vframes { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; }
+.vframes img { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:6px; }
+.row2 { display:flex; gap:8px; flex-wrap:wrap; }
+.row2 .pick { flex:1 1 160px; }
+.draft { background:var(--soft); border-radius:12px; padding:12px 14px; font-size:.9rem; display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; }
+/* 카메라 화면 */
+.cam { position:fixed; inset:0; z-index:100; background:#000; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
+.cam .stage { position:relative; max-width:100%; max-height:calc(100dvh - 170px); }
+.cam video, .cam .snap { display:block; width:100%; height:100%; max-height:calc(100dvh - 170px); object-fit:contain; border-radius:10px; }
+.cam video.mirror { transform:scaleX(-1); }
+.cam .ov { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.cam .count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:5rem; font-weight:700; text-shadow:0 2px 12px rgba(0,0,0,.6); pointer-events:none; }
+.cam .say { margin:0; text-align:center; font-size:1rem; min-height:1.6em; max-width:520px; }
+.cam .bar { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.cbtn { font:inherit; min-height:48px; padding:10px 18px; border-radius:12px; border:1px solid rgba(255,255,255,.5); background:transparent; color:#fff; cursor:pointer; }
+.cbtn.pri { background:#fff; color:#111; border-color:#fff; font-weight:700; }
 </style>
 </head>
 <body>
@@ -50,14 +85,17 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
   <header>
     <div class="brand">NAMCONYEO · 남코녀</div>
     <h1>1:1 패션 컨설팅 사전질문</h1>
-    <p>당신에게 꼭 맞는 코디를 위한, 몇 가지 질문을 드립니다. 작성에 5~10분 정도 걸려요.</p>
+    <p>당신에게 꼭 맞는 코디를 위한 질문과 사진 촬영이에요. 작성에 15~20분 정도 걸려요. 사진과 동영상은 정해진 방법대로 찍어야 진단이 정확해져요.</p>
   </header>
 
   <form id="f" novalidate>
+    <div class="draft" id="draft" hidden><span>이전에 쓰던 답변을 불러왔어요. 사진·동영상은 다시 올려 주세요.</span><button type="button" class="link" id="draftReset">처음부터 쓰기</button></div>
+
     <div class="q"><label for="name">성함<span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" required maxlength="40"></div>
     <div class="q"><label for="phone">연락처<span class="req">*</span></label><p class="hint">연락 받으실 개인 전화번호 ('-' 없이 숫자만)</p><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[0-9]{9,12}"></div>
     <div class="q"><label for="age">나이<span class="req">*</span></label><input id="age" name="age" type="number" inputmode="numeric" min="15" max="80" required placeholder="예) 27"></div>
-    <div class="q"><label for="job">직업<span class="req">*</span></label><p class="hint">전공이나 분야까지 자세히 적어주세요. 회사원이시라면 보통 어떤 복장으로 출근하는지도 적어주세요.</p><input id="job" name="job" type="text" required maxlength="100" placeholder="예) 회사원(IT계열, 셔츠+슬랙스 출근)"></div>
+    <div class="q"><label for="job">직업<span class="req">*</span></label><p class="hint">전공이나 분야까지 자세히 적어주세요. 회사원이시라면 보통 어떤 복장으로 출근하는지도 적어주세요.</p><input id="job" name="job" type="text" required maxlength="100" placeholder="예) 회사원(IT계열, 셔츠+슬랙스 출근)">
+      <details class="ex"><summary>예시 더 보기</summary><p>IT 회사 개발자예요. 복장이 자유로워서 평소엔 후드티에 청바지를 입고, 한 달에 한두 번 고객 미팅이 있어요.</p><p>은행원이에요. 평일엔 정장을 입고, 주말에 입을 옷이 마땅치 않아요.</p></details></div>
     <div class="q"><label for="region">거주 지역<span class="req">*</span></label><input id="region" name="region" type="text" required maxlength="100" placeholder="예) 서울 강남구"></div>
     <div class="q"><label for="hw">키 / 몸무게<span class="req">*</span></label><input id="hw" name="height_weight" type="text" required maxlength="40" placeholder="예) 178 / 70"></div>
     <div class="q"><label for="sizes">상의 / 하의 / 신발 사이즈<span class="req">*</span></label><input id="sizes" name="sizes" type="text" required maxlength="100" placeholder="예) 상의 XL / 하의 M(32) / 280"></div>
@@ -96,7 +134,11 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
         <label><input type="radio" name="fashion_level" value="5단계: 내 체형·분위기에 맞게 스타일링할 수 있다">5단계: 내 체형과 분위기에 맞는 스타일링을 할 수 있다</label>
       </div>
     </div>
-    <div class="q"><label for="exp">컨설팅을 통해 어떤 것이 가장 기대되나요? 솔직하게 말해주세요.<span class="req">*</span></label><textarea id="exp" name="expectation" required maxlength="500" placeholder="예) 연애하고 싶어요. 옷 잘 입는다는 소리 듣고 싶어요."></textarea></div>
+    <div class="q"><label for="exp">컨설팅을 통해 <span class="nm">고객</span>님이 가장 기대하는 것은 무엇인가요? 솔직하게 말해주세요.<span class="req">*</span></label>
+      <p class="hint">자세히 적어 주실수록 결과가 달라져요. 솔직한 것은 부끄러운 게 아니에요.</p>
+      <textarea id="exp" name="expectation" required maxlength="500" placeholder="예) 연애하고 싶어요. 옷 잘 입는다는 소리 듣고 싶어요."></textarea>
+      <details class="ex"><summary>예시 더 보기</summary><p>솔직히 배가 나오고 어깨가 좁아 보인다는 말을 종종 들어요. 체형을 가려 주는 옷을 알고 싶어요.</p><p>소개팅을 앞두고 있어요. 첫인상이 깔끔하고 호감 가는 사람으로 보이고 싶어요.</p><p>영업 일을 해서 첫인상이 중요해요. 나이에 맞게 세련되고 믿음직해 보이고 싶어요.</p></details>
+    </div>
     <div class="q"><span class="t">받아본 적 있는 것을 선택해주세요 (복수 선택)</span>
       <div class="opts" data-group="prior_services">
         <label><input type="checkbox" value="퍼스널컬러 진단">퍼스널컬러 진단</label>
@@ -106,40 +148,110 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
       </div>
     </div>
     <div class="q"><label for="prior">위에서 받으신 것이 있다면 결과를 알려주세요 (없다면 패스)</label><input id="prior" name="prior_result" type="text" maxlength="200" placeholder="예) 가을 뮤트톤, 웨이브 체형"></div>
-
-    <div class="q" data-photos="body" data-min="1"><span class="t">체형이 잘 드러나는 전신사진<span class="req">*</span></span><p class="hint">최대한 딱 붙는 옷 또는 반팔·반바지로, 1~2m 거리에서 찍은 정면/측면 사진 (최대 5장)</p><div class="photos"></div><button type="button" class="pick">＋ 사진 추가</button><input type="file" accept="image/*" multiple hidden></div>
-    <div class="q" data-photos="style" data-min="1"><span class="t">평소 스타일이 잘 드러나는 전신사진<span class="req">*</span></span><p class="hint">다양한 스타일로 가능한 많이 (최대 5장)</p><div class="photos"></div><button type="button" class="pick">＋ 사진 추가</button><input type="file" accept="image/*" multiple hidden></div>
-    <div class="q" data-photos="face" data-min="1"><span class="t">이미지가 잘 드러나는 셀카<span class="req">*</span></span><p class="hint">정면/오른쪽/왼쪽 사진. 이마를 드러내 주시고, 안경은 벗고, 후면 카메라 2배 줌으로 찍어주세요. (최대 5장)</p><div class="photos"></div><button type="button" class="pick">＋ 사진 추가</button><input type="file" accept="image/*" multiple hidden></div>
-
     <div class="q"><label for="shoes">가지고 있는 신발</label><input id="shoes" name="shoes" type="text" maxlength="200" placeholder="예) 에어포스 화이트, 독일군 스니커즈"></div>
     <div class="q"><label for="pants">가지고 있는 바지</label><input id="pants" name="pants" type="text" maxlength="200" placeholder="예) 흑청 와이드, 블랙 와이드 슬랙스"></div>
 
     <div class="q"><span class="t">머리카락 상태 (아는 만큼만 골라 주세요)</span><p class="hint">헤어스타일 추천에 써요. 잘 모르면 비워 두셔도 돼요.</p>
-      <p class="hint" style="margin:8px 0 2px">모질 (머리카락 굵기)</p>
+      <p class="sub">모질 (머리카락 굵기)</p>
       <div class="opts" data-group="hair_thick" data-radio>
         <label><input type="radio" name="hair_thick" value="얇음">얇음</label>
         <label><input type="radio" name="hair_thick" value="중간">중간</label>
         <label><input type="radio" name="hair_thick" value="두꺼움">두꺼움</label>
       </div>
-      <p class="hint" style="margin:8px 0 2px">숱</p>
+      <p class="sub">숱</p>
       <div class="opts" data-group="hair_amount" data-radio>
         <label><input type="radio" name="hair_amount" value="많음">많음</label>
         <label><input type="radio" name="hair_amount" value="보통">보통</label>
         <label><input type="radio" name="hair_amount" value="적음">적음</label>
       </div>
-      <p class="hint" style="margin:8px 0 2px">곱슬 여부</p>
+      <p class="sub">곱슬 여부</p>
       <div class="opts" data-group="hair_curl" data-radio>
         <label><input type="radio" name="hair_curl" value="직모">직모</label>
         <label><input type="radio" name="hair_curl" value="반곱슬">반곱슬</label>
         <label><input type="radio" name="hair_curl" value="악성곱슬">심한 곱슬</label>
       </div>
-      <p class="hint" style="margin:8px 0 2px">아침에 머리 손질에 쓰는 시간</p>
+      <p class="sub">아침에 머리 손질에 쓰는 시간</p>
       <div class="opts" data-group="hair_care" data-radio>
         <label><input type="radio" name="hair_care" value="5분 미만">5분 미만</label>
         <label><input type="radio" name="hair_care" value="5~10분">5~10분</label>
         <label><input type="radio" name="hair_care" value="10분 이상">10분 이상</label>
       </div>
+      <p class="sub">탈모(M자 탈모) 고민이 있으신가요?</p>
+      <div class="opts" data-group="hair_loss" data-radio>
+        <label><input type="radio" name="hair_loss" value="있다">있다</label>
+        <label><input type="radio" name="hair_loss" value="조금 신경 쓰인다">조금 신경 쓰인다</label>
+        <label><input type="radio" name="hair_loss" value="없다">없다</label>
+      </div>
+      <p class="sub">헤어 경험: 어떤 헤어스타일을 했을 때 주변 반응이 좋았거나 안 좋았나요?</p>
+      <p class="hint">펌, 앞머리, 가르마, 기장, 염색과 그때 들었던 말을 기억나는 만큼 적어 주세요.</p>
+      <textarea id="hair_history" maxlength="500" placeholder="예) 앞머리를 내린 가르마펌은 어려 보이고 잘 어울린다는 말을 들었고, 이마를 다 드러낸 짧은 머리는 얼굴이 길어 보인다는 말을 들었어요."></textarea>
     </div>
+
+    <div class="q" id="q-bone"><span class="t">골격 자가진단 (5문항)<span class="req">*</span></span>
+      <p class="hint">내 몸을 직접 만져 보고 가장 가까운 것을 골라 주세요. 잘 모르면 '잘 모르겠다'를 고르셔도 돼요. 현장에서 대표님이 다시 확인해요.</p>
+      <div id="boneQs"></div>
+    </div>
+
+    <div class="sec"><h2><span class="nm">고객</span>님의 사진 · 동영상</h2><p class="hint">진단이 정확하려면 모든 분이 같은 조건으로 찍어야 해요. 아래 방법 그대로 찍어 주세요. 찍고 나면 AI가 사진 조건이 맞는지 바로 확인해 드려요.</p></div>
+
+    <div class="q" id="q-face"><span class="t">① 얼굴 사진 (정면 · 측면)<span class="req">*</span></span>
+      <p class="hint">퍼스널 컬러 · 얼굴형 · 이목구비 · 헤어 추천에 써요. 찍기 전에 이렇게 준비해 주세요.</p>
+      <ul class="prep">
+        <li><b>아무것도 바르지 않은 맨얼굴</b> — 선크림·비비크림도 피부 톤을 덮어 퍼스널 컬러 진단이 틀려져요.</li>
+        <li><b>흰색 무지 티</b>, 뒤는 <b>밝은 단색 벽</b></li>
+        <li><b>형광등이 켜진 실내</b> — 화장실·야외·차 안은 피해 주세요.</li>
+        <li><b>머리띠를 하거나 머리를 뒤로 넘겨</b> 이마 선(헤어라인)과 귀가 다 보이게</li>
+        <li><b>안경·모자·마스크는 벗고</b></li>
+      </ul>
+      <p class="hint">헤어라인과 옆모습이 정확히 보여야 단점을 보완하는 헤어스타일을 추천할 수 있어요.</p>
+      <figure class="guide" aria-hidden="true"><svg viewBox="0 0 200 170"><rect x="0" y="0" width="200" height="170" rx="10" fill="#d9d6d1"/><path d="M70 150 Q100 175 130 150 L130 130 L70 130 Z" fill="#fff"/><ellipse cx="100" cy="85" rx="38" ry="50" fill="#e9c9ad"/><path d="M62 72 Q64 30 100 28 Q136 30 138 72 Q128 52 100 50 Q72 52 62 72 Z" fill="#2b2622"/><path d="M60 62 Q100 22 140 62" fill="none" stroke="#333" stroke-width="5"/><path d="M66 70 Q80 50 100 52 Q120 50 134 70" fill="none" stroke="#e0302a" stroke-width="2.5"/><text x="100" y="66" font-size="9" text-anchor="middle" fill="#e0302a">헤어라인이 보이게</text><ellipse cx="61" cy="90" rx="6" ry="11" fill="#e2bd9f"/><ellipse cx="139" cy="90" rx="6" ry="11" fill="#e2bd9f"/></svg></figure>
+      <div class="shots">
+        <div class="shot" data-shot="face_front" data-kind="face"><div class="slot">정면</div><b>정면</b><p class="hint">앞머리를 넘기고 틀에 얼굴을 맞추면 자동으로 찍혀요.</p><button type="button" class="pick pri" data-act="cam">📷 정면 찍기</button><button type="button" class="link" data-act="file">사진 파일로 올리기</button><input type="file" accept="image/*" hidden><p class="chk"></p></div>
+        <div class="shot" data-shot="face_side" data-kind="side"><div class="slot">측면</div><b>측면</b><p class="hint">휴대폰을 세워 두고 '시작'을 누른 뒤 몸 전체를 옆으로 돌리면 5초 뒤 자동으로 찍혀요.</p><button type="button" class="pick pri" data-act="cam">📷 측면 찍기</button><button type="button" class="link" data-act="file">사진 파일로 올리기</button><input type="file" accept="image/*" hidden><p class="chk"></p></div>
+      </div>
+    </div>
+
+    <div class="q" id="q-video"><span class="t">② 얼굴 동영상 (5~10초)<span class="req">*</span></span>
+      <p class="hint">후면 카메라로 얼굴을 5~10초 정도 찍어서 올려 주세요. 사진 한 장보다 얼굴 입체감과 옆모습을 훨씬 정확하게 볼 수 있어요.</p>
+      <ul class="prep">
+        <li>휴대폰을 <b>손으로 들고 찍지 말고</b>, 삼각대나 흔들리지 않는 곳에 놓아 <b>고정</b>해 주세요.</li>
+        <li>카메라는 <b>눈높이</b>에 맞추고, 거리는 <b>팔 길이보다 조금 더 멀게</b> 해 주세요.</li>
+        <li>처음 <b>2~3초는 정면</b>을 본 뒤, <b>고개를 좌우로 천천히</b> 돌려 주세요.</li>
+        <li>얼굴 사진과 같은 조건(맨얼굴 · 흰 티 · 헤어라인 보이게 · 안경 벗기)이면 가장 좋아요.</li>
+      </ul>
+      <p class="hint">동영상 파일은 저장하지 않고, 진단에 필요한 장면 몇 개만 사진으로 저장해요.</p>
+      <div class="vframes" id="vframes"></div>
+      <div class="row2"><button type="button" class="pick pri" data-v="rec">🎥 동영상 찍기</button><button type="button" class="pick" data-v="pick">찍어 둔 동영상 고르기</button></div>
+      <input type="file" accept="video/*" capture="environment" hidden id="vrec"><input type="file" accept="video/*" hidden id="vpick">
+      <p class="chk" id="vmsg"></p>
+    </div>
+
+    <div class="q" data-photos="natural" data-min="0"><span class="t">③ 자연광 맨얼굴 사진 (선택)</span><p class="hint">자연광에서 찍어 둔 맨얼굴 사진이 있으면 올려 주세요. 배경은 상관없어요. 퍼스널 컬러를 볼 때 함께 참고해요. <b>필터·보정 없는 사진만</b> 올려 주세요. (최대 5장)</p><div class="photos"></div><button type="button" class="pick">＋ 사진 추가</button><input type="file" accept="image/*" multiple hidden></div>
+
+    <div class="q" id="q-body"><span class="t">④ 체형 사진 (정면 · 측면)<span class="req">*</span></span>
+      <p class="hint">체형과 골격 분석에 써요.</p>
+      <p class="sub">1. 복장</p>
+      <ul class="prep">
+        <li>상의: <b>몸에 딱 붙는 반팔 티</b> (없으면 민소매) — 어깨·팔·쇄골 라인과 배 라인이 보여야 해요. 배가 어느 정도 나왔는지에 따라 코디가 달라지기 때문이에요.</li>
+        <li>하의: <b>반바지</b></li>
+      </ul>
+      <p class="sub">2. 찍는 방법</p>
+      <ul class="prep">
+        <li>휴대폰을 <b>삼각대에 올리거나 테이블 위에 책을 쌓아 고정</b>해 주세요. '찍기'를 누르면 <b>10초 뒤</b>에 찍혀요.</li>
+        <li>카메라는 <b>몸과 수평</b>이 되도록 높이를 맞춰 주세요 (허리~가슴 높이).</li>
+        <li>화면의 <b>초록색 상자(가운데·아래 2칸) 안에만 몸이</b> 들어오게 서 주세요. 나머지는 여백으로 남겨 주세요.</li>
+        <li><b>제일 밝은 곳</b>에서 찍어 주세요. 어두우면 사진이 뭉개져서 골격 특징을 알기 어려워요.</li>
+        <li><b>정면</b>: 차렷 자세로 똑바로, 배에 힘 주지 않고 편하게 · <b>측면</b>: 몸을 정확히 90도로 돌려서(좌우 상관없음), 배에 절대 힘 주지 않고 편하게</li>
+      </ul>
+      <p class="badnote">이러면 안 돼요: 몸이 초록색 상자를 벗어나요 · 카메라가 수평이 아니에요 (손에 들고 찍기, 거울 셀카) · 몸매를 알 수 없는 옷 (후드티 등)</p>
+      <figure class="guide" aria-hidden="true"><svg viewBox="0 0 150 200"><rect width="150" height="200" rx="8" fill="#d9d6d1"/><g stroke="#fff" stroke-width="1" stroke-dasharray="3 3"><line x1="50" y1="0" x2="50" y2="200"/><line x1="100" y1="0" x2="100" y2="200"/><line x1="0" y1="66.7" x2="150" y2="66.7"/><line x1="0" y1="133.3" x2="150" y2="133.3"/></g><rect x="50" y="66.7" width="50" height="133.3" fill="none" stroke="#25a244" stroke-width="3"/><circle cx="75" cy="82" r="8" fill="#6d5a4c"/><rect x="63" y="91" width="24" height="40" rx="5" fill="#fff"/><rect x="64" y="130" width="22" height="20" fill="#9aa3ad"/><rect x="65" y="150" width="7" height="44" fill="#e2bd9f"/><rect x="78" y="150" width="7" height="44" fill="#e2bd9f"/><rect x="57" y="93" width="6" height="34" rx="3" fill="#e2bd9f"/><rect x="87" y="93" width="6" height="34" rx="3" fill="#e2bd9f"/></svg></figure>
+      <div class="shots">
+        <div class="shot" data-shot="body_front" data-kind="body"><div class="slot">정면</div><b>정면</b><button type="button" class="pick pri" data-act="cam">📷 정면 찍기 (10초 타이머)</button><button type="button" class="link" data-act="file">사진 파일로 올리기</button><input type="file" accept="image/*" hidden><p class="chk"></p></div>
+        <div class="shot" data-shot="body_side" data-kind="body"><div class="slot">측면</div><b>측면 (90도)</b><button type="button" class="pick pri" data-act="cam">📷 측면 찍기 (10초 타이머)</button><button type="button" class="link" data-act="file">사진 파일로 올리기</button><input type="file" accept="image/*" hidden><p class="chk"></p></div>
+      </div>
+    </div>
+
+    <div class="q" data-photos="style" data-min="1"><span class="t">⑤ 평소 스타일이 잘 드러나는 전신사진<span class="req">*</span></span><p class="hint">친구가 찍어 준 사진, 평소 입는 옷을 입은 사진 모두 좋아요. 다양한 스타일로 가능한 많이 올려 주세요. (최대 5장)</p><p class="badnote">과도한 보정이 들어간 사진이나 어플을 쓴 사진 위주로 올리시면 실제 모습과 다르게 진단될 수 있어요.</p><div class="photos"></div><button type="button" class="pick">＋ 사진 추가</button><input type="file" accept="image/*" multiple hidden></div>
 
     <div class="q consent">
       <div class="opts">
@@ -147,7 +259,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
         <label><input id="c2" type="checkbox"><span>[필수] 컨설팅 준비를 위해 제출한 사진과 답변을 AI(Anthropic Claude)로 분석하는 것에 동의합니다.</span></label>
       </div>
       <details><summary>자세히 보기</summary>
-        <p>수집 항목: 성함, 연락처, 나이, 직업, 거주 지역, 신체 정보, 사진, 설문 답변 · 목적: 1:1 패션 컨설팅 준비와 진행, 상담 연락 · 보관: 컨설팅 종료 후 1년 (요청 시 즉시 삭제) · AI 분석: 사진과 답변은 컨설팅 계획서 초안 작성에만 쓰이며, 대표 컨설턴트가 검수합니다. 동의하지 않으면 사전질문 제출이 어렵습니다.</p>
+        <p>수집 항목: 성함, 연락처, 나이, 직업, 거주 지역, 신체 정보, 사진, 얼굴 동영상에서 뽑은 장면 사진, 설문 답변 · 목적: 1:1 패션 컨설팅 준비와 진행, 상담 연락 · 보관: 컨설팅 종료 후 1년 (요청 시 즉시 삭제) · AI 분석: 사진과 답변은 사진 조건 확인과 컨설팅 계획서 초안 작성에만 쓰이며, 대표 컨설턴트가 검수합니다. 동영상 파일 자체는 저장하지 않습니다. 동의하지 않으면 사전질문 제출이 어렵습니다.</p>
       </details>
     </div>
 
@@ -162,14 +274,53 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
   </div>
 </div>
 
+<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="사진 찍기">
+  <div class="stage" id="stage"><video id="camv" playsinline muted autoplay></video><svg class="ov" id="ov"></svg><div class="count" id="count"></div><img class="snap" id="snap" alt="찍은 사진" hidden></div>
+  <p class="say" id="say"></p>
+  <div class="bar">
+    <button type="button" class="cbtn" data-c="close">닫기</button>
+    <button type="button" class="cbtn pri" data-c="go">찍기</button>
+    <button type="button" class="cbtn" data-c="retake" hidden>다시 찍기</button>
+    <button type="button" class="cbtn pri" data-c="use" hidden>이 사진 쓰기</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
 (() => {
   const cfg = window.NK_CONFIG;
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const $ = (s, r = document) => r.querySelector(s);
   const MAX = 5;
-  const files = { body: [], style: [], face: [] };
+  const files = { style: [], natural: [] };   // 여러 장 칸
+  const shots = {};                            // 표준 촬영: key → { blob, check }
+  let vframes = [];                            // 동영상에서 뽑은 장면 (Blob)
+
+  // ---------- 이름 넣어 부르기 ----------
+  const nameSync = () => { const n = $('#name').value.trim(); document.querySelectorAll('.nm').forEach((x) => { x.textContent = n || '고객'; }); };
+  $('#name').addEventListener('input', nameSync);
+
+  // ---------- 골격 자가진단 (S=스트레이트, W=웨이브, N=내추럴) ----------
+  const BONE = [
+    ['쇄골', [['S', '거의 안 보이거나 살짝만 보인다'], ['W', '가늘게 잘 보인다'], ['N', '굵고 뚜렷하게 튀어나와 보인다']]],
+    ['손목 (손목을 잡아 보세요)', [['S', '둥글고 두툼하며, 손목뼈가 작다'], ['W', '납작하고 가늘다'], ['N', '손목 바깥쪽 뼈가 크게 튀어나와 있다']]],
+    ['손', [['S', '손바닥이 두툼하고 탄력 있다'], ['W', '손이 얇고 부드러운 편이다'], ['N', '손가락 마디·관절이 크고 뼈가 도드라진다']]],
+    ['옆에서 본 몸', [['S', '가슴·몸통이 두툼하다'], ['W', '몸이 얇고 납작한 편이다'], ['N', '두께보다 어깨가 넓고 뼈대가 각져 보인다']]],
+    ['살이 찔 때', [['S', '상체(가슴·배)부터 찐다'], ['W', '하체(엉덩이·허벅지)부터 찐다'], ['N', '잘 안 찌거나, 전체적으로 고르게 찐다']]],
+  ];
+  const BN = { S: '스트레이트', W: '웨이브', N: '내추럴', X: '모름' };
+  BONE.forEach(([q, opts], i) => {
+    const box = $('#boneQs'); const p = document.createElement('p'); p.className = 'sub'; p.textContent = `${i + 1}. ${q}`;
+    const o = document.createElement('div'); o.className = 'opts'; o.dataset.group = 'bone_' + i; o.dataset.radio = '';
+    [...opts, ['X', '잘 모르겠다']].forEach(([k, t]) => { const l = document.createElement('label'); const r = document.createElement('input'); r.type = 'radio'; r.name = 'bone_' + i; r.value = k + '|' + t; l.append(r, t); o.append(l); });
+    box.append(p, o);
+  });
+  const boneText = () => {
+    const cnt = { S: 0, W: 0, N: 0, X: 0 }; const lines = [];
+    BONE.forEach(([q], i) => { const v = checked('bone_' + i)[0]?.value; if (!v) return; const [k, t] = v.split('|'); cnt[k]++; lines.push(`${q.replace(/ \(.*\)/, '')}: ${t} (${BN[k]})`); });
+    return lines.join(' / ') + ` → 스트레이트 ${cnt.S} · 웨이브 ${cnt.W} · 내추럴 ${cnt.N}` + (cnt.X ? ` · 모름 ${cnt.X}` : '');
+  };
 
   // '기타' 선택 시 직접 입력칸 표시
   document.querySelectorAll('[data-other]').forEach((inp) => {
@@ -178,7 +329,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
     inp.closest('.opts').addEventListener('change', sync);
   });
 
-  // 사진 고르기 + 미리보기
+  // ---------- 여러 장 사진 칸 (평소 스타일 · 자연광) ----------
   document.querySelectorAll('[data-photos]').forEach((q) => {
     const key = q.dataset.photos, grid = q.querySelector('.photos'), input = q.querySelector('input[type=file]');
     q.querySelector('.pick').addEventListener('click', () => input.click());
@@ -199,16 +350,187 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
     });
   });
 
-  // 업로드 전 휴대폰에서 사진 줄이기 (긴 변 1600px JPEG)
-  async function shrink(file) {
+  // 사진 줄이기 (긴 변 max px JPEG)
+  async function shrink(file, max = 1600, q = 0.85) {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
     if (!bmp) return file;
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    return await new Promise((res) => c.toBlob((b) => res(b || file), 'image/jpeg', 0.85));
+    return await new Promise((res) => c.toBlob((b) => res(b || file), 'image/jpeg', q));
   }
+  const b64 = (blob) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
 
+  // ---------- AI 사진 조건 확인 (찍자마자) ----------
+  async function checkShot(key) {
+    const box = document.querySelector(`[data-shot="${key}"]`), msg = box.querySelector('.chk'), it = shots[key];
+    msg.className = 'chk wait'; msg.textContent = 'AI가 사진 조건을 확인하는 중…'; it.check = null;
+    try {
+      const small = await shrink(it.blob, 768, 0.8);
+      const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}` }, body: JSON.stringify({ mode: 'photo_check', kind: key, image: await b64(small) }) });
+      const j = await r.json();
+      if (shots[key] !== it) return; // 그사이 다시 찍음
+      it.check = j;
+      if (!r.ok || j.skipped) { msg.className = 'chk'; msg.textContent = '사진을 넣었어요.'; return; }
+      if (j.ok) { msg.className = 'chk ok'; msg.textContent = '✓ 조건에 맞아요.'; }
+      else { msg.className = 'chk no'; msg.textContent = '⚠ ' + (j.problems || []).join(' ') + ' 다시 찍어 주세요.'; }
+    } catch { if (shots[key] === it) { msg.className = 'chk'; msg.textContent = '사진을 넣었어요.'; } }
+  }
+  function setShot(key, blob) {
+    shots[key] = { blob, check: null };
+    const box = document.querySelector(`[data-shot="${key}"]`), slot = box.querySelector('.slot');
+    const img = document.createElement('img'); img.alt = '찍은 사진'; img.src = URL.createObjectURL(blob); slot.replaceChildren(img);
+    box.querySelector('[data-act="cam"]').textContent = '📷 다시 찍기';
+    box.closest('.q').classList.remove('invalid');
+    checkShot(key);
+  }
+  document.querySelectorAll('[data-shot]').forEach((box) => {
+    const key = box.dataset.shot, inp = box.querySelector('input[type=file]');
+    box.querySelector('[data-act="file"]').onclick = () => inp.click();
+    inp.onchange = () => { const f = inp.files[0]; inp.value = ''; if (f && f.type.startsWith('image/')) setShot(key, f); };
+    box.querySelector('[data-act="cam"]').onclick = () => openCam(key, box.dataset.kind);
+  });
+
+  // ---------- 카메라 (얼굴 정면: 틀에 맞추면 자동 / 측면: 5초 / 체형: 10초 타이머) ----------
+  const cam = $('#cam'), v = $('#camv'), ov = $('#ov'), say = $('#say'), count = $('#count'), snap = $('#snap');
+  const btn = (c) => cam.querySelector(`[data-c="${c}"]`);
+  let st = null; // { key, kind, stream, timer, raf, blob, det }
+  let audio = null;
+  const beep = (hz = 880) => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = hz; g.gain.value = .15; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + .09); } catch {} };
+  let detector = null, detLoading = null;
+  const loadDetector = () => detLoading || (detLoading = (async () => {
+    const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const m = await import(V + '/vision_bundle.mjs');
+    const fs = await m.FilesetResolver.forVisionTasks(V + '/wasm');
+    detector = await m.FaceDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite' }, runningMode: 'VIDEO' });
+    return detector;
+  })());
+  const svg = (tag, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  function drawOverlay(kind, W, H) {
+    ov.setAttribute('viewBox', `0 0 ${W} ${H}`); ov.replaceChildren();
+    if (kind === 'face' || kind === 'side') {
+      const rx = W * 0.24, ry = Math.min(H * 0.36, rx * 1.35);
+      ov.append(svg('ellipse', { cx: W / 2, cy: H * 0.45, rx, ry, fill: 'none', stroke: '#fff', 'stroke-width': W / 150, 'stroke-dasharray': `${W / 40} ${W / 60}` }));
+    } else {
+      for (const x of [W / 3, W * 2 / 3]) ov.append(svg('line', { x1: x, y1: 0, x2: x, y2: H, stroke: 'rgba(255,255,255,.6)', 'stroke-width': W / 300 }));
+      for (const y of [H / 3, H * 2 / 3]) ov.append(svg('line', { x1: 0, y1: y, x2: W, y2: y, stroke: 'rgba(255,255,255,.6)', 'stroke-width': W / 300 }));
+      ov.append(svg('rect', { x: W / 3, y: H / 3, width: W / 3, height: H * 2 / 3, fill: 'none', stroke: '#25d050', 'stroke-width': W / 120 }));
+    }
+  }
+  function stopCam() {
+    if (!st) return; clearInterval(st.timer); cancelAnimationFrame(st.raf); st.stream?.getTracks().forEach((t) => t.stop()); v.srcObject = null;
+  }
+  function closeCam() { stopCam(); st = null; cam.hidden = true; document.body.style.overflow = ''; }
+  function showLive() { v.hidden = false; ov.hidden = false; snap.hidden = true; btn('retake').hidden = true; btn('use').hidden = true; count.textContent = ''; }
+  async function openCam(key, kind) {
+    cam.hidden = false; document.body.style.overflow = 'hidden';
+    st = { key, kind }; showLive(); btn('go').hidden = false;
+    say.textContent = '카메라를 켜는 중…';
+    const facing = 'user'; // 화면을 보며 맞출 수 있도록 앞면 카메라
+    try {
+      st.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
+    } catch (e) { say.textContent = '카메라를 열 수 없어요. 카메라 권한을 허용하거나, 닫고 "사진 파일로 올리기"를 눌러 주세요.'; btn('go').hidden = true; return; }
+    v.srcObject = st.stream; v.classList.add('mirror');
+    await new Promise((r) => { if (v.readyState >= 2) r(); else v.onloadeddata = r; });
+    await v.play().catch(() => {});
+    const W = v.videoWidth, H = v.videoHeight; $('#stage').style.aspectRatio = `${W} / ${H}`; drawOverlay(kind, W, H);
+    if (kind === 'face') { btn('go').textContent = '바로 찍기 (3초)'; autoFace(); }
+    else if (kind === 'side') { btn('go').textContent = '시작 (5초 뒤 찍힘)'; say.textContent = "휴대폰을 눈높이에 세워 두고 '시작'을 누른 뒤, 몸 전체를 옆으로 돌려 주세요."; }
+    else { btn('go').textContent = '찍기 (10초 뒤 찍힘)'; say.textContent = "휴대폰을 고정하고 '찍기'를 누른 뒤, 초록색 상자 안에 몸이 들어오게 서 주세요."; }
+  }
+  function countdown(n, done) {
+    clearInterval(st.timer); let left = n; count.textContent = left; beep();
+    st.timer = setInterval(() => { left--; if (left <= 0) { clearInterval(st.timer); count.textContent = ''; beep(1320); done(); } else { count.textContent = left; beep(); } }, 1000);
+  }
+  function capture() {
+    if (!st?.stream) return;
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    cancelAnimationFrame(st.raf);
+    c.toBlob((b) => { st.blob = b; snap.src = URL.createObjectURL(b); snap.hidden = false; v.hidden = true; ov.hidden = true; btn('go').hidden = true; btn('retake').hidden = false; btn('use').hidden = false; say.textContent = '이 사진으로 할까요?'; }, 'image/jpeg', 0.92);
+  }
+  // 얼굴 정면: 얼굴이 틀 가운데에 알맞은 크기로 잠시 머물면 3초 뒤 자동으로 찍음
+  async function autoFace() {
+    say.textContent = '얼굴을 틀에 맞춰 주세요. 맞으면 자동으로 찍혀요.';
+    const mine = st;
+    try { await Promise.race([loadDetector(), new Promise((_, rej) => setTimeout(() => rej(new Error('느림')), 10000))]); }
+    catch { if (st === mine && !mine.manual) say.textContent = "자동 촬영을 준비하지 못했어요. 얼굴을 틀에 맞추고 '바로 찍기'를 눌러 주세요."; return; }
+    if (st !== mine || mine.manual) return;
+    let good = 0, counting = false, lost = 0;
+    const loop = () => {
+      if (st !== mine || v.hidden || mine.manual) return;
+      let ok = false, tip = '얼굴을 틀에 맞춰 주세요.';
+      try {
+        const d = detector.detectForVideo(v, performance.now()).detections;
+        if (d.length === 1) {
+          const b = d[0].boundingBox, W = v.videoWidth, H = v.videoHeight;
+          const cx = (b.originX + b.width / 2) / W, cy = (b.originY + b.height / 2) / H, w = b.width / W;
+          if (w < 0.28) tip = '조금 더 가까이 와 주세요.'; else if (w > 0.6) tip = '조금 더 멀리 가 주세요.';
+          else if (Math.abs(cx - 0.5) > 0.08 || Math.abs(cy - 0.47) > 0.1) tip = '얼굴을 틀 가운데로 옮겨 주세요.';
+          else { ok = true; tip = '좋아요, 그대로 있어 주세요.'; }
+        } else if (d.length > 1) tip = '한 사람만 나오게 해 주세요.';
+      } catch {}
+      if (!counting) { say.textContent = tip; good = ok ? good + 1 : 0; if (good >= 12) { counting = true; lost = 0; countdown(3, capture); } }
+      else if (!ok) { lost++; if (lost > 15) { clearInterval(st.timer); count.textContent = ''; counting = false; good = 0; } }
+      else lost = 0;
+      st.raf = requestAnimationFrame(loop);
+    };
+    st.raf = requestAnimationFrame(loop);
+  }
+  btn('close').onclick = closeCam;
+  btn('go').onclick = () => { if (!st) return; st.manual = true; cancelAnimationFrame(st.raf); btn('go').hidden = true; countdown(st.kind === 'face' ? 3 : st.kind === 'side' ? 5 : 10, capture); };
+  btn('retake').onclick = () => { if (!st) return; st.manual = false; showLive(); btn('go').hidden = false; if (st.kind === 'face') autoFace(); else say.textContent = st.kind === 'side' ? "'시작'을 누른 뒤 몸 전체를 옆으로 돌려 주세요." : "'찍기'를 누른 뒤 초록색 상자 안에 서 주세요."; };
+  btn('use').onclick = () => { const { key, blob } = st; closeCam(); setShot(key, blob); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !cam.hidden) closeCam(); });
+
+  // ---------- 얼굴 동영상 → 장면 6개 ----------
+  $('[data-v="rec"]').onclick = () => $('#vrec').click();
+  $('[data-v="pick"]').onclick = () => $('#vpick').click();
+  async function videoFrames(file) {
+    const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = URL.createObjectURL(file);
+    await new Promise((res, rej) => { vid.onloadeddata = res; vid.onerror = () => rej(new Error('동영상을 열 수 없어요. 다른 동영상으로 해 주세요.')); setTimeout(() => rej(new Error('동영상을 여는 데 너무 오래 걸려요.')), 20000); vid.play().then(() => vid.pause()).catch(() => {}); });
+    const d = vid.duration;
+    if (!isFinite(d) || d < 3) throw new Error('3초 이상 찍어 주세요 (5~10초 권장).');
+    if (d > 40) throw new Error('너무 길어요. 5~10초로 찍어 주세요.');
+    const times = [Math.min(1.2, d * 0.15), ...[0.35, 0.5, 0.62, 0.75, 0.9].map((p) => p * d)];
+    const out = [];
+    for (const t of times) {
+      await new Promise((res) => { vid.onseeked = res; vid.currentTime = Math.min(t, d - 0.05); setTimeout(res, 4000); });
+      const s = Math.min(1, 1280 / Math.max(vid.videoWidth, vid.videoHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(vid.videoWidth * s); c.height = Math.round(vid.videoHeight * s);
+      c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+      out.push(await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88)));
+    }
+    URL.revokeObjectURL(vid.src);
+    return { frames: out.filter(Boolean), d };
+  }
+  for (const id of ['#vrec', '#vpick']) $(id).onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const msg = $('#vmsg'); msg.className = 'chk wait'; msg.textContent = '동영상에서 장면을 뽑는 중…';
+    try {
+      const { frames, d } = await videoFrames(f);
+      vframes = frames; const box = $('#vframes'); box.replaceChildren(...frames.map((b) => { const i = document.createElement('img'); i.alt = '동영상 장면'; i.src = URL.createObjectURL(b); return i; }));
+      msg.className = 'chk ok'; msg.textContent = `✓ ${Math.round(d)}초 동영상에서 장면 ${frames.length}개를 넣었어요.` + (d < 5 ? ' (5~10초가 가장 좋아요)' : d > 12 ? ' (조금 길어요. 5~10초가 가장 좋아요)' : '');
+      $('#q-video').classList.remove('invalid');
+    } catch (err) { msg.className = 'chk no'; msg.textContent = '⚠ ' + err.message; }
+  };
+
+  // ---------- 쓰던 답변 저장·불러오기 (이 기기에만) ----------
+  const DKEY = 'nk-survey-draft';
+  const fields = () => [...document.querySelectorAll('#f input[type=text], #f input[type=tel], #f input[type=number], #f textarea, #f input[type=radio], #f input[type=checkbox]')].filter((i) => i.id !== 'website' && !i.closest('.consent'));
+  const keyOf = (i, n) => (i.type === 'radio' || i.type === 'checkbox') ? `${i.name || i.closest('[data-group]')?.dataset.group}:${i.value}` : (i.id || 'f' + n);
+  const saveDraft = () => { try { const o = {}; fields().forEach((i, n) => { const k = keyOf(i, n); if (i.type === 'radio' || i.type === 'checkbox') { if (i.checked) o[k] = 1; } else if (i.value) o[k] = i.value; }); localStorage.setItem(DKEY, JSON.stringify(o)); } catch {} };
+  try {
+    const o = JSON.parse(localStorage.getItem(DKEY) || 'null');
+    if (o && Object.keys(o).length) {
+      fields().forEach((i, n) => { const k = keyOf(i, n); if (i.type === 'radio' || i.type === 'checkbox') i.checked = !!o[k]; else if (o[k] != null) i.value = o[k]; });
+      document.querySelectorAll('[data-other]').forEach((inp) => { document.getElementById(inp.dataset.other).hidden = !inp.checked; });
+      $('#draft').hidden = false; nameSync();
+    }
+  } catch {}
+  $('#draftReset').onclick = () => { try { localStorage.removeItem(DKEY); } catch {} location.reload(); };
+  $('#f').addEventListener('input', saveDraft); $('#f').addEventListener('change', saveDraft);
+
+  // ---------- 확인 + 제출 ----------
   const checked = (group) => [...document.querySelectorAll(`[data-group="${group}"] input:checked`)];
   const val = (id) => document.getElementById(id).value.trim();
   const fail = (msg, el) => { const e = document.getElementById('err'); e.textContent = msg; e.hidden = false; if (el) { el.classList.add('invalid'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return false; };
@@ -220,8 +542,14 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
     }
     if (!checked('body_concerns').length) return fail('보완하고 싶은 신체 특징을 하나 이상 골라 주세요.', document.querySelector('[data-group="body_concerns"]').closest('.q'));
     for (const g of ['budget', 'fashion_level']) if (!checked(g).length) return fail('필수 항목을 선택해 주세요.', document.querySelector(`[data-group="${g}"]`).closest('.q'));
-    for (const q of document.querySelectorAll('[data-photos]')) if (!files[q.dataset.photos].length) return fail('사진을 1장 이상 올려 주세요.', q);
+    if (BONE.some((_, i) => !checked('bone_' + i).length)) return fail('골격 자가진단 5문항을 모두 골라 주세요. 잘 모르면 "잘 모르겠다"를 골라 주세요.', $('#q-bone'));
+    if (!shots.face_front || !shots.face_side) return fail('얼굴 정면·측면 사진을 찍어 주세요.', $('#q-face'));
+    if (!vframes.length) return fail('얼굴 동영상을 올려 주세요.', $('#q-video'));
+    if (!shots.body_front || !shots.body_side) return fail('체형 정면·측면 사진을 찍어 주세요.', $('#q-body'));
+    if (!files.style.length) return fail('평소 스타일 사진을 1장 이상 올려 주세요.', document.querySelector('[data-photos="style"]'));
     if (!document.getElementById('c1').checked || !document.getElementById('c2').checked) return fail('필수 동의 항목에 체크해 주세요.', document.querySelector('.consent'));
+    const bad = Object.entries(shots).filter(([, s]) => s.check && s.check.ok === false);
+    if (bad.length && !confirm('AI가 조건이 맞지 않는다고 한 사진이 있어요. 다시 찍으면 진단이 더 정확해져요.\n그래도 지금 제출할까요?')) { document.querySelector(`[data-shot="${bad[0][0]}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
     return true;
   }
 
@@ -230,37 +558,40 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
     document.getElementById('err').hidden = true;
     if (val('website')) return; // 자동 스팸 차단
     if (!validate()) return;
-    const btn = document.getElementById('submit'); btn.disabled = true; btn.textContent = '사진 올리는 중…';
+    const btnS = document.getElementById('submit'); btnS.disabled = true; btnS.textContent = '사진 올리는 중…';
     const id = crypto.randomUUID();
     try {
-      const photos = { body: [], style: [], face: [] };
-      for (const key of Object.keys(files)) {
-        for (let i = 0; i < files[key].length; i++) {
-          const blob = await shrink(files[key][i]);
-          const path = `${id}/${key}_${i + 1}.jpg`;
-          const { error } = await sb.storage.from('survey-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
-          if (error) throw error;
-          photos[key].push(path);
-        }
-      }
-      btn.textContent = '제출하는 중…';
-      const other = (group, id) => checked(group).map((i) => i.value === '기타' && val(id) ? `기타: ${val(id)}` : i.value);
+      const photos = { v: 2, face: [], body: [], video: [], natural: [], style: [] };
+      const put = async (key, name, blob) => {
+        const path = `${id}/${name}.jpg`;
+        const { error } = await sb.storage.from('survey-photos').upload(path, await shrink(blob), { contentType: 'image/jpeg', upsert: false });
+        if (error) throw error; photos[key].push(path);
+      };
+      await put('face', 'face_1', shots.face_front.blob); await put('face', 'face_2', shots.face_side.blob);
+      await put('body', 'body_1', shots.body_front.blob); await put('body', 'body_2', shots.body_side.blob);
+      for (let i = 0; i < vframes.length; i++) await put('video', `video_${i + 1}`, vframes[i]);
+      for (const key of ['natural', 'style']) for (let i = 0; i < files[key].length; i++) await put(key, `${key}_${i + 1}`, files[key][i]);
+      btnS.textContent = '제출하는 중…';
+      const other = (group, oid) => checked(group).map((i) => i.value === '기타' && val(oid) ? `기타: ${val(oid)}` : i.value);
       const row = {
         id, name: val('name'), phone: val('phone'), age: parseInt(val('age'), 10) || null, job: val('job'), region: val('region'),
         height_weight: val('hw'), sizes: val('sizes'), body_concerns: other('body_concerns', 'concern_other'),
         budget: other('budget', 'budget_other')[0], fashion_level: checked('fashion_level')[0].value,
         expectation: val('exp'), prior_services: checked('prior_services').map((i) => i.value), prior_result: val('prior'),
-        shoes: val('shoes'), pants: val('pants'), hair_thick: checked('hair_thick')[0]?.value || null, hair_amount: checked('hair_amount')[0]?.value || null, hair_curl: checked('hair_curl')[0]?.value || null, hair_care: checked('hair_care')[0]?.value || null, photos, consent_privacy: true, consent_ai: true,
+        shoes: val('shoes'), pants: val('pants'), hair_thick: checked('hair_thick')[0]?.value || null, hair_amount: checked('hair_amount')[0]?.value || null, hair_curl: checked('hair_curl')[0]?.value || null, hair_care: checked('hair_care')[0]?.value || null,
+        hair_loss: checked('hair_loss')[0]?.value || null, hair_history: val('hair_history') || null, bone_check: boneText(),
+        photos, consent_privacy: true, consent_ai: true,
       };
       const { error } = await sb.from('surveys').insert(row);
       if (error) throw error;
+      try { localStorage.removeItem(DKEY); } catch {}
       document.getElementById('f').hidden = true;
       document.getElementById('done').hidden = false;
       window.scrollTo({ top: 0 });
     } catch (e) {
       console.error(e);
       fail('제출하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 카카오톡으로 알려주세요.');
-      btn.disabled = false; btn.textContent = '제출하기';
+      btnS.disabled = false; btnS.textContent = '제출하기';
     }
   });
 })();
@@ -270,7 +601,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 <script>
 document.getElementById('nkReload').onclick = async (e) => {
   const b = e.currentTarget;
-  if (!confirm('새로고침하면 지금 입력 중인 내용이 지워질 수 있어요. 새로고침할까요?')) return;
+  if (!confirm('새로고침하면 사진·동영상은 다시 올려야 해요 (글로 쓴 답변은 남아요). 새로고침할까요?')) return;
   b.disabled = true; b.textContent = '…';
   try { if (window.__nkBeforeReload) await window.__nkBeforeReload(); } catch (err) {}
   location.reload();
