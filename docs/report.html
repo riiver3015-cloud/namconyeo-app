@@ -485,8 +485,16 @@ if (PDF_MODE) {
     const info = [['일정', when], ['장소', s.shop_area || ''], ['의류 구매 예산', s.budget || ''], ['서비스', s.service || '']].filter(([, v]) => v);
     if (info.length) { hd(pd, '일정'); table(pd, info); }
     hd(pd, '이렇게 진행돼요'); table(pd, [['1. 진단 확인', '이 리포트의 내용을 함께 보면서 확인해요. 체형 · 골격 · 퍼스널컬러는 옷을 직접 입어 보면서 어울리는지 확인하고 확정해요.'], ['2. 동행쇼핑', '매장에서 직접 입어 보면서 핏과 사이즈, 색 조합을 확인하고 예산 안에서 구매를 결정해요.'], ['3. 최종 리포트', '당일 확정한 내용과 구매한 옷, 코디 방법을 더한 최종 리포트를 보내 드려요.']]);
-    const shop = (P.shopping || []).map((x) => [cleanNote(`${x.priority || ''} ${x.item || ''}`), cleanNote(x.budget || '')]).filter(([a]) => a).slice(0, 8);
-    if (shop.length) { hd(pd, '이번에 함께 볼 옷 (계획)'); table(pd, shop); pd.append(el('p', 'note', '실제 구매는 당일 입어 본 결과와 매장 재고에 따라 달라질 수 있어요.')); }
+    { // 베스트 헤어 + 베스트 착장 3개 (고객 전신사진에 합성)
+      const items = Object.entries(PI.outfit || {}).filter(([, pth]) => pth).slice(0, 3);
+      if (items.length) {
+        const us = await sign('survey-photos', items.map(([, pth]) => pth));
+        hd(pd, '컨설팅 후의 모습 미리 보기'); pd.append(el('p', 'note', `${PI.outfit_hair ? `1순위 헤어(${PI.outfit_hair})에 ` : ''}${s.name} 님께 잘 어울리는 코디 ${items.length}가지를 입혀 본 모습이에요.`));
+        const g = el('div', 'grid g3 synth');
+        items.forEach(([k], i) => { if (!us[i]) return; const r = (lbAll || []).find((x) => x.key === k); const f = img(us[i], '베스트 착장 ' + (i + 1), 'ph'); const cap = el('figcaption'); cap.append(el('span', 'rank', `코디 ${i + 1}`)); f.prepend(cap); if (r) f.append(el('figcaption', 'small', itemsOf(r))); g.append(f); });
+        pd.append(g, el('p', 'note', 'AI로 합성한 예상 이미지예요. 실제 옷과 핏은 당일 입어 보면서 맞춰 드려요.'));
+      }
+    }
     if (R.PRE_PREP) { hd(pd, '준비해 주세요'); pd.append(el('p', 'pftext', R.PRE_PREP)); }
   }
   // ---- 동행쇼핑 ---- (사전 리포트에는 없음)
