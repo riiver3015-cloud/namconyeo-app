@@ -872,6 +872,60 @@ async function preImage(req: Request, surveyId: string, body: Record<string, unk
   return json({ path, usage: j?.usage ?? null });
 }
 
+// 사전 리포트 '컨설팅 당일 안내': 고객 전신사진에 1순위 헤어 + 코디 사진 모음(lookbook)의 코디를 입힘 (한 번에 한 장)
+async function preOutfit(req: Request, surveyId: string, body: Record<string, unknown>): Promise<Response> {
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  const denied = await requireAdmin(req);
+  if (denied) return json({ error: denied }, 401);
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) return json({ error: "OpenAI API 키가 아직 등록되지 않았어요 (Supabase Secrets: OPENAI_API_KEY)" }, 400);
+  const look = String(body.look ?? "").replace(/[\/.]/g, "").slice(0, 60);
+  const hair = String(body.hair ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!look) return json({ error: "코디가 필요해요" }, 400);
+  const [{ data: s }, { data: o }] = await Promise.all([
+    supabase.from("surveys").select("photos").eq("id", surveyId).single(),
+    supabase.from("onsite").select("report").eq("survey_id", surveyId).maybeSingle(),
+  ]);
+  // deno-lint-ignore no-explicit-any
+  const photo = (o?.report as Record<string, any> | null)?.body_photo?.front || ((s?.photos?.body ?? []) as string[])[0];
+  if (!photo) return json({ error: "고객 전신사진이 없어요" }, 400);
+  const [{ data: person, error: e1 }, { data: outfit, error: e2 }] = await Promise.all([
+    supabase.storage.from(BUCKET).download(photo), supabase.storage.from("lookbook").download(`${look}.jpg`),
+  ]);
+  if (e1 || !person) return json({ error: "전신사진을 불러오지 못했어요" }, 500);
+  if (e2 || !outfit) return json({ error: "코디 사진을 불러오지 못했어요" }, 500);
+  const prompt = `첫 번째 사진 속 인물에게 두 번째 사진의 모델이 입은 옷(아우터·상의·하의·신발, 색과 핏까지)을 그대로 입혀 줘.
+- 첫 번째 사진 인물의 얼굴 생김새, 피부색, 키, 체형(어깨 너비, 몸통 두께, 팔다리 굵기)은 절대 바꾸지 마. 더 잘생기게 보정하거나 날씬하게, 키가 커 보이게 만들지 마.
+- 두 번째 사진의 모델 얼굴이나 체형을 가져오지 마. 옷만 가져와.${hair ? `\n- 헤어스타일은 ${hair}(${HAIR_DESC[hair] || hair})로 바꿔 줘. 머리색은 그대로.` : ""}
+- 실제 매장에서 입어 본 것처럼 자연스러운 주름과 핏, 사진 같은 질감으로.
+- 배경은 밝은 회색 스튜디오 벽, 정면으로 선 전신이 머리부터 신발까지 다 보이는 세로 사진. 다른 사람은 넣지 마.`;
+  const model = Deno.env.get("OPENAI_IMAGE_MODEL") || "gpt-image-2";
+  const call = async (fidelity: boolean) => {
+    const form = new FormData();
+    form.append("model", model);
+    form.append("image[]", new File([person], "person.jpg", { type: person.type || "image/jpeg" }));
+    form.append("image[]", new File([outfit], "outfit.jpg", { type: outfit.type || "image/jpeg" }));
+    form.append("prompt", prompt);
+    form.append("size", "1024x1536");
+    form.append("quality", "medium");
+    form.append("output_format", "jpeg");
+    form.append("n", "1");
+    if (fidelity) form.append("input_fidelity", "high");
+    const r = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form });
+    return { r, j: await r.json().catch(() => ({})) };
+  };
+  let { r, j } = await call(true);
+  if (!r.ok && r.status === 400) ({ r, j } = await call(false));
+  if (!r.ok) return json({ error: `OpenAI 오류 ${r.status}: ${j?.error?.message ?? "알 수 없음"}` }, 502);
+  const b64 = j?.data?.[0]?.b64_json;
+  if (!b64) return json({ error: "이미지가 돌아오지 않았어요" }, 502);
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const path = `${surveyId}/pre_outfit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`;
+  const { error: uErr } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: "image/jpeg" });
+  if (uErr) return json({ error: "저장 실패: " + uErr.message }, 500);
+  return json({ path, usage: j?.usage ?? null });
+}
+
 async function tryOn(req: Request, surveyId: string, body: Record<string, unknown>): Promise<Response> {
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   const denied = await requireAdmin(req);
@@ -1064,6 +1118,7 @@ Deno.serve(async (req) => {
     if (mode === "fetch_photo") return await fetchPhoto(req, survey_id, body);
     if (mode === "tryon") return await tryOn(req, survey_id, body);
     if (mode === "pre_image") return await preImage(req, survey_id, body);
+    if (mode === "pre_outfit") return await preOutfit(req, survey_id, body);
     if (mode === "photo_marks") return await photoMarks(req, survey_id);
     if (mode === "photo_marks_bg") {
       // 계획서를 다 만든 뒤 내부에서 부름: 응답은 바로 돌려주고 좌표는 뒤에서 만들어 저장
