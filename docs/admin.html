@@ -431,7 +431,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     node.querySelectorAll('[data-in]').forEach((i) => { i.value = s[i.dataset.in] || ''; });
 
     // 사전설문 (답변 수정 가능: 목록형 칸은 쉼표로 구분)
-    const FACTS = [['name', '이름'], ['phone', '연락처'], ['age', '나이', 'num'], ['job', '직업'], ['region', '거주'], ['height_weight', '키 / 몸무게'], ['sizes', '사이즈'], ['body_concerns', '보완하고 싶은 점', 'arr'], ['budget', '의류 예산'], ['fashion_level', '패션 이해도'], ['expectation', '기대하는 점', 'long'], ['prior_services', '받아본 진단', 'arr'], ['prior_result', '이전 진단 결과', 'long'], ['shoes', '보유 신발', 'long'], ['pants', '보유 바지', 'long'], ['hair_thick', '모질 (본인 선택)'], ['hair_amount', '숱 (본인 선택)'], ['hair_curl', '곱슬 (본인 선택)'], ['hair_care', '머리 손질 시간']];
+    const FACTS = [['name', '이름'], ['phone', '연락처'], ['age', '나이', 'num'], ['job', '직업'], ['region', '거주'], ['height_weight', '키 / 몸무게'], ['sizes', '사이즈'], ['body_concerns', '보완하고 싶은 점', 'arr'], ['budget', '의류 예산'], ['fashion_level', '패션 이해도'], ['expectation', '기대하는 점', 'long'], ['prior_services', '받아본 진단', 'arr'], ['prior_result', '이전 진단 결과', 'long'], ['shoes', '보유 신발', 'long'], ['pants', '보유 바지', 'long'], ['hair_thick', '모질 (본인 선택)'], ['hair_amount', '숱 (본인 선택)'], ['hair_curl', '곱슬 (본인 선택)'], ['hair_care', '머리 손질 시간'], ['hair_loss', 'M자 탈모 고민'], ['hair_history', '헤어 경험', 'long'], ['bone_check', '골격 자가진단', 'long']];
     const showVal = (k, t) => { const v = s[k]; return t === 'arr' ? (v || []).join(', ') : (v ?? ''); };
     const drawFacts = (editing) => {
       const dl = f('facts') || $('#detail [data-f="facts"]'); dl.replaceChildren(); dl.classList.toggle('edit', editing);
@@ -450,12 +450,13 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const side = el('div'); ph.append(big, side);
     if (window.__nkPhOpen === id) f('phfold').open = true;
     const btns = [], rows = {};
-    const TAGS = { body: ['정면', '측면'], face: ['정면', '왼쪽', '오른쪽'], style: [] };
+    const TAGS = { body: ['정면', '측면'], face: s.photos?.v === 2 ? ['정면', '측면'] : ['정면', '왼쪽', '오른쪽'], video: [], natural: [], style: [] };
     const retag = () => { for (const [key, row] of Object.entries(rows)) [...row.children].forEach((b, i) => { b.querySelector('.tg').textContent = TAGS[key][i] || String(i + 1); }); };
     side.append(el('p', 'cap', '↔ 사진을 길게 눌러 끌면 순서를 바꿀 수 있어요 (다른 칸으로도 옮길 수 있어요). 전신은 1번=정면·2번=측면, 셀카는 1번=정면·2번=왼쪽·3번=오른쪽으로 쓰여요.'));
     const phMsg = el('p', 'cap'); 
-    for (const [key, label] of [['body', '체형 전신'], ['face', '셀카'], ['style', '평소 스타일']]) {
+    for (const [key, label] of [['body', s.photos?.v === 2 ? '체형 (표준 촬영)' : '체형 전신'], ['face', s.photos?.v === 2 ? '얼굴 (표준 촬영)' : '셀카'], ['video', '얼굴 동영상 장면'], ['natural', '자연광 맨얼굴'], ['style', '평소 스타일']]) {
       const paths = s.photos?.[key] || [];
+      if (!paths.length && (key === 'video' || key === 'natural')) continue;
       const { data } = paths.length ? await sb.storage.from('survey-photos').createSignedUrls(paths, 600) : { data: [] };
       const row = el('div', 'thumbs sortable'); row.dataset.key = key; rows[key] = row;
       (data || []).forEach((d, i) => {
