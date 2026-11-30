@@ -144,3 +144,30 @@ begin
 end
 $$;
 grant execute on function public.staff_save_picks(text, uuid, jsonb) to anon, authenticated;
+
+-- 선생님 코멘트 자동 저장: 처음 쓰면 새로 넣고, 이어서 고치면 같은 코멘트를 바꿈 (하루 안, 같은 선생님). 다 지우면 그 코멘트도 지움
+create or replace function public.staff_comment_save(t text, p_survey uuid, p_id bigint, p_body text)
+returns bigint language plpgsql security definer set search_path = public as
+$$
+declare st public.stylist_staff; nid bigint; who text;
+begin
+  select * into st from public.stylist_staff where token = t and active;
+  if st.token is null then raise exception '링크가 올바르지 않아요'; end if;
+  if not public.stylist_customer_ok(p_survey) then raise exception '선택할 수 없는 고객이에요'; end if;
+  who := coalesce(st.salon || ' ', '') || st.name;
+  if p_id is not null then
+    if coalesce(trim(p_body), '') = '' then
+      delete from public.stylist_comments where id = p_id and survey_id = p_survey and role = st.role and author = who and created_at > now() - interval '1 day';
+      return null;
+    end if;
+    update public.stylist_comments set body = left(p_body, 2000)
+      where id = p_id and survey_id = p_survey and role = st.role and author = who and created_at > now() - interval '1 day'
+      returning id into nid;
+    if nid is not null then return nid; end if;
+  end if;
+  if coalesce(trim(p_body), '') = '' then return null; end if;
+  insert into public.stylist_comments (survey_id, role, author, body) values (p_survey, st.role, who, left(p_body, 2000)) returning id into nid;
+  return nid;
+end
+$$;
+grant execute on function public.staff_comment_save(text, uuid, bigint, text) to anon, authenticated;
