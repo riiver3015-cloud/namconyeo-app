@@ -296,6 +296,7 @@ async function onsiteDraft(req: Request, surveyId: string): Promise<Response> {
     `- 모질/숱/곱슬 (현장 확인값, 없으면 설문 본인 선택): ${[rep.hair_thick || s.hair_thick, rep.hair_amount || s.hair_amount, rep.hair_curl || s.hair_curl].map((x) => x || "?").join(" / ")}`,
     `- 두상·헤어라인 (현장 체크): ${(rep.hair_head || []).join(", ") || "(없음)"}`,
     `- 대표님이 고른 얼굴형: ${rep.face_shape || "(아직 없음)"}`,
+    `- 이미 골라 둔 추천 헤어 (있으면 hair_pick과 hair_why를 반드시 이 이름, 이 순서 그대로): ${(rep.hair_pick || []).join(", ") || "(아직 없음)"}`,
     `- 사진으로 잰 상:중:하안부 비중 (보정 후, 실측이 없을 때 이 값을 기준으로): ${photoThirds(plan) || "(없음)"}`,
     `- 얼굴 실측 비율 상:중:하안부 ${rep.face_ratio || "(없음)"} / 가로:세로 ${rep.face_wh || "(없음)"}`,
   ].join("\n");
