@@ -488,7 +488,11 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
   async function videoFrames(file) {
     const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = URL.createObjectURL(file);
     await new Promise((res, rej) => { vid.onloadeddata = res; vid.onerror = () => rej(new Error('동영상을 열 수 없어요. 다른 동영상으로 해 주세요.')); setTimeout(() => rej(new Error('동영상을 여는 데 너무 오래 걸려요.')), 20000); vid.play().then(() => vid.pause()).catch(() => {}); });
-    const d = vid.duration;
+    let d = vid.duration;
+    if (!isFinite(d)) { // 일부 동영상은 길이 정보가 없어서 끝으로 한 번 넘겨 길이를 알아냄
+      await new Promise((res) => { vid.ontimeupdate = () => { vid.ontimeupdate = null; res(); }; vid.currentTime = 1e7; setTimeout(res, 5000); });
+      d = vid.duration;
+    }
     if (!isFinite(d) || d < 3) throw new Error('3초 이상 찍어 주세요 (5~10초 권장).');
     if (d > 40) throw new Error('너무 길어요. 5~10초로 찍어 주세요.');
     const times = [Math.min(1.2, d * 0.15), ...[0.35, 0.5, 0.62, 0.75, 0.9].map((p) => p * d)];
