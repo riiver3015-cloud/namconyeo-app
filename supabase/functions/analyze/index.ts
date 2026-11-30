@@ -69,7 +69,10 @@ const BASE_INSTRUCTIONS = `당신은 남성 스타일 컨설팅 브랜드 '남�
 - 기준에 비어 있는 내용(V·H·O형 코디, 얼굴 큰·목 짧은·다리 두꺼운·키 작은 체형 코디 등)은 지어내지 말고 "일반 원칙(대표님 기준 아님):"으로 시작해 적습니다.
 - 체형은 A/I/O/H/V(판정 순서 O→A→I→V→H, BMI 계산 포함)와 골격(웨이브/내추럴/스트레이트, 혼합 비율 가능)을 둘 다 적습니다. 어깨·허리·골반 너비는 설문에 없으니 사진으로 추정하고 체크리스트에 실측을 넣습니다.
 - 얼굴은 얼굴형, 광대, 무턱 여부(측면 사진 기준), 중안부·하안부 길이, 얼굴 크기를 analysis에 각각 따로 적습니다. 인상은 후보로 적습니다.
-- 퍼스널컬러는 절대 확정하지 않고 colors에 후보 2개만 적습니다.
+- 퍼스널컬러는 절대 확정하지 않고 colors에 후보 2개만 적습니다. 자연광 맨얼굴 사진이 있으면 후보를 고를 때 가장 먼저 참고합니다.
+- 표준 촬영 사진(얼굴 정면·측면, 체형 정면·90도 측면)과 얼굴 동영상 장면이 있으면 상중하안부·얼굴형·턱선·체형 판단은 그 사진을 우선하고, 평소 스타일 사진(보정·각도 영향)은 보조로만 씁니다.
+- 골격 자가진단 답변이 있으면 사진 판단과 함께 근거로 씁니다. 자가진단만으로 확정하지 않고, 사진과 다르면 ❓로 표시해 현장에서 확인하게 합니다.
+- 헤어 경험(반응 좋았던/나빴던 머리)과 M자 탈모 고민이 있으면 헤어 추천에 반영합니다.
 - 스타일은 체형 기준과 얼굴 인상 기준 매칭표에서 겹치는 스타일로 styles에 2~3안을 입혀볼 순서대로 적습니다.
 - picks에는 현장 기록 칸에 미리 골라 둘 값을 하나씩 고릅니다: 골격(가장 가까운 것 하나), 퍼스널컬러 4축(채도·명도·청탁도·온도, colors의 1순위 후보와 맞게), 스타일(styles 1순위와 맞게). 사진 기반 임시 판단이며 대표님이 현장에서 바꿉니다. reason에 각 선택 이유를 한두 줄로 적습니다.
 - 예산은 컨설팅비를 뺀 의류 구매 예산입니다. 보유 옷과 겹치지 않게 사고, 보유 옷을 완성 코디에 활용합니다.
@@ -104,6 +107,8 @@ function surveyText(s: Record<string, unknown>): string {
     ["보유 신발", s.shoes], ["보유 바지", s.pants],
     ["모질·숱·곱슬 (본인 선택)", [s.hair_thick, s.hair_amount, s.hair_curl].filter(Boolean).join(" / ")],
     ["머리 손질 시간", s.hair_care],
+    ["M자 탈모 고민", s.hair_loss], ["헤어 경험 (반응 좋았던/나빴던 머리)", s.hair_history],
+    ["골격 자가진단 (본인 답변)", s.bone_check],
     ["컨설팅 일정", [s.consult_date, s.consult_time].filter(Boolean).join(" ")], ["서비스", s.service],
     ["쇼핑 지역 (대표님 확정)", s.shop_area || "(미정)"],
   ];
@@ -112,7 +117,12 @@ function surveyText(s: Record<string, unknown>): string {
 
 async function imageBlocks(photos: Record<string, string[]>, cap?: Record<string, number>): Promise<Anthropic.Beta.BetaContentBlockParam[]> {
   const blocks: Anthropic.Beta.BetaContentBlockParam[] = [];
-  const groups: [string, string][] = [["body", "체형이 잘 드러나는 전신사진"], ["face", "셀카 (정면·측면)"], ["style", "평소 스타일 전신사진"]];
+  // photos.v === 2 : 새 사전질문지의 표준 촬영 (조건을 통일해 찍은 사진)
+  const std = (photos as Record<string, unknown>)?.v === 2;
+  const groups: [string, string][] = std
+    ? [["body", "체형 표준 촬영 (1=정면, 2=90도 측면 · 딱 붙는 반팔이나 민소매+반바지 · 폰 고정·수평·타이머)"], ["face", "얼굴 표준 촬영 (1=정면, 2=측면 · 맨얼굴·흰 무지 티·밝은 단색 벽·형광등·헤어라인과 귀 노출·안경 없음)"],
+       ["video", "얼굴 동영상에서 뽑은 장면 (폰 고정·눈높이, 정면 → 고개를 좌우로 천천히 돌림)"], ["natural", "자연광 맨얼굴 사진 (필터·보정 없음, 퍼스널컬러 참고)"], ["style", "평소 스타일 전신사진 (보조 자료)"]]
+    : [["body", "체형이 잘 드러나는 전신사진"], ["face", "셀카 (정면·측면)"], ["style", "평소 스타일 전신사진"]];
   for (const [key, label] of groups) {
     const paths = (photos?.[key] ?? []).slice(0, cap?.[key] ?? 99);
     if (!paths.length) continue;
@@ -138,7 +148,7 @@ async function analyze(surveyId: string) {
     if (error || !s) throw new Error(`설문을 찾을 수 없음: ${error?.message}`);
     const criteria = await loadCriteria();
     // 사진이 많으면 서버 시간 제한(몇 분)에 걸려 끊기므로 계획서에는 종류별로 몇 장만 씀
-    const images = await imageBlocks(s.photos, { body: 3, face: 2, style: 2 });
+    const images = await imageBlocks(s.photos, { body: 3, face: 2, video: 4, natural: 1, style: 2 });
     const look = await loadLookbook();
 
     const response = await anthropic.beta.messages.create({
@@ -913,11 +923,40 @@ async function photoMarks(req: Request, surveyId: string): Promise<Response> {
   }
 }
 
+// ---------- 사전질문지 사진 즉석 확인 (찍자마자 조건에 맞는지 봄. 설문 저장 전이라 survey_id 없음) ----------
+const CHECK_MODEL = "claude-haiku-5-5";
+const CHECK_RULES: Record<string, string> = {
+  face_front: "얼굴 정면 사진. 확인: 정면을 보고 있음 / 이마와 헤어라인이 보임(앞머리가 이마를 덮지 않음) / 양쪽 귀가 보임 / 안경·모자·마스크 없음 / 얼굴 전체가 화면 안에 있음 / 흐리거나 어둡지 않음 / 필터·보정 앱 티가 크게 나지 않음 / 한 사람만 있음",
+  face_side: "얼굴 측면 사진. 확인: 거의 정확한 옆모습(코끝·턱선 윤곽이 보임) / 헤어라인과 귀가 보임 / 안경·모자·마스크 없음 / 흐리거나 어둡지 않음 / 한 사람만 있음",
+  body_front: "체형 정면 전신사진. 확인: 머리부터 발끝까지 다 나옴 / 정면으로 똑바로 섬 / 몸에 딱 붙는 반팔이나 민소매와 반바지라 어깨·허리·다리 라인이 보임(헐렁한 옷·후드티·롱패딩 아님) / 거울 셀카나 손에 들고 찍은 사진이 아님 / 카메라가 심하게 위나 아래에서 찍지 않음 / 흐리거나 어둡지 않음 / 한 사람만 있음",
+  body_side: "체형 측면 전신사진. 확인: 머리부터 발끝까지 다 나옴 / 몸을 거의 90도 옆으로 돌림 / 몸에 딱 붙는 반팔이나 민소매와 반바지라 배·등·다리 라인이 보임 / 거울 셀카나 손에 들고 찍은 사진이 아님 / 카메라가 심하게 위나 아래에서 찍지 않음 / 흐리거나 어둡지 않음 / 한 사람만 있음",
+};
+const checkSchema = { type: "object", properties: { ok: { type: "boolean" }, problems: { type: "array", items: { type: "string" } } }, required: ["ok", "problems"], additionalProperties: false };
+async function photoCheck(body: Record<string, unknown>): Promise<Response> {
+  const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  const kind = String(body.kind || ""), image = String(body.image || "");
+  if (!CHECK_RULES[kind] || !/^[A-Za-z0-9+/=]+$/.test(image) || image.length > 1_500_000) return json({ error: "잘못된 요청" }, 400);
+  try {
+    const r = await anthropic.beta.messages.create({
+      model: CHECK_MODEL, max_tokens: 400,
+      output_config: { format: { type: "json_schema", schema: checkSchema } },
+      system: "남성 스타일 컨설팅 사전질문지의 사진이 촬영 조건에 맞는지 확인합니다. 진단(체형·얼굴형 등)은 하지 말고 조건만 봅니다. 확실히 문제인 것만 problems에 적고(최대 3개), 고객에게 보여 줄 짧고 친절한 한국어 문장으로 씁니다(예: \"앞머리가 이마를 덮고 있어요. 머리를 넘겨서 다시 찍어 주세요.\"). 애매하면 문제로 보지 않습니다. 문제가 없으면 ok=true, problems=[].",
+      messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } }, { type: "text", text: CHECK_RULES[kind] }] }],
+    });
+    const text = r.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("");
+    const o = JSON.parse(text);
+    return json({ ok: !!o.ok && !(o.problems || []).length, problems: (o.problems || []).slice(0, 3) });
+  } catch (e) {
+    return json({ ok: true, problems: [], skipped: (e as Error).message }); // 확인이 안 되면 막지 않음
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const body = await req.json();
     const { survey_id, mode } = body;
+    if (mode === "photo_check") return await photoCheck(body);
     if (typeof survey_id !== "string" || !/^[0-9a-f-]{36}$/i.test(survey_id)) {
       return new Response(JSON.stringify({ error: "survey_id 필요" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     }
