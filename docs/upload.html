@@ -71,16 +71,15 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
         <dl class="brief" id="briefdl" hidden></dl>
         <div id="picks" style="display:flex;flex-direction:column;gap:12px">
           <h2>선생님 선택 (고객 리포트에 그대로 나가요)</h2>
+          <p class="hint">고르거나 적으면 자동으로 저장돼요. 저장 버튼은 없어요.</p>
           <div id="pickbody" style="display:flex;flex-direction:column;gap:12px"></div>
-          <button type="button" class="pick" id="picksave">선택 저장</button>
           <p class="hint" id="pickmsg" role="status"></p>
         </div>
         <div id="cmtwrap" style="display:flex;flex-direction:column;gap:8px">
           <h2 style="margin-top:6px">선생님 코멘트</h2>
-          <p class="hint">고칠 점·추가할 점을 적어 주세요. 대표님이 보고 고객 리포트에 반영해요. (예: 제품명, 컨실러 호수, 손질 팁)</p>
+          <p class="hint">고칠 점·추가할 점을 적어 주세요. 대표님이 보고 고객 리포트에 반영해요. (예: 제품명, 컨실러 호수, 손질 팁) 적으면 자동으로 대표님께 전달돼요.</p>
           <div id="cmtlist" style="display:flex;flex-direction:column;gap:6px"></div>
           <textarea id="cmt" maxlength="2000" placeholder="예) 베이스는 VDL V03, 컨실러는 더샘 1.5호 추천해요"></textarea>
-          <button type="button" class="pick" id="cmtsend">코멘트 보내기</button>
           <p class="hint" id="cmtmsg" role="status"></p>
         </div>
       </section>
@@ -156,7 +155,7 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
       const left = el('span'); left.append(el('b', null, c.label + ' 님'), el('br'), el('span', 'when', [fmtDate(c.date), c.time, c.service].filter(Boolean).join(' · ')));
       b.append(left);
       if (c.sent) b.append(el('span', 'sent', `보낸 사진 ${c.sent}장`)); else if (c.brief_at) b.append(el('span', 'sent', '요청서 있음'));
-      b.addEventListener('click', () => { picked = c; renderCustomers(); showBrief(c); $('#f').hidden = false; $('#done').hidden = true; $('#err').hidden = true; $('#f').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      b.addEventListener('click', async () => { await flushAuto(); cmtId = null; $('#cmt').value = ''; picked = c; renderCustomers(); showBrief(c); $('#f').hidden = false; $('#done').hidden = true; $('#err').hidden = true; $('#f').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
       box.append(b);
     });
   }
@@ -183,11 +182,11 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
         const on = multi ? (draft[key] || []).includes(v) : draft[key] === v;
         const b = el('button', 'opt'); b.type = 'button'; b.setAttribute('aria-pressed', String(on));
         if (multi && on) b.append(el('b', null, (draft[key].indexOf(v) + 1) + '순위')); b.append(v);
-        b.onclick = () => { if (multi) { const a = draft[key] || []; draft[key] = a.includes(v) ? a.filter((x) => x !== v) : (a.length >= 3 ? a : [...a, v]); } else draft[key] = on ? null : v; draw(); };
+        b.onclick = () => { if (multi) { const a = draft[key] || []; draft[key] = a.includes(v) ? a.filter((x) => x !== v) : (a.length >= 3 ? a : [...a, v]); } else draft[key] = on ? null : v; draw(); queuePicks(); };
         row.append(b); }); };
       draw();
     };
-    const input = (label, key, ph, area) => { const f = el('label', 'fld'); f.append(el('b', null, label)); const i = el(area ? 'textarea' : 'input'); i.placeholder = ph; i.value = draft[key] || ''; i.oninput = () => { draft[key] = i.value; }; f.append(i); box.append(f); };
+    const input = (label, key, ph, area) => { const f = el('label', 'fld'); f.append(el('b', null, label)); const i = el(area ? 'textarea' : 'input'); i.placeholder = ph; i.value = draft[key] || ''; i.oninput = () => { draft[key] = i.value; queuePicks(); }; f.append(i); box.append(f); };
     if (me.role === 'hair') {
       group('추천 헤어스타일 (누른 순서대로 1~3순위)', 'pick', (R.HAIR_STYLES || []).map(([n]) => n), true);
       input('추천 손질 아이템', 'items', '예) 포뮤드 텍스처 쉐이크 스프레이, 우에보 디자인 큐브 드라이 왁스', true);
@@ -197,24 +196,35 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
       input('립 제품', 'lip', '예) AOU 립밤');
     }
   }
-  $('#picksave').addEventListener('click', async () => {
-    if (!picked) return; const btn = $('#picksave'); btn.disabled = true; $('#pickmsg').textContent = '저장 중…';
-    const { error } = await sb.rpc('staff_save_picks', { t: token, p_survey: picked.id, p_data: draft });
-    btn.disabled = false;
-    if (error) { $('#pickmsg').textContent = '저장하지 못했어요: ' + error.message; return; }
-    const pid = picked.id; await load(); picked = (me.customers || []).find((x) => x.id === pid) || picked; renderCustomers(); showBrief(picked);
-    $('#pickmsg').textContent = '✓ 저장했어요. 대표님 화면과 고객 리포트에 반영돼요.';
-  });
-  $('#cmtsend').addEventListener('click', async () => {
-    const body = $('#cmt').value.trim(); if (!picked) return; if (!body) { $('#cmtmsg').textContent = '코멘트를 적어 주세요.'; return; }
-    const btn = $('#cmtsend'); btn.disabled = true; $('#cmtmsg').textContent = '보내는 중…';
-    const { error } = await sb.rpc('staff_comment', { t: token, p_survey: picked.id, p_body: body });
-    btn.disabled = false;
-    if (error) { $('#cmtmsg').textContent = '보내지 못했어요: ' + error.message; return; }
-    $('#cmt').value = ''; const pid = picked.id;
-    await load(); picked = (me.customers || []).find((x) => x.id === pid) || picked; renderCustomers(); showBrief(picked);
-    $('#cmtmsg').textContent = '✓ 대표님께 보냈어요.';
-  });
+  // 선생님 선택·코멘트 자동 저장 (멈추고 1~1.5초 뒤). 고객을 바꾸거나 사진을 보낼 때도 먼저 저장
+  const hm = () => new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+  let pickTimer = null, pickSaving = Promise.resolve(), cmtTimer = null, cmtSaving = Promise.resolve(), cmtId = null;
+  function queuePicks() { if (!picked) return; clearTimeout(pickTimer); $('#pickmsg').textContent = '입력 중…'; pickTimer = setTimeout(savePicks, 1000); }
+  function savePicks() {
+    clearTimeout(pickTimer); pickTimer = null; if (!picked) return pickSaving;
+    const c = picked, data = JSON.parse(JSON.stringify(draft)); $('#pickmsg').textContent = '저장 중…';
+    pickSaving = pickSaving.then(async () => {
+      const { error } = await sb.rpc('staff_save_picks', { t: token, p_survey: c.id, p_data: data });
+      if (error) { $('#pickmsg').textContent = '⚠ 저장하지 못했어요: ' + error.message + ' — 인터넷 연결을 확인해 주세요.'; return; }
+      c.picks = data; if (picked === c) $('#pickmsg').textContent = `✓ 자동 저장됨 ${hm()} · 대표님 화면과 고객 리포트에 반영돼요.`;
+    });
+    return pickSaving;
+  }
+  $('#cmt').addEventListener('input', () => { if (!picked) return; clearTimeout(cmtTimer); $('#cmtmsg').textContent = '입력 중…'; cmtTimer = setTimeout(saveCmt, 1500); });
+  function saveCmt() {
+    clearTimeout(cmtTimer); cmtTimer = null; if (!picked) return cmtSaving;
+    const c = picked, body = $('#cmt').value.trim();
+    cmtSaving = cmtSaving.then(async () => {
+      if (!body && !cmtId) { $('#cmtmsg').textContent = ''; return; }
+      const { data, error } = await sb.rpc('staff_comment_save', { t: token, p_survey: c.id, p_id: cmtId, p_body: body });
+      if (error) { $('#cmtmsg').textContent = '⚠ 전달하지 못했어요: ' + error.message + ' — 인터넷 연결을 확인해 주세요.'; return; }
+      cmtId = data ?? null; if (picked === c) $('#cmtmsg').textContent = body ? `✓ 대표님께 자동 전달됨 ${hm()}` : '코멘트를 지웠어요.';
+    });
+    return cmtSaving;
+  }
+  const flushAuto = async () => { if (pickTimer) savePicks(); if (cmtTimer) saveCmt(); await pickSaving; await cmtSaving; };
+  window.addEventListener('beforeunload', (e) => { if (pickTimer || cmtTimer) { flushAuto(); e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAuto(); });
   const sections = [...document.querySelectorAll('[data-kind]')];
   function render(sec) {
     const kind = sec.dataset.kind, grid = sec.querySelector('.files');
@@ -253,6 +263,7 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
 
   $('#f').addEventListener('submit', async (ev) => {
     ev.preventDefault(); $('#err').hidden = true;
+    await flushAuto();
     if (!picked) return fail('고객을 먼저 골라 주세요.');
     const queue = [];
     ['before', 'after'].forEach((k) => files[k].forEach((f) => queue.push([k, f])));
