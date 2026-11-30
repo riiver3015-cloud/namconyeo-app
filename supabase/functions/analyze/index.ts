@@ -201,6 +201,9 @@ const draftSchema = obj({
   image_reason: str,
   glasses: obj({ none: RANK, horn: RANK, brow: RANK, silver: RANK }),
   glasses_reason: str,
+  glasses_rec: strs, glasses_rec_why: strs,
+  face_shape: { type: "string", enum: ["타원형", "둥근형", "각진형", "긴형", "하트형", "역삼각형", "마름모형"] },
+  face_shape_note: str, face_ratio_note: str,
   hair_forehead: { type: "string", enum: ["넓음", "중간", "좁음"] },
   hair_bangs: { type: "string", enum: ["올림 (이마 드러냄)", "눈썹 위", "눈썹 선", "눈썹~눈 사이", "눈 아래"] },
   hair_down: { type: "string", enum: ["필요", "필요 없음"] },
@@ -229,6 +232,8 @@ const DRAFT_INSTRUCTIONS = `당신은 남성 스타일 컨설팅 브랜드 '남�
 - body_type(A/I/O/H/V 체형): 현장에서 확정한 체형이 있으면 그대로. 없으면 실측 너비가 있으면 그것으로, 없으면 전신사진과 키·몸무게(BMI)로 기준의 판정 순서(O → A → I → V → H)를 따라 고릅니다.
 - 아래 "남코녀 분석 기준"을 먼저 따릅니다. 대표님이 현장에서 확정한 체형·골격·컬러가 있으면 사전 계획서보다 그것을 우선합니다.
 - image(어울리는 이미지)는 1~2개. 기준의 '체형 기준 + 얼굴 인상 기준' 매칭에서 겹치는 것을 고릅니다.
+- glasses_rec는 이 고객의 얼굴형·얼굴 비율·인상에 가장 어울리는 안경 3개를 1순위부터 적습니다. "프레임 모양 + 소재·색" 형태로 짧게(예: "라운드 뿔테 (블랙)", "하금테 (브라운)", "얇은 실버 스퀘어"). 서로 다른 느낌으로 고릅니다. glasses_rec_why는 같은 순서로 3개, 왜 어울리는지 고객에게 보여 줄 한 문장(존댓말, 기호 없이).
+- face_shape는 정면 사진과 기준으로 얼굴형 하나. face_shape_note는 "왜 이 얼굴형으로 봤는지 + 그래서 헤어·안경·넥라인을 어떻게 잡으면 좋은지"를 고객에게 보여 줄 2~3문장(존댓말, 기호 없이, 단점을 지적하는 말투 금지). face_ratio_note는 상안부·중안부·하안부 비율이 주는 인상과 보완 방향(앞머리·볼륨·안경 위치 등)을 같은 말투로 2~3문장. 실측 비율이 있으면 그것을, 없으면 사진을 기준으로 씁니다.
 - glasses는 안경 착용 X(none)·뿔테(horn)·하금테(brow)·실버테(silver) 각각에 1st/2nd/3rd/✕ 중 하나. 1st는 하나만. 안경 사진이 있으면 사진을 보고, 없으면 얼굴형 기준으로 판단하고 reason에 "사진 없음"이라고 적습니다.
 - 헤어는 두 단계로 고릅니다. (1) 어울림: 기준의 얼굴형·이마·두상 규칙, 얼굴 비율(실측이 있으면 실측), 이목구비, 고른 이미지에 맞는 후보를 뽑습니다. (2) 구현 가능: 모질·숱·곱슬기(현장 확인값, 없으면 설문 본인 선택), 두상, 머리 손질 시간으로 걸러 매일 유지할 수 있는 것만 남깁니다. 얼굴에 어울려도 손질 시간이 5분 미만인 고객에게 매일 드라이가 필요한 스타일은 1순위로 두지 않습니다.
 - hair_forehead는 정면 사진으로 판단. hair_head는 사진에서 분명히 보이는 것만 고릅니다(없으면 빈 배열). hair_pick은 추천 헤어스타일 3개를 1순위부터. hair_why는 hair_pick과 같은 순서로 3개, 각각 "왜 어울리는지 + 왜 관리할 수 있는지"를 고객에게 보여 줄 한 문장으로. hair_diag는 얼굴 비율·헤어라인·모질을 묶은 진단 한 문장(고객용).
@@ -777,6 +782,71 @@ const TRYON_PREFIX = `첨부한 사진 속 남성의 얼굴, 헤어, 피부색, 
 - 배경은 밝은 회색 스튜디오 벽, 전신이 다 보이게 세로 사진.
 - 사진에 다른 사람이 있으면 지우고 이 남성만 남겨.`;
 
+// ===== 사전 리포트용 합성 사진: 고객 얼굴 사진에 추천 헤어 / 추천 안경을 입혀 봄 (한 번에 한 장) =====
+const HAIR_DESC: Record<string, string> = {
+  "댄디컷": "앞머리를 눈썹 선까지 자연스럽게 내리고 옆·뒷머리는 귀가 살짝 보이게 단정하게 정리한 한국 남성 댄디컷",
+  "시스루 댄디컷": "앞머리를 얇게 내려 이마가 살짝 비치는 가벼운 시스루 댄디컷",
+  "덮은 머리 (긴 댄디)": "앞머리가 눈썹을 덮는 조금 긴 기장의 댄디컷, 옆머리는 귀를 살짝 덮음",
+  "쉼표머리": "앞머리 한쪽 끝이 안쪽으로 말려 쉼표 모양이 되는 한국 남성 쉼표머리, 이마가 반쯤 보임",
+  "가르마펌": "6:4 가르마를 타고 앞머리가 양옆으로 자연스럽게 흐르는 볼륨 있는 가르마펌",
+  "사이드 가르마컷": "7:3 가르마로 넘겨 이마를 드러낸 단정한 사이드 파트 컷",
+  "애즈펌": "앞머리를 위로 살짝 올려 이마를 드러내고 윗머리에 자연스러운 컬과 볼륨을 준 애즈펌",
+  "리프컷": "옆으로 흐르는 긴 앞머리와 뒷머리가 나뭇잎처럼 자연스럽게 떨어지는 리프컷",
+  "아이비리그컷": "옆·뒤는 짧고 앞머리만 살짝 세워 넘긴 짧고 깔끔한 아이비리그컷",
+  "크롭컷": "앞머리를 짧게 일자로 자르고 전체가 짧은 크롭컷",
+  "텍스처드 펌": "윗머리에 질감 있는 컬을 넣어 흐트러진 듯 자연스러운 텍스처드 펌",
+  "볼륨펌": "뿌리 볼륨을 살린 자연스러운 볼륨펌, 앞머리는 눈썹 정도",
+  "히피펌": "굵은 컬이 전체에 들어간 중간 기장 히피펌",
+  "울프컷": "윗머리는 볼륨 있고 뒷머리가 목덜미까지 내려오는 울프컷",
+};
+async function preImage(req: Request, surveyId: string, body: Record<string, unknown>): Promise<Response> {
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  const denied = await requireAdmin(req);
+  if (denied) return json({ error: denied }, 401);
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) return json({ error: "OpenAI API 키가 아직 등록되지 않았어요 (Supabase Secrets: OPENAI_API_KEY)" }, 400);
+  const kind = body.kind === "glasses" ? "glasses" : "hair";
+  const name = String(body.name ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (!name) return json({ error: "이름이 필요해요" }, 400);
+  const [{ data: s }, { data: o }] = await Promise.all([
+    supabase.from("surveys").select("photos").eq("id", surveyId).single(),
+    supabase.from("onsite").select("report").eq("survey_id", surveyId).maybeSingle(),
+  ]);
+  // deno-lint-ignore no-explicit-any
+  const photo = (o?.report as Record<string, any> | null)?.face?.front || ((s?.photos?.face ?? []) as string[])[0];
+  if (!photo) return json({ error: "얼굴 정면 사진이 없어요" }, 400);
+  const { data: file, error: dErr } = await supabase.storage.from(BUCKET).download(photo);
+  if (dErr || !file) return json({ error: "사진을 불러오지 못했어요" }, 500);
+  const keep = "첨부한 사진 속 인물의 얼굴 생김새(이목구비, 얼굴형, 피부색, 표정)와 얼굴 각도, 옷, 배경, 조명은 절대 바꾸지 마. 더 잘생기게 보정하거나 얼굴을 갸름하게 만들지 마. 실제로 찍은 사진 같은 질감으로.";
+  const prompt = kind === "hair"
+    ? `${keep}\n헤어스타일만 바꿔 줘: ${name} — ${HAIR_DESC[name] || name}. 머리색은 지금 그대로, 실제 미용실에서 방금 자른 것처럼 자연스럽게. 머리 전체와 귀, 턱선이 다 보이게.`
+    : `${keep}\n헤어도 그대로 두고 안경만 씌워 줘: ${name}. 안경이 얼굴 폭에 맞고 코와 귀에 자연스럽게 걸치게, 렌즈는 투명하게(색·반사 없이) 눈이 잘 보이게.`;
+  const model = Deno.env.get("OPENAI_IMAGE_MODEL") || "gpt-image-2";
+  const call = async (fidelity: boolean) => {
+    const form = new FormData();
+    form.append("model", model);
+    form.append("image[]", new File([file], "face." + (photo.split(".").pop() || "jpg"), { type: file.type || "image/jpeg" }));
+    form.append("prompt", prompt);
+    form.append("size", "1024x1024");
+    form.append("quality", "medium");
+    form.append("output_format", "jpeg");
+    form.append("n", "1");
+    if (fidelity) form.append("input_fidelity", "high"); // 얼굴을 원본에 더 가깝게 (지원하지 않는 모델이면 빼고 다시 시도)
+    const r = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form });
+    return { r, j: await r.json().catch(() => ({})) };
+  };
+  let { r, j } = await call(true);
+  if (!r.ok && r.status === 400) ({ r, j } = await call(false));
+  if (!r.ok) return json({ error: `OpenAI 오류 ${r.status}: ${j?.error?.message ?? "알 수 없음"}` }, 502);
+  const b64 = j?.data?.[0]?.b64_json;
+  if (!b64) return json({ error: "이미지가 돌아오지 않았어요" }, 502);
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const path = `${surveyId}/pre_${kind}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`;
+  const { error: uErr } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: "image/jpeg" });
+  if (uErr) return json({ error: "저장 실패: " + uErr.message }, 500);
+  return json({ path, usage: j?.usage ?? null });
+}
+
 async function tryOn(req: Request, surveyId: string, body: Record<string, unknown>): Promise<Response> {
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   const denied = await requireAdmin(req);
@@ -968,6 +1038,7 @@ Deno.serve(async (req) => {
     if (mode === "find_photos") return await findPhotos(req, survey_id, body);
     if (mode === "fetch_photo") return await fetchPhoto(req, survey_id, body);
     if (mode === "tryon") return await tryOn(req, survey_id, body);
+    if (mode === "pre_image") return await preImage(req, survey_id, body);
     if (mode === "photo_marks") return await photoMarks(req, survey_id);
     if (mode === "photo_marks_bg") {
       // 계획서를 다 만든 뒤 내부에서 부름: 응답은 바로 돌려주고 좌표는 뒤에서 만들어 저장
