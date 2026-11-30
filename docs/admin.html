@@ -209,7 +209,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=14"></script>
+<script src="nk-report.js?v=15"></script>
 <script>
 (() => {
   const cfg = window.NK_CONFIG;
@@ -923,6 +923,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
           if (!(rep.pre_hair || []).length && (d.hair_pick || []).length) rep.pre_hair = d.hair_pick.slice(0, 3); // 추천 헤어 칸이 비어 있을 때 합성 사진에 쓸 AI 추천 3개
           if (!rep.face_shape_note && d.face_shape_note) rep.face_shape_note = d.face_shape_note;
           if (!rep.face_ratio_note && d.face_ratio_note) rep.face_ratio_note = d.face_ratio_note;
+          for (const k of ['image_why', 'top_why', 'bottom_why', 'outer_why', 'pre_summary']) if (!rep[k] && d[k]) rep[k] = d[k]; // 고객에게 보여 줄 이유 · 요약 문장
           if (!(rep.glasses_rec || []).length && (d.glasses_rec || []).length) { rep.glasses_rec = d.glasses_rec.slice(0, 3); rep.glasses_rec_why = (d.glasses_rec_why || []).slice(0, 3); n++; }
         }
         fill('hair_forehead', d.hair_forehead);
@@ -1089,7 +1090,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       root.querySelectorAll('[data-on]').forEach((i) => { row[i.dataset.on] = i.value === '' ? null : (i.type === 'number' ? parseFloat(i.value) : i.value); });
       root.querySelectorAll('[data-pick]').forEach((r) => { row[r.dataset.pick] = r.querySelector('.chip[aria-pressed="true"]')?.textContent || null; });
       row.color = ['color_chroma', 'color_value', 'color_clarity', 'color_temp'].map((k) => row[k]).filter(Boolean).join(' · ') || null;
-      const out = { face: rep.face, body_photo: rep.body_photo, glass_photos: rep.glass_photos, tag_photos: rep.tag_photos, shop_photos: rep.shop_photos, ai_notes: rep.ai_notes, hm_brief: rep.hm_brief, ai_last: rep.ai_last, glasses_rec: rep.glasses_rec || [], glasses_rec_why: rep.glasses_rec_why || [], pre_imgs: rep.pre_imgs || {}, pre_hair: rep.pre_hair || [], pre_at: rep.pre_at || null, face_shape_note: rep.face_shape_note || '', face_ratio_note: rep.face_ratio_note || '', outfits: (rep.outfits || []).filter((o) => o.title || o.own || o.note || (o.items || []).length) };
+      const out = { face: rep.face, body_photo: rep.body_photo, glass_photos: rep.glass_photos, tag_photos: rep.tag_photos, shop_photos: rep.shop_photos, ai_notes: rep.ai_notes, hm_brief: rep.hm_brief, ai_last: rep.ai_last, glasses_rec: rep.glasses_rec || [], glasses_rec_why: rep.glasses_rec_why || [], pre_imgs: rep.pre_imgs || {}, pre_hair: rep.pre_hair || [], pre_at: rep.pre_at || null, face_shape_note: rep.face_shape_note || '', face_ratio_note: rep.face_ratio_note || '', image_why: rep.image_why || '', top_why: rep.top_why || '', bottom_why: rep.bottom_why || '', outer_why: rep.outer_why || '', pre_summary: rep.pre_summary || '', outfits: (rep.outfits || []).filter((o) => o.title || o.own || o.note || (o.items || []).length) };
       root.querySelectorAll('[data-rkey]').forEach((r) => { const v = [...r.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.textContent); out[r.dataset.rkey] = r.dataset.multi ? v : (v[0] || null); });
       out.glasses = {}; R.GLASSES.forEach(([k]) => { out.glasses[k] = out['g_' + k]; delete out['g_' + k]; });
       root.querySelectorAll('[data-rtxt]').forEach((i) => { out[i.dataset.rtxt] = i.value.trim(); });
