@@ -89,7 +89,7 @@ figure { margin:0; }
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=12"></script>
+<script src="nk-report.js?v=13"></script>
 <script>
 (async () => {
   const cfg = window.NK_CONFIG, R = window.NK_REPORT;
@@ -188,7 +188,7 @@ figure { margin:0; }
     let r = null, src = '';
     const m = String(rep.face_ratio || '').match(/([\d.]+)\s*:\s*([\d.]+)\s*:\s*([\d.]+)/);
     if (m) { r = m.slice(1).map(Number); src = '실측'; }
-    else if (mkFaceOk) { const F = MK0.face; const d = [F.brow_line.y - F.hairline.y, F.nose_base.y - F.brow_line.y, F.chin.y - F.nose_base.y]; if (d.every((x) => x > 0)) { r = d; src = '사진'; } }
+    else if (mkFaceOk) { const F = MK0.face; const d = [F.brow_line.y - F.hairline.y, F.nose_base.y - F.brow_line.y, F.chin.y - F.nose_base.y]; if (d.every((x) => x > 0)) { const tot = d[0] + d[1] + d[2], B = (window.NK_REPORT || {}).FACE_BIAS || [0, 0, 0]; r = d.map((x, i) => Math.max(1, x / tot * 100 + B[i])); src = '사진'; } }
     if (!r || !(r[0] > 0)) return null;
     const mean = (r[0] + r[1] + r[2]) / 3; const w = r.map((x) => (x / mean > 1.06 ? '긴 편' : x / mean < 0.94 ? '짧은 편' : '보통'));
     const diff = ['상안부', '중안부', '하안부'].map((n, i) => (w[i] === '보통' ? null : `${n}가 ${w[i]}`)).filter(Boolean);
