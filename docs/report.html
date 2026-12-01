@@ -37,6 +37,8 @@ figcaption { font-size:.85rem; margin-top:4px; text-align:center; }
 .rank { display:inline-block; border:1.5px solid var(--ink); padding:0 6px; font-weight:700; margin-right:6px; font-size:.8rem; }
 .gl figcaption { text-align:left; }
 .synth figcaption { text-align:left; }
+.synth.pair4 { width:74%; margin-left:auto; margin-right:auto; }
+@media (max-width:640px) { .synth.pair4 { width:100%; } }
 .grid.one { grid-template-columns:1fr; width:62%; margin:0 auto; }
 .logo img { height:38px; width:auto; display:inline-block; }
 h2 small.badge { display:inline-block; border:1.5px solid var(--brown); color:var(--brown); border-radius:999px; padding:1px 10px; font-size:.78rem; font-weight:700; margin-left:10px; vertical-align:middle; }
@@ -333,11 +335,12 @@ if (PDF_MODE) {
 
   // 사전 리포트에서 만든 합성 사진 (고객 얼굴 + 추천 헤어 / 추천 안경)
   const PI = rep.pre_imgs || {};
-  const synth = async (p, kind, names, whys, title) => {
+  const synth = async (p, kind, names, whys, title, before) => {
     const items = names.map((n, i) => [n, PI[kind]?.[n], whys[i], i]).filter(([, pth]) => pth);
     if (!items.length) return false;
     const us = await sign('survey-photos', items.map((x) => x[1]));
-    hd(p, title); const g = el('div', 'grid g3 synth');
+    hd(p, title); const g = el('div', before ? 'grid g2 synth pair4' : 'grid g3 synth');
+    if (before) { const f = img(before.url, before.label, 'ph sq'); const cap = el('figcaption'); cap.append(el('span', 'rank', before.label)); f.prepend(cap); f.append(el('figcaption', 'small', before.note)); g.append(f); } // 비교용 원본 사진
     items.forEach(([n, , why, i], k) => { if (!us[k]) return; const f = img(us[k], n, 'ph sq'); const cap = el('figcaption'); cap.append(el('span', 'rank', `${i + 1}순위`), n); f.prepend(cap); if (why) f.append(el('figcaption', 'small', why)); g.append(f); });
     p.append(g, el('p', 'note', 'AI로 합성한 예상 이미지예요. 실제 모습과는 조금 다를 수 있어요.'));
     return true;
@@ -345,8 +348,14 @@ if (PDF_MODE) {
   // ---- 05 스타일 방향성 ----
   if ((rep.glasses_rec || []).length) { // 추천 안경 한 장
     const pg = page(); head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.keep = '1';
-    const ok = await synth(pg, 'glasses', rep.glasses_rec, rep.glasses_rec_why || [], '어울리는 안경');
+    const [uNow] = pFace ? await sign('survey-photos', [pFace]) : [];
+    const ok = await synth(pg, 'glasses', rep.glasses_rec, rep.glasses_rec_why || [], '어울리는 안경', uNow ? { url: uNow, label: '지금 모습', note: '안경을 쓰지 않은 원래 사진이에요. 옆의 사진들과 비교해 보세요.' } : null);
     if (!ok) { hd(pg, '어울리는 안경'); table(pg, rep.glasses_rec.map((n, i) => [`${i + 1}순위 · ${n}`, (rep.glasses_rec_why || [])[i] || ''])); }
+    { // 상황별 추천
+      const W = rep.glasses_when || {};
+      const rows = [['daily', '평소'], ['work', '직장 · 미팅'], ['date', '소개팅 · 데이트']].filter(([k]) => W[k]?.pick).map(([k, l]) => { const d = el('div'); d.append(el('b', null, W[k].pick)); if (W[k].why) d.append(' — ' + W[k].why); return [l, d]; });
+      if (rows.length) { hd(pg, '상황별 추천'); table(pg, rows); }
+    }
   }
   const gl = rep.glasses || {};
   const glList = R.GLASSES.map(([k, l]) => { const i = figG.findIndex((r) => r.path.includes('glasses_' + k)); return { k, l, rank: gl[k], url: onGlass[k] || (i >= 0 ? uFigG[i] : null) }; }).filter((x) => x.rank || x.url);
