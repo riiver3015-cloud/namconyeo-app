@@ -153,7 +153,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   <div class="listbar" id="listbar" hidden><button class="btn" type="button" id="toggleList" aria-controls="app" aria-expanded="true">◀ 고객 목록 숨기기</button></div>
   <div id="app" class="layout" hidden>
     <nav class="card" aria-label="고객 목록">
-      <div class="top"><h2 style="margin:0">고객</h2><select id="filter" style="width:auto"><option value="upcoming">다가오는 컨설팅</option><option value="new">일정 미정</option><option value="todo">리포트 미완성</option><option value="all">전체</option></select></div>
+      <div class="top"><h2 style="margin:0">고객</h2><select id="filter" style="width:auto"><option value="upcoming">다가오는 컨설팅</option><option value="new">일정 미정</option><option value="unsent">리포트 전달 전</option><option value="sent">리포트 전달 완료</option><option value="all">전체</option></select></div>
       <div class="list" id="list"></div>
     </nav>
 
@@ -200,7 +200,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <ul class="checks" data-f="checks" style="margin-top:8px"></ul>
       <label class="field">현장 메모 (계획과 달랐던 점 — 리포트에 안 나가요)<textarea data-on="memo"></textarea></label>
     </details>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="finish-report">✨ 리포트 완성하기</button><button class="btn" data-act="open-report">고객 리포트 보기</button><button class="btn" data-act="save-onsite">지금 저장</button></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="finish-report">✨ 리포트 완성하기</button><button class="btn" data-act="open-report">고객 리포트 보기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><button class="btn" data-act="save-onsite">지금 저장</button></div>
     <p class="cap" data-f="finishmsg" style="margin:0">현장 기록 · 구매 리스트까지 넣고 누르면, AI가 공식 · TIP · 헤어 문장 · 향수를 한 번에 쓰고 리포트를 열어요. 고쳐 쓴 칸은 그대로 둬요.</p>
     <details><summary class="cap" style="cursor:pointer">하나씩 다시 쓰기</summary><div data-f="redobox" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div></details>
   </div>
@@ -391,26 +391,25 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   function renderList() {
     const f = $('#filter').value, t = today();
     let rows = state.surveys.slice();
-    if (f === 'upcoming') rows = rows.filter((s) => s.consult_date && s.consult_date >= t).sort((a, b) => (a.consult_date + (a.consult_time || '')).localeCompare(b.consult_date + (b.consult_time || '')));
+    // 정렬: 일정 미정이 맨 위, 그다음 날짜가 나중인 고객부터
+    const key = (s) => (s.consult_date || '') + ' ' + (s.consult_time || '');
+    rows.sort((a, b) => (!a.consult_date) !== (!b.consult_date) ? (a.consult_date ? 1 : -1) : key(b).localeCompare(key(a)));
+    // 리포트 전달: 대표님이 직접 표시 (지난 컨설팅 중 아직 표시 안 한 고객 = 전달 전)
+    const unsent = (s) => !s.report_sent_at && s.consult_date && s.consult_date < t;
+    { const o1 = $('#filter option[value="unsent"]'); if (o1) o1.textContent = `리포트 전달 전 (${state.surveys.filter(unsent).length})`; const o2 = $('#filter option[value="sent"]'); if (o2) o2.textContent = `리포트 전달 완료 (${state.surveys.filter((s) => s.report_sent_at).length})`; }
+    if (f === 'upcoming') rows = rows.filter((s) => s.consult_date && s.consult_date >= t);
     if (f === 'new') rows = rows.filter((s) => !s.consult_date);
-    // 지난 컨설팅 중 빠진 것이 있는 고객 (현장 기록·체형·구매한 옷·리포트 완성하기)
-    const todo = (s) => {
-      if (!s.consult_date || s.consult_date >= t) return null;
-      const o = state.onsite[s.id], r = o?.report || {}, miss = [];
-      if (!o) miss.push('현장 기록 없음');
-      else { if (!o.body_type) miss.push('체형'); if (!(r.purchases || []).length) miss.push('구매한 옷'); if (!Object.keys(r.ai_last || {}).length) miss.push('리포트 완성하기'); }
-      return miss.length ? miss : null;
-    };
-    { const opt = $('#filter option[value="todo"]'); if (opt) opt.textContent = `리포트 미완성 (${state.surveys.filter(todo).length})`; }
-    if (f === 'todo') rows = rows.filter(todo).sort((a, b) => b.consult_date.localeCompare(a.consult_date));
+    if (f === 'unsent') rows = rows.filter(unsent);
+    if (f === 'sent') rows = rows.filter((s) => s.report_sent_at);
     const list = $('#list'); list.replaceChildren();
-    if (!rows.length) list.append(el('p', 'cap', f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : f === 'todo' ? '지난 컨설팅은 모두 리포트까지 끝났어요.' : '아직 설문이 없어요.'));
+    if (!rows.length) list.append(el('p', 'cap', f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : '아직 설문이 없어요.'));
     rows.forEach((s) => {
       const b = el('button', 'item'); b.type = 'button'; b.setAttribute('aria-pressed', String(state.current === s.id));
       const r1 = el('div', 'row'); r1.append(el('b', null, s.name), statusPill(state.plans[s.id]));
       const when = s.consult_date ? `${s.consult_date.slice(5).replace('-', '/')} ${s.consult_time || ''}` : '일정 미정';
       b.append(r1, el('span', 'cap', `${when} · ${s.service || '서비스 미정'} · ${s.height_weight || ''}`));
-      if (f === 'todo') b.append(el('span', 'cap warn', '빠진 것: ' + todo(s).join(', ')));
+      if (s.report_sent_at) r1.append(el('span', 'pill ok', '리포트 전달'));
+      else if (unsent(s)) r1.append(el('span', 'pill warn', '전달 전'));
       b.onclick = () => { try { sessionStorage.removeItem('nk_tab'); } catch (e) {} state.current = s.id; renderList(); renderDetail(s.id); };
       list.append(b);
     });
@@ -1257,6 +1256,18 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       $('#detail [data-f="metamsg"]').textContent = r.ok ? '요청했어요. 1~3분 뒤 자동으로 바뀌어요.' : '요청 실패 (' + r.status + ')';
     };
     $('#detail [data-act="save-onsite"]').onclick = saveOnsite;
+    { // 리포트 전달 여부 표시 (대표님이 직접 누름)
+      const sv = state.surveys.find((x) => x.id === id), mb = $('#detail [data-act="mark-sent"]');
+      const paint = () => { const d = sv.report_sent_at; mb.textContent = d ? `✓ 리포트 전달함 (${new Date(d).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}) · 취소` : '리포트 전달 완료로 표시'; mb.classList.toggle('primary', false); };
+      paint();
+      mb.onclick = async () => {
+        if (sv.report_sent_at && !confirm('전달 완료 표시를 취소할까요?')) return;
+        const v = sv.report_sent_at ? null : new Date().toISOString();
+        mb.disabled = true; const { error } = await sb.from('surveys').update({ report_sent_at: v }).eq('id', id); mb.disabled = false;
+        if (error) { alert('저장하지 못했어요: ' + error.message); return; }
+        sv.report_sent_at = v; paint(); renderList();
+      };
+    }
     $('#detail [data-act="open-report"]').onclick = async () => {
       const w = window.open('', '_blank'); // 팝업 차단을 피하려고 클릭 순간 먼저 엶
       if (await saveOnsite()) { if (w) w.location = 'report.html?id=' + id; else location.href = 'report.html?id=' + id; } else if (w) w.close();
