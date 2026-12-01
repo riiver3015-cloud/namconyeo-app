@@ -96,8 +96,17 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
     sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(),
   ]);
   // 같은 아이템으로 묶은 이름표: 예전 이름(브랜드|제품명) → 묶은 이름. 고객 화면에서 예전 이름으로 적어도 같은 아이템이 됨
-  let ALIAS = {}; try { ALIAS = JSON.parse(aliasRow?.value || '{}') || {}; } catch (e) { ALIAS = {}; }
-  const saveAlias = async () => { const r = await sb.from('settings').upsert({ key: 'item_alias', value: JSON.stringify(ALIAS), updated_at: new Date().toISOString() }); if (r.error) throw r.error; };
+  const parseAlias = (v) => { try { return JSON.parse(v || '{}') || {}; } catch (e) { return {}; } };
+  let ALIAS = parseAlias(aliasRow?.value);
+  // 묶을 때 고객 기록에 남긴 원래 이름(orig)도 이름표로 씀 (이름표가 지워져도 다시 알 수 있게)
+  for (const o of onsite || []) for (const r of (o.report || {}).purchases || []) if (r.orig && (r.orig.item || r.orig.brand) && (r.orig.item !== r.item || r.orig.brand !== r.brand)) { const k = norm(r.orig.brand) + '|' + norm(r.orig.item); if (!ALIAS[k] && k !== norm(r.brand) + '|' + norm(r.item)) ALIAS[k] = { brand: r.brand, item: r.item }; }
+  // 저장 직전에 서버의 최신 이름표를 다시 읽어 내 변경만 더함 (다른 창에서 묶은 것이 지워지지 않게)
+  const updateAlias = async (fn) => {
+    const { data, error } = await sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(); if (error) throw error;
+    const cur = parseAlias(data?.value); fn(cur);
+    const r = await sb.from('settings').upsert({ key: 'item_alias', value: JSON.stringify(cur), updated_at: new Date().toISOString() }); if (r.error) throw r.error;
+    ALIAS = cur;
+  };
   if (e1 || e2) { msg.textContent = '불러오지 못했어요: ' + (e1 || e2).message; return; }
   if (!(surveys || []).length) { msg.textContent = '볼 수 있는 자료가 없어요. 대표님 계정으로 로그인했는지 확인해 주세요.'; return; }
 
@@ -199,17 +208,16 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
     });
     // 이름표: 묶은 예전 이름들이 모두 새 이름을 가리키게 (예전에 다른 이름을 가리키던 것도 같이 옮김)
     const to = { brand, item }, toKey = norm(brand) + '|' + norm(item);
-    for (const [k, v] of Object.entries(ALIAS)) if (keys.has(norm(v.brand) + '|' + norm(v.item))) ALIAS[k] = to;
-    keys.forEach((k) => { if (k !== toKey) ALIAS[k] = to; }); delete ALIAS[toKey];
-    await saveAlias(); return n;
+    await updateAlias((A) => { for (const [k, v] of Object.entries(A)) if (keys.has(norm(v.brand) + '|' + norm(v.item))) A[k] = to; keys.forEach((k) => { if (k !== toKey) A[k] = to; }); delete A[toKey]; });
+    return n;
   };
   const unmerge = async (g) => {
     const n = await rewrite((r) => {
       if (!r.orig || norm(r.brand) + '|' + norm(r.item) !== g.key) return false;
       r.brand = r.orig.brand; r.item = r.orig.item; r.photo = r.orig.photo || ''; delete r.orig; return true;
     });
-    for (const [k, v] of Object.entries(ALIAS)) if (norm(v.brand) + '|' + norm(v.item) === g.key) delete ALIAS[k];
-    await saveAlias(); return n;
+    await updateAlias((A) => { for (const [k, v] of Object.entries(A)) if (norm(v.brand) + '|' + norm(v.item) === g.key) delete A[k]; });
+    return n;
   };
   const mergeBox = (g) => {
     const box = el('div', 'merge'); box.append(el('b', null, '같은 아이템으로 묶기'), el('p', 'cap', '이름만 다르게 적힌 똑같은 옷을 체크해서 하나의 아이템으로 묶어요. 묶으면 이름과 사진이 모두 같아지고(사이즈·가격은 고객마다 그대로), 나중에 예전 이름으로 적어도 이 아이템으로 들어와요. 직접 체크한 것만 묶여요.'));
