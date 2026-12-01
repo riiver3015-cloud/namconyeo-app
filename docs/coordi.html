@@ -161,8 +161,16 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
   const canon = (s) => { let x = String(s || '').toLowerCase(); SYN.forEach(([re, v]) => { x = x.replace(re, v); }); return x.replace(/[\s·\-_/,.()]+/g, ''); };
   const grams = (s) => { const x = canon(s), out = new Set(); for (let i = 0; i < x.length - 1; i++) out.add(x.slice(i, i + 2)); return out; };
   const dice = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; a.forEach((x) => { if (b.has(x)) n++; }); return 2 * n / (a.size + b.size); };
-  items.forEach((g) => { g.gr = grams(g.item); g.bn = norm(g.brand); });
-  const similar = (g) => items.filter((h) => h !== g && (h.bn === g.bn || dice(grams(h.brand), grams(g.brand)) >= .6) && (h.cat === g.cat || h.cat === '기타' || g.cat === '기타'))
+  // 색·모델 번호·핏(와이드)이 서로 다르게 적혀 있으면 다른 옷으로 보고 후보에서 뺌
+  const COLORS = [['흑청', /흑청/], ['연청', /연청|라이트 ?블루|light ?blue/i], ['중청', /중청|미드 ?블루|mid ?blue/i], ['인디고', /인디고|딥 ?인디고/], ['린스드', /린스드|rinsed/i], ['러스티블루', /러스티|rust/i],
+    ['다크그레이', /다크 ?그레이|차콜|챠콜/], ['그레이', /그레이|회색|멜란지/], ['블랙', /블랙|검정|검은/], ['화이트', /화이트|흰색|하얀/], ['오프화이트', /오프 ?화이트|크림|아이보리|에크루/], ['베이지', /베이지|오트밀/],
+    ['브라운', /브라운|갈색|모카|토프/], ['카키', /카키|올리브/], ['네이비', /네이비|남색/], ['블루', /블루|하늘|스카이/], ['그린', /그린|연두/], ['버건디', /버건디|와인|다크레드|레드/], ['옐로우', /옐로우|노랑/]];
+  const colorsOf = (s) => { let x = String(s || ''); const out = new Set(); for (const [k, re] of COLORS) { if (re.test(x)) { out.add(k); x = x.replace(new RegExp(re.source, 'gi'), ' '); } } return out; };
+  const nums = (s) => (String(s || '').match(/\d+\s*번|\d{3,4}/g) || []).map((x) => x.replace(/\s/g, '')).sort().join(',');
+  const wide = (s) => /세미 ?와이드/.test(s) ? 'semi' : /와이드/.test(s) ? 'wide' : '';
+  const clash = (g, h) => { const a = g.cs, b = h.cs; if (a.size && b.size && ![...a].some((x) => b.has(x))) return true; if (g.nm && h.nm && g.nm !== h.nm) return true; if (g.cat === '하의' && h.cat === '하의' && g.wd !== h.wd) return true; return false; };
+  items.forEach((g) => { g.gr = grams(g.item); g.bn = norm(g.brand); g.cs = colorsOf(g.item); g.nm = nums(g.item); g.wd = wide(g.item); });
+  const similar = (g) => items.filter((h) => h !== g && (h.bn === g.bn || dice(grams(h.brand), grams(g.brand)) >= .6) && (h.cat === g.cat || h.cat === '기타' || g.cat === '기타') && !clash(g, h))
     .map((h) => ({ h, s: dice(g.gr, h.gr) })).filter((x) => x.s >= .5).sort((a, b) => b.s - a.s).slice(0, 12).map((x) => x.h);
   items.forEach((g) => { g.sim = similar(g).length; });
   // 합치기: 고른 아이템들이 적힌 모든 고객 기록의 브랜드·제품명을 하나로 바꿈 (원래 이름은 orig에 남겨 되돌릴 수 있음)
