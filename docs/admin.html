@@ -355,6 +355,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(),
     ]);
     try { state.alias = JSON.parse(al?.data?.value || '{}') || {}; } catch (e) { state.alias = {}; }
+    { // 코디 페이지에서 묶을 때 남긴 원래 이름(orig)도 이름표로 씀
+      const nz = (x) => String(x || '').toLowerCase().replace(/[\s·\-_/,.()]+/g, '');
+      for (const r0 of o.data || []) for (const r of (r0.report || {}).purchases || []) if (r.orig && (r.orig.item !== r.item || r.orig.brand !== r.brand)) { const k = nz(r.orig.brand) + '|' + nz(r.orig.item); if (!state.alias[k] && k !== nz(r.brand) + '|' + nz(r.item)) state.alias[k] = { brand: r.brand, item: r.item }; }
+    }
     state.surveys = s.data || [];
     state.plans = Object.fromEntries((p.data || []).map((r) => [r.survey_id, r]));
     state.onsite = Object.fromEntries((o.data || []).map((r) => [r.survey_id, r]));
