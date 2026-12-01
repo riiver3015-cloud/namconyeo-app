@@ -149,7 +149,6 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
     </div>
     <div class="q"><label for="prior">위에서 받으신 것이 있다면 결과를 알려주세요 (없다면 패스)</label><input id="prior" name="prior_result" type="text" maxlength="200" placeholder="예) 가을 뮤트톤, 웨이브 체형"></div>
     <div class="q"><label for="shoes">가지고 있는 신발</label><input id="shoes" name="shoes" type="text" maxlength="200" placeholder="예) 에어포스 화이트, 독일군 스니커즈"></div>
-    <div class="q"><label for="pants">가지고 있는 바지</label><input id="pants" name="pants" type="text" maxlength="200" placeholder="예) 흑청 와이드, 블랙 와이드 슬랙스"></div>
 
     <div class="q"><span class="t">머리카락 상태 (아는 만큼만 골라 주세요)</span><p class="hint">헤어스타일 추천에 써요. 잘 모르면 비워 두셔도 돼요.</p>
       <p class="sub">모질 (머리카락 굵기)</p>
@@ -606,7 +605,7 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
         height_weight: val('hw'), sizes: val('sizes'), body_concerns: other('body_concerns', 'concern_other'),
         budget: other('budget', 'budget_other')[0], fashion_level: checked('fashion_level')[0].value,
         expectation: val('exp'), prior_services: checked('prior_services').map((i) => i.value), prior_result: val('prior'),
-        shoes: val('shoes'), pants: val('pants'), hair_thick: checked('hair_thick')[0]?.value || null, hair_amount: checked('hair_amount')[0]?.value || null, hair_curl: checked('hair_curl')[0]?.value || null, hair_care: checked('hair_care')[0]?.value || null,
+        shoes: val('shoes'), hair_thick: checked('hair_thick')[0]?.value || null, hair_amount: checked('hair_amount')[0]?.value || null, hair_curl: checked('hair_curl')[0]?.value || null, hair_care: checked('hair_care')[0]?.value || null,
         hair_loss: checked('hair_loss')[0]?.value || null, hair_history: val('hair_history') || null, bone_check: boneText(),
         photos, consent_privacy: true, consent_ai: true,
       };
