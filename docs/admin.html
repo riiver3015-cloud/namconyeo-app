@@ -348,11 +348,13 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 
   // ---------- 데이터 ----------
   async function loadAll(soft) {
-    const [s, p, o] = await Promise.all([
+    const [s, p, o, al] = await Promise.all([
       sb.from('surveys').select('*').order('created_at', { ascending: false }),
       sb.from('plans').select('*'),
       sb.from('onsite').select('*'),
+      sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(),
     ]);
+    try { state.alias = JSON.parse(al?.data?.value || '{}') || {}; } catch (e) { state.alias = {}; }
     state.surveys = s.data || [];
     state.plans = Object.fromEntries((p.data || []).map((r) => [r.survey_id, r]));
     state.onsite = Object.fromEntries((o.data || []).map((r) => [r.survey_id, r]));
@@ -815,6 +817,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         if (ph.value) return;
         ph.value = error ? src : dest; queueSave(); draw(); redrawBoard();
       };
+      // 코디 페이지에서 같은 아이템으로 묶은 예전 이름을 적으면 묶은 이름으로 바꿔 줌
+      const toAlias = () => { const a = (state.alias || {})[buyNorm(iBrand.value) + '|' + buyNorm(iItem.value)]; if (a && iItem.value.trim()) { iBrand.value = a.brand; iItem.value = a.item; queueSave(); } };
+      iBrand.addEventListener('change', toAlias); iItem.addEventListener('change', toAlias);
       // 같은 아이템을 다른 고객이 어떤 사이즈로 샀는지 (괄호는 키/몸무게 · 체형)
       const hint = el('p', 'cap'); hint.style.cssText = 'grid-column:2 / -1; margin:0;';
       const sizeHint = () => { const v = buySizes.get(buyNorm(iBrand.value) + '|' + buyNorm(iItem.value)) || []; hint.textContent = v.length && iItem.value.trim() ? '📏 다른 고객이 산 사이즈: ' + v.slice(0, 8).join(' · ') : ''; hint.hidden = !hint.textContent; };
