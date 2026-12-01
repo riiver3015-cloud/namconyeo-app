@@ -924,8 +924,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
           if (!rep.face_shape_note && d.face_shape_note) rep.face_shape_note = d.face_shape_note;
           if (!rep.face_ratio_note && d.face_ratio_note) rep.face_ratio_note = d.face_ratio_note;
           for (const k of ['image_why', 'top_why', 'bottom_why', 'outer_why', 'pre_summary']) if (!rep[k] && d[k]) rep[k] = d[k]; // 고객에게 보여 줄 이유 · 요약 문장
-          if (!(rep.glasses_rec || []).length && (d.glasses_rec || []).length) { rep.glasses_rec = d.glasses_rec.slice(0, 3); rep.glasses_rec_why = (d.glasses_rec_why || []).slice(0, 3); n++; }
-          if (!rep.glasses_when && (d.glasses_when || []).length) { const w = {}; ['daily', 'work', 'date'].forEach((k, i) => { const [pick, ...why] = String(d.glasses_when[i] || '').split('|'); if (['뿔테 안경', '하금테 안경', '실버테 안경'].includes(pick.trim())) w[k] = { pick: pick.trim(), why: why.join(' ').trim() }; }); if (Object.keys(w).length) rep.glasses_when = w; } // 상황별 추천 안경
+          if (!(rep.glasses_rec || []).length && (d.glasses_rec || []).length) { const nm = (x) => /뿔테/.test(x) ? '뿔테 안경' : /하금/.test(x) ? '하금테 안경' : /실버/.test(x) ? '실버테 안경' : ''; const pairs = d.glasses_rec.map((x, i) => [nm(String(x)), (d.glasses_rec_why || [])[i] || '']).filter(([x], i, a) => x && a.findIndex((y) => y[0] === x) === i).slice(0, 3); rep.glasses_rec = pairs.map((x) => x[0]); rep.glasses_rec_why = pairs.map((x) => x[1]); n++; }
+          if (!rep.glasses_when && (d.glasses_when || []).length) { const w = {}; ['daily', 'work', 'date'].forEach((k, i) => { const [pick, ...why] = String(d.glasses_when[i] || '').split('|'); const pk = /뿔테/.test(pick) ? '뿔테 안경' : /하금/.test(pick) ? '하금테 안경' : /실버/.test(pick) ? '실버테 안경' : ''; if (pk) w[k] = { pick: pk, why: why.join(' ').trim() }; }); if (Object.keys(w).length) rep.glasses_when = w; } // 상황별 추천 안경
         }
         fill('hair_forehead', d.hair_forehead);
         fill('hair_bangs', d.hair_bangs); fill('hair_head', d.hair_head);
