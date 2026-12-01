@@ -40,7 +40,9 @@ a.btn, button.btn { font:inherit; font-size:.88rem; padding:6px 14px; border-rad
 .it .pr { font-size:.88rem; }
 .pill { font-size:.74rem; padding:0 8px; border:1px solid currentColor; border-radius:999px; white-space:nowrap; align-self:flex-start; margin-top:4px; }
 .pill.hot { color:var(--ok); font-weight:700; }
-dialog { border:1px solid var(--line); border-radius:14px; padding:0; background:var(--panel); color:var(--fg); width:min(560px, 94vw); max-height:88vh; }
+dialog { border:1px solid var(--line); border-radius:14px; padding:0; background:var(--panel); color:var(--fg); width:min(680px, 94vw); max-height:88vh; }
+.guide { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; } .guide p { margin:2px 0; }
+.dl table { display:block; overflow-x:auto; white-space:nowrap; } .dl td.cap { white-space:normal; }
 dialog::backdrop { background:rgba(0,0,0,.45); }
 .dl { padding:18px; display:flex; flex-direction:column; gap:12px; }
 .dl img { width:100%; max-height:320px; object-fit:contain; background:#fff; border-radius:8px; }
@@ -82,7 +84,7 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { msg.replaceChildren('로그인이 필요해요. ', Object.assign(el('a', null, '고객 대시보드에서 로그인'), { href: 'admin.html' }), '한 뒤 다시 열어 주세요.'); return; }
   const [{ data: surveys, error: e1 }, { data: onsite, error: e2 }] = await Promise.all([
-    sb.from('surveys').select('id,name,consult_date'), sb.from('onsite').select('survey_id,report,updated_at'),
+    sb.from('surveys').select('id,name,consult_date,height_weight'), sb.from('onsite').select('survey_id,report,updated_at,body_type,bone'),
   ]);
   if (e1 || e2) { msg.textContent = '불러오지 못했어요: ' + (e1 || e2).message; return; }
   if (!(surveys || []).length) { msg.textContent = '볼 수 있는 자료가 없어요. 대표님 계정으로 로그인했는지 확인해 주세요.'; return; }
@@ -99,6 +101,7 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
   const catOf = (t, brand) => { const bag = /백( |$)|슬링|토트|가방|스카프|벨트/.test(t); if (bag) return '소품'; const c = (CATS.find(([, re]) => re.test(t)) || [''])[0]; return c || (SHOE_BRANDS.test(brand || '') ? '신발' : '기타'); };
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s·\-_/,.()]+/g, '');
   const sv = Object.fromEntries(surveys.map((s) => [s.id, s]));
+  const hwOf = (v) => { const n = (String(v || '').match(/\d+(?:\.\d+)?/g) || []).map(Number); return n.length >= 2 && n[0] >= 140 && n[0] <= 210 && n[1] >= 35 && n[1] <= 160 ? `${n[0]}cm / ${n[1]}kg` : ''; };
   const map = new Map(); let buys = 0; const buyers = new Set();
   for (const o of onsite || []) {
     const s = sv[o.survey_id]; if (!s) continue;
@@ -109,7 +112,7 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
       let g = map.get(key);
       if (!g) { g = { key, brand: (r.brand || '').trim(), item: (r.item || '').trim(), cat: catOf(r.item || '', r.brand), rows: [], photo: '', price: null, last: '' }; map.set(key, g); }
       const date = s.consult_date || (o.updated_at || '').slice(0, 10);
-      g.rows.push({ name: s.name, date, size: r.size || '', price: r.price || null, tip: r.tip || '' });
+      g.rows.push({ name: s.name, date, size: r.size || '', price: r.price || null, tip: r.tip || '', hw: hwOf(s.height_weight), body: [o.body_type, o.bone].filter(Boolean).join(' · ') });
       if (!g.photo && r.photo) g.photo = r.photo;
       if (r.price && (!g.price || date >= g.last)) g.price = r.price;
       if (date > g.last) g.last = date;
@@ -157,8 +160,12 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
       };
     }
     dl.append(el('p', null, `${g.n}명 구매${g.price ? ' · 최근 가격 ' + won(g.price) : ''}`));
-    const tb = el('table'); const h = el('tr'); ['고객', '컨설팅 날짜', '사이즈', '가격'].forEach((k) => h.append(el('th', null, k))); tb.append(h);
-    g.rows.forEach((r) => { const tr = el('tr'); [r.name, r.date, r.size, won(r.price)].forEach((v) => tr.append(el('td', null, v || ''))); tb.append(tr); if (r.tip) { const t2 = el('tr'); const td = el('td', 'cap', '팁: ' + r.tip); td.colSpan = 4; t2.append(td); tb.append(t2); } });
+    { // 사이즈 가이드: 사이즈별로 어떤 키·몸무게의 고객이 샀는지
+      const bySize = new Map(); g.rows.forEach((r) => { if (!r.size) return; const k = r.size.trim().toUpperCase(); if (!bySize.has(k)) bySize.set(k, []); bySize.get(k).push(r.hw ? r.hw.replace('cm', '').replace('kg', '').replace(/\s/g, '') : '키·몸무게 모름'); });
+      if (bySize.size) { const box = el('div', 'guide'); box.append(el('b', null, '사이즈 가이드')); [...bySize.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([k, v]) => box.append(el('p', null, `${k} — ${v.join(', ')} (${v.length}명)`))); box.append(el('p', 'cap', '숫자는 그 사이즈를 산 고객의 키/몸무게예요.')); dl.append(box); }
+    }
+    const tb = el('table'); const h = el('tr'); ['고객', '키 / 몸무게', '체형 · 골격', '사이즈', '가격', '날짜'].forEach((k) => h.append(el('th', null, k))); tb.append(h);
+    g.rows.forEach((r) => { const tr = el('tr'); [r.name, r.hw, r.body, r.size, won(r.price), r.date].forEach((v) => tr.append(el('td', null, v || ''))); tb.append(tr); if (r.tip) { const t2 = el('tr'); const td = el('td', 'cap', '팁: ' + r.tip); td.colSpan = 6; t2.append(td); tb.append(t2); } });
     dl.append(tb); $('#dlg').showModal();
   };
   $('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) $('#dlg').close(); });
