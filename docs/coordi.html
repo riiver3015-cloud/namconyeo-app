@@ -71,7 +71,7 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
     <div class="bar" style="margin-top:10px">
       <input id="q" type="search" placeholder="브랜드, 제품명으로 찾기">
       <select id="brand" aria-label="브랜드"></select>
-      <label class="cap" style="display:flex;gap:4px;align-items:center"><input id="simOnly" type="checkbox"> 합칠 후보 있는 것만</label>
+      <label class="cap" style="display:flex;gap:4px;align-items:center"><input id="simOnly" type="checkbox"> 이름 비슷한 것이 있는 아이템만</label>
       <select id="sort" aria-label="정렬"><option value="count">많이 산 순</option><option value="new">최근에 산 순</option><option value="low">가격 낮은 순</option><option value="high">가격 높은 순</option></select>
     </div>
     <p class="cap" id="count" style="margin-top:10px"></p>
@@ -91,9 +91,13 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
   const msg = $('#msg');
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { msg.replaceChildren('로그인이 필요해요. ', Object.assign(el('a', null, '고객 대시보드에서 로그인'), { href: 'admin.html' }), '한 뒤 다시 열어 주세요.'); return; }
-  const [{ data: surveys, error: e1 }, { data: onsite, error: e2 }] = await Promise.all([
+  const [{ data: surveys, error: e1 }, { data: onsite, error: e2 }, { data: aliasRow }] = await Promise.all([
     sb.from('surveys').select('id,name,consult_date,height_weight'), sb.from('onsite').select('survey_id,report,updated_at,body_type,bone'),
+    sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(),
   ]);
+  // 같은 아이템으로 묶은 이름표: 예전 이름(브랜드|제품명) → 묶은 이름. 고객 화면에서 예전 이름으로 적어도 같은 아이템이 됨
+  let ALIAS = {}; try { ALIAS = JSON.parse(aliasRow?.value || '{}') || {}; } catch (e) { ALIAS = {}; }
+  const saveAlias = async () => { const r = await sb.from('settings').upsert({ key: 'item_alias', value: JSON.stringify(ALIAS), updated_at: new Date().toISOString() }); if (r.error) throw r.error; };
   if (e1 || e2) { msg.textContent = '불러오지 못했어요: ' + (e1 || e2).message; return; }
   if (!(surveys || []).length) { msg.textContent = '볼 수 있는 자료가 없어요. 대표님 계정으로 로그인했는지 확인해 주세요.'; return; }
 
@@ -116,9 +120,10 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
     for (const r of (o.report || {}).purchases || []) {
       if (!r.brand && !r.item) continue;
       buys++; buyers.add(s.id);
-      const key = norm(r.brand) + '|' + norm(r.item);
+      const raw = norm(r.brand) + '|' + norm(r.item); const al = ALIAS[raw];
+      const key = al ? norm(al.brand) + '|' + norm(al.item) : raw;
       let g = map.get(key);
-      if (!g) { g = { key, brand: (r.brand || '').trim(), item: (r.item || '').trim(), cat: catOf(r.item || '', r.brand), rows: [], photo: '', price: null, last: '' }; map.set(key, g); }
+      if (!g) { g = { key, brand: (al ? al.brand : r.brand || '').trim(), item: (al ? al.item : r.item || '').trim(), cat: catOf(r.item || '', r.brand), rows: [], photo: '', price: null, last: '' }; map.set(key, g); }
       const date = s.consult_date || (o.updated_at || '').slice(0, 10);
       g.rows.push({ name: s.name, date, size: r.size || '', price: r.price || null, tip: r.tip || '', orig: r.orig && (r.orig.item !== r.item || r.orig.brand !== r.brand) ? r.orig : null, hw: hwOf(s.height_weight), body: [o.body_type, o.bone].filter(Boolean).join(' · ') });
       if (!g.photo && r.photo) g.photo = r.photo;
@@ -185,18 +190,29 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
     }
     return n;
   };
-  const mergeInto = async (keys, brand, item, photo) => rewrite((r) => {
-    if (!(r.brand || r.item) || !keys.has(norm(r.brand) + '|' + norm(r.item))) return false;
-    if (r.brand === brand && r.item === item && (r.photo || !photo)) return false;
-    if (!r.orig) r.orig = { brand: r.brand || '', item: r.item || '', photo: r.photo || '' };
-    r.brand = brand; r.item = item; if (!r.photo && photo) r.photo = photo; return true;
-  });
-  const unmerge = async (g) => rewrite((r) => {
-    if (!r.orig || norm(r.brand) + '|' + norm(r.item) !== g.key) return false;
-    r.brand = r.orig.brand; r.item = r.orig.item; r.photo = r.orig.photo || ''; delete r.orig; return true;
-  });
+  const mergeInto = async (keys, brand, item, photo) => {
+    const n = await rewrite((r) => {
+      const k = norm(r.brand) + '|' + norm(r.item); if (!(r.brand || r.item) || !(keys.has(k) || (ALIAS[k] && keys.has(norm(ALIAS[k].brand) + '|' + norm(ALIAS[k].item))))) return false;
+      if (r.brand === brand && r.item === item && (!photo || r.photo === photo)) return false;
+      if (!r.orig) r.orig = { brand: r.brand || '', item: r.item || '', photo: r.photo || '' };
+      r.brand = brand; r.item = item; if (photo) r.photo = photo; return true;
+    });
+    // 이름표: 묶은 예전 이름들이 모두 새 이름을 가리키게 (예전에 다른 이름을 가리키던 것도 같이 옮김)
+    const to = { brand, item }, toKey = norm(brand) + '|' + norm(item);
+    for (const [k, v] of Object.entries(ALIAS)) if (keys.has(norm(v.brand) + '|' + norm(v.item))) ALIAS[k] = to;
+    keys.forEach((k) => { if (k !== toKey) ALIAS[k] = to; }); delete ALIAS[toKey];
+    await saveAlias(); return n;
+  };
+  const unmerge = async (g) => {
+    const n = await rewrite((r) => {
+      if (!r.orig || norm(r.brand) + '|' + norm(r.item) !== g.key) return false;
+      r.brand = r.orig.brand; r.item = r.orig.item; r.photo = r.orig.photo || ''; delete r.orig; return true;
+    });
+    for (const [k, v] of Object.entries(ALIAS)) if (norm(v.brand) + '|' + norm(v.item) === g.key) delete ALIAS[k];
+    await saveAlias(); return n;
+  };
   const mergeBox = (g) => {
-    const box = el('div', 'merge'); box.append(el('b', null, '비슷한 아이템 합치기'), el('p', 'cap', '같은 옷인데 이름이 조금 다르게 적힌 아이템을 골라 하나로 합쳐요. 고객 기록의 제품명이 아래 이름으로 바뀌고, 사이즈·가격은 그대로예요.'));
+    const box = el('div', 'merge'); box.append(el('b', null, '같은 아이템으로 묶기'), el('p', 'cap', '이름만 다르게 적힌 똑같은 옷을 체크해서 하나의 아이템으로 묶어요. 묶으면 이름과 사진이 모두 같아지고(사이즈·가격은 고객마다 그대로), 나중에 예전 이름으로 적어도 이 아이템으로 들어와요. 직접 체크한 것만 묶여요.'));
     const picked = new Set();
     const list = el('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
     const addRow = (h, checked) => {
@@ -206,24 +222,25 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
       const tx = el('span'); tx.append(el('span', null, `${h.brand || '(브랜드 없음)'} · ${h.item || '(제품명 없음)'}`), el('span', 'cap', `  ${h.n}명${h.photo ? '' : ' · 사진 없음'}`)); lb.append(cb, tx); list.append(lb);
     };
     const sims = similar(g); sims.forEach((h) => addRow(h, false));
-    if (!sims.length) list.append(el('p', 'cap', '자동으로 찾은 비슷한 아이템이 없어요. 아래에서 직접 찾아 넣어 주세요.'));
+    if (sims.length) list.prepend(el('p', 'cap', '이름이 비슷한 아이템이에요. 똑같은 옷만 체크해 주세요.'));
+    else list.append(el('p', 'cap', '이름이 비슷한 아이템이 없어요. 아래에서 직접 찾아 넣어 주세요.'));
     const find = el('input'); find.type = 'search'; find.placeholder = '다른 아이템 직접 찾기 (제품명 일부)'; const res = el('div'); res.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
-    find.oninput = () => { res.replaceChildren(); const q = norm(find.value); if (q.length < 2) return; items.filter((h) => h !== g && norm(h.brand + h.item).includes(q)).slice(0, 8).forEach((h) => { const b = el('button', 'btn', `+ ${h.brand} · ${h.item}`); b.type = 'button'; b.onclick = () => { const p = list.querySelector('p.cap'); if (p) p.remove(); addRow(h, true); go.disabled = false; b.remove(); }; res.append(b); }); };
+    find.oninput = () => { res.replaceChildren(); const q = norm(find.value); if (q.length < 2) return; items.filter((h) => h !== g && norm(h.brand + h.item).includes(q)).slice(0, 8).forEach((h) => { const b = el('button', 'btn', `+ ${h.brand} · ${h.item}`); b.type = 'button'; b.onclick = () => { const p = list.querySelector('p.cap'); if (p && !sims.length) p.remove(); addRow(h, true); go.disabled = false; b.remove(); }; res.append(b); }); };
     const two = el('div', 'two'); const ib = el('input'); ib.type = 'text'; ib.value = g.brand; ib.setAttribute('aria-label', '합친 뒤 브랜드'); const ii = el('input'); ii.type = 'text'; ii.value = g.item; ii.setAttribute('aria-label', '합친 뒤 제품명'); two.append(ib, ii);
-    const go = el('button', 'btn main', '선택한 아이템을 이 이름으로 합치기'); go.type = 'button'; go.disabled = true; const st = el('span', 'cap');
+    const go = el('button', 'btn main', '체크한 아이템을 같은 아이템으로 묶기'); go.type = 'button'; go.disabled = true; const st = el('span', 'cap');
     go.onclick = async () => {
       const brand = ib.value.trim(), item = ii.value.trim(); if (!item) { st.textContent = '제품명을 적어 주세요.'; return; }
       const sel = items.filter((h) => picked.has(h.key)); const all = [g, ...sel];
-      if (!confirm(`${all.length}개 아이템(구매 ${all.reduce((a, h) => a + h.rows.length, 0)}건)을 "${brand} · ${item}"(으)로 합칠까요?\n나중에 합친 아이템을 열어 "원래대로 되돌리기"로 되돌릴 수 있어요.`)) return;
-      go.disabled = true; st.textContent = '합치는 중…';
-      try { const photo = (all.find((h) => h.photo) || {}).photo || ''; const n = await mergeInto(new Set(all.map((h) => h.key)), brand, item, photo); st.textContent = `합쳤어요 (고객 ${n}명 기록). 새로 불러올게요…`; setTimeout(() => location.reload(), 900); }
+      if (!confirm(`${all.length}개 아이템(구매 ${all.reduce((a, h) => a + h.rows.length, 0)}건)을 똑같은 아이템 "${brand} · ${item}"(으)로 묶을까요?\n나중에 이 아이템을 열어 "원래대로 되돌리기"로 되돌릴 수 있어요.`)) return;
+      go.disabled = true; st.textContent = '묶는 중…';
+      try { const photo = g.photo || (all.find((h) => h.photo) || {}).photo || ''; const n = await mergeInto(new Set(all.map((h) => h.key)), brand, item, photo); st.textContent = `묶었어요 (고객 ${n}명 기록). 새로 불러올게요…`; setTimeout(() => location.reload(), 900); }
       catch (e) { st.textContent = '실패: ' + e.message; go.disabled = false; }
     };
-    box.append(list, find, res, el('p', 'cap', '합친 뒤 이름 (브랜드 / 제품명 · 색)'), two, go, st);
+    box.append(list, find, res, el('p', 'cap', '묶은 뒤 이름 (브랜드 / 제품명 · 색) — 사진은 이 아이템 사진으로 통일돼요'), two, go, st);
     if (g.rows.some((r) => r.orig)) {
-      const back = el('button', 'btn', '합친 아이템 원래대로 되돌리기'); back.type = 'button';
-      back.onclick = async () => { if (!confirm('이 아이템으로 합쳤던 기록을 원래 이름으로 되돌릴까요?')) return; back.disabled = true; try { const n = await unmerge(g); st.textContent = `되돌렸어요 (고객 ${n}명 기록). 새로 불러올게요…`; setTimeout(() => location.reload(), 900); } catch (e) { st.textContent = '실패: ' + e.message; back.disabled = false; } };
-      box.append(el('p', 'cap', '이 아이템에는 다른 이름에서 합쳐진 기록이 있어요: ' + [...new Set(g.rows.filter((r) => r.orig).map((r) => r.orig.item))].join(', ')), back);
+      const back = el('button', 'btn', '묶은 것 원래대로 되돌리기'); back.type = 'button';
+      back.onclick = async () => { if (!confirm('이 아이템으로 묶었던 기록을 원래 이름·사진으로 되돌릴까요?')) return; back.disabled = true; try { const n = await unmerge(g); st.textContent = `되돌렸어요 (고객 ${n}명 기록). 새로 불러올게요…`; setTimeout(() => location.reload(), 900); } catch (e) { st.textContent = '실패: ' + e.message; back.disabled = false; } };
+      box.append(el('p', 'cap', '다른 이름으로 적혔다가 이 아이템으로 묶인 기록이 있어요: ' + [...new Set(g.rows.filter((r) => r.orig).map((r) => r.orig.item))].join(', ')), back);
     }
     return box;
   };
@@ -260,7 +277,7 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
       const c = el('button', 'it'); c.type = 'button'; const ph = el('div', 'ph');
       if (url[g.photo]) { const im = el('img'); im.loading = 'lazy'; im.src = url[g.photo]; im.alt = ''; ph.append(im); } else ph.textContent = '사진 없음';
       const tx = el('div', 'tx'); tx.append(el('span', 'br', g.brand || '(브랜드 없음)'), el('span', 'nm', g.item || '(제품명 없음)')); if (g.price) tx.append(el('span', 'pr', won(g.price)));
-      tx.append(el('span', 'pill' + (g.n >= 2 ? ' hot' : ''), `${g.n}명 구매`)); if (g.sim) tx.append(el('span', 'pill sim', `비슷한 아이템 ${g.sim}개`));
+      tx.append(el('span', 'pill' + (g.n >= 2 ? ' hot' : ''), `${g.n}명 구매`)); if (g.sim) tx.append(el('span', 'pill sim', `이름 비슷한 것 ${g.sim}개`));
       c.append(ph, tx); c.onclick = () => open(g); grid.append(c);
     });
   }
