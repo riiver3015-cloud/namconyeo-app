@@ -154,6 +154,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   <div id="app" class="layout" hidden>
     <nav class="card" aria-label="고객 목록">
       <div class="top"><h2 style="margin:0">고객</h2><select id="filter" style="width:auto"><option value="upcoming">다가오는 컨설팅</option><option value="new">일정 미정</option><option value="unsent">리포트 전달 전</option><option value="sent">리포트 전달 완료</option><option value="all">전체</option></select></div>
+      <input id="nameq" type="search" placeholder="고객 이름으로 찾기" autocomplete="off" style="font:inherit;font-size:.9rem;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);width:100%">
       <div class="list" id="list"></div>
     </nav>
 
@@ -388,21 +389,24 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 
   // ---------- 목록 ----------
   $('#filter').onchange = renderList;
+  $('#nameq').oninput = renderList;
   function renderList() {
     const f = $('#filter').value, t = today();
     let rows = state.surveys.slice();
+    const nq = ($('#nameq').value || '').replace(/\s+/g, '').toLowerCase(); // 이름 검색: 적으면 분류와 상관없이 전체 고객에서 찾음
     // 정렬: 일정 미정이 맨 위, 그다음 날짜가 나중인 고객부터
     const key = (s) => (s.consult_date || '') + ' ' + (s.consult_time || '');
     rows.sort((a, b) => (!a.consult_date) !== (!b.consult_date) ? (a.consult_date ? 1 : -1) : key(b).localeCompare(key(a)));
     // 리포트 전달: 대표님이 직접 표시 (지난 컨설팅 중 아직 표시 안 한 고객 = 전달 전)
     const unsent = (s) => !s.report_sent_at && s.consult_date && s.consult_date < t;
     { const o1 = $('#filter option[value="unsent"]'); if (o1) o1.textContent = `리포트 전달 전 (${state.surveys.filter(unsent).length})`; const o2 = $('#filter option[value="sent"]'); if (o2) o2.textContent = `리포트 전달 완료 (${state.surveys.filter((s) => s.report_sent_at).length})`; }
-    if (f === 'upcoming') rows = rows.filter((s) => s.consult_date && s.consult_date >= t);
-    if (f === 'new') rows = rows.filter((s) => !s.consult_date);
-    if (f === 'unsent') rows = rows.filter(unsent);
-    if (f === 'sent') rows = rows.filter((s) => s.report_sent_at);
+    if (nq) rows = rows.filter((s) => (s.name || '').replace(/\s+/g, '').toLowerCase().includes(nq));
+    else if (f === 'upcoming') rows = rows.filter((s) => s.consult_date && s.consult_date >= t);
+    else if (f === 'new') rows = rows.filter((s) => !s.consult_date);
+    else if (f === 'unsent') rows = rows.filter(unsent);
+    else if (f === 'sent') rows = rows.filter((s) => s.report_sent_at);
     const list = $('#list'); list.replaceChildren();
-    if (!rows.length) list.append(el('p', 'cap', f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : '아직 설문이 없어요.'));
+    if (!rows.length) list.append(el('p', 'cap', nq ? '그 이름의 고객이 없어요.' : f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : '아직 설문이 없어요.'));
     rows.forEach((s) => {
       const b = el('button', 'item'); b.type = 'button'; b.setAttribute('aria-pressed', String(state.current === s.id));
       const r1 = el('div', 'row'); r1.append(el('b', null, s.name), statusPill(state.plans[s.id]));
