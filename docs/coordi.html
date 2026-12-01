@@ -89,13 +89,14 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
 
   // 종류는 제품명에 들어 있는 낱말로 나눔 (신발 → 아우터 → 하의 → 상의 → 소품 순서로 확인)
   const CATS = [
-    ['신발', /슈즈|스니커|로퍼|부츠|더비|운동화|구두|샌들|슬리퍼|에어포스|삼바|가젤|독일군|신발|뮬/],
+    ['신발', /슈즈|스니커|로퍼|부츠|더비|운동화|구두|샌들|슬리퍼|에어포스|삼바|가젤|독일군|신발|뮬|2976|1461|첼시/],
     ['아우터', /자켓|재킷|코트|패딩|점퍼|블루종|가디건|카디건|블레이저|바람막이|후리스|플리스|야상|무스탕|트러커|집업|베스트|조끼|파카|아우터|하프코트|다운/],
     ['하의', /팬츠|바지|슬랙스|데님|청바지|진\b|진$|진 |치노|쇼츠|반바지|조거|트라우저|배럴/],
-    ['상의', /셔츠|티셔츠|니트|스웨터|맨투맨|후드|폴로|긴팔|반팔|터틀넥|탑|스웻|헨리넥|카라|풀오버|\bT\b|티$|티 /],
-    ['소품', /벨트|안경|모자|캡|비니|가방|백팩|머플러|목도리|양말|시계|넥타이|타이|지갑|반지|목걸이|팔찌|향수/],
+    ['상의', /셔츠|티셔츠|니트|스웨터|맨투맨|후드|폴로|긴팔|반팔|터틀넥|탑|스웻|헨리넥|카라|풀오버|롱슬리브|슬리브|\bT\b|티$|티 /],
+    ['소품', /벨트|백$|백 |스카프|슬링|토트|안경|모자|캡|비니|가방|백팩|머플러|목도리|양말|시계|넥타이|타이|지갑|반지|목걸이|팔찌|향수/],
   ];
-  const catOf = (t) => (CATS.find(([, re]) => re.test(t)) || ['기타'])[0];
+  const SHOE_BRANDS = /쿠에른|닥터마틴|버윅/;
+  const catOf = (t, brand) => { const bag = /백( |$)|슬링|토트|가방|스카프|벨트/.test(t); if (bag) return '소품'; const c = (CATS.find(([, re]) => re.test(t)) || [''])[0]; return c || (SHOE_BRANDS.test(brand || '') ? '신발' : '기타'); };
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s·\-_/,.()]+/g, '');
   const sv = Object.fromEntries(surveys.map((s) => [s.id, s]));
   const map = new Map(); let buys = 0; const buyers = new Set();
@@ -106,7 +107,7 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
       buys++; buyers.add(s.id);
       const key = norm(r.brand) + '|' + norm(r.item);
       let g = map.get(key);
-      if (!g) { g = { key, brand: (r.brand || '').trim(), item: (r.item || '').trim(), cat: catOf(r.item || ''), rows: [], photo: '', price: null, last: '' }; map.set(key, g); }
+      if (!g) { g = { key, brand: (r.brand || '').trim(), item: (r.item || '').trim(), cat: catOf(r.item || '', r.brand), rows: [], photo: '', price: null, last: '' }; map.set(key, g); }
       const date = s.consult_date || (o.updated_at || '').slice(0, 10);
       g.rows.push({ name: s.name, date, size: r.size || '', price: r.price || null, tip: r.tip || '' });
       if (!g.photo && r.photo) g.photo = r.photo;
