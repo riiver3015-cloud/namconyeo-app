@@ -791,7 +791,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const buyList = (lid, vals) => { let d = document.getElementById(lid); if (!d) { d = el('datalist'); d.id = lid; document.body.append(d); } d.replaceChildren(...[...vals].sort().map((v) => Object.assign(el('option'), { value: v }))); };
     buyList('nk-buy-brands', buyBrands); buyList('nk-buy-items', buyItems);
     const addBuy = (r = {}) => {
-      const w = el('div', 'buy'); w.dataset.buy = '1';
+      const w = el('div', 'buy'); w.dataset.buy = '1'; w.orig = r.orig || null; // 코디 페이지에서 묶기 전 원래 이름 (되돌리기용)
       const mk = (k, ph, type) => { const i = el('input'); i.dataset.k = k; i.placeholder = ph; i.value = r[k] ?? ''; if (type) i.type = type; return i; };
       const tip = el('textarea'); tip.dataset.k = 'tip'; tip.placeholder = '스타일링 팁 (예: 구매하신 블랙 와이드 바지와 매치해주세요)'; tip.value = r.tip || '';
       const del = el('button', 'btn', '삭제'); del.type = 'button'; del.onclick = () => { w.remove(); queueSave(); };
@@ -1145,7 +1145,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         out.hair_style = out.hair_pick[0] || '';
       }
       out.formulas = [0, 1, 2].map((i) => out['formula' + i]).filter(Boolean); [0, 1, 2].forEach((i) => delete out['formula' + i]);
-      out.purchases = [...buyBox.querySelectorAll('[data-buy]')].map((w) => { const r = {}; w.querySelectorAll('[data-k]').forEach((i) => { r[i.dataset.k] = i.value.trim(); }); r.price = r.price ? Number(r.price) : null; return r; }).filter((r) => r.brand || r.item);
+      out.purchases = [...buyBox.querySelectorAll('[data-buy]')].map((w) => { const r = {}; w.querySelectorAll('[data-k]').forEach((i) => { r[i.dataset.k] = i.value.trim(); }); r.price = r.price ? Number(r.price) : null; if (w.orig && (w.orig.item !== r.item || w.orig.brand !== r.brand)) r.orig = w.orig; return r; }).filter((r) => r.brand || r.item);
       row.style = (out.image || []).join(', ') || null;
       row.report = out;
       return row;
