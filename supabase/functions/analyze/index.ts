@@ -214,7 +214,7 @@ const draftSchema = obj({
   image_reason: str,
   glasses: obj({ none: RANK, horn: RANK, brow: RANK, silver: RANK }),
   glasses_reason: str,
-  glasses_rec: { type: "array", items: { type: "string", enum: ["뿔테 안경", "하금테 안경", "실버테 안경"] } }, glasses_rec_why: strs,
+  glasses_rec: strs, glasses_rec_why: strs,
   glasses_when: strs,
   face_shape: { type: "string", enum: ["타원형", "둥근형", "각진형", "긴형", "하트형", "역삼각형", "마름모형"] },
   face_shape_note: str, face_ratio_note: str,
