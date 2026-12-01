@@ -49,6 +49,13 @@ dialog::backdrop { background:rgba(0,0,0,.45); }
 table { width:100%; border-collapse:collapse; font-size:.88rem; }
 th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
 th { color:var(--muted); font-weight:500; font-size:.8rem; }
+.merge { border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+.merge label.row { display:flex; gap:8px; align-items:flex-start; font-size:.9rem; cursor:pointer; }
+.merge label.row input { margin-top:4px; }
+.merge input[type="text"], .merge input[type="search"] { font:inherit; font-size:.9rem; padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--fg); width:100%; }
+.merge .two { display:grid; grid-template-columns:1fr 2fr; gap:6px; }
+button.btn.main { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.pill.sim { color:#9a6a00; }
 </style>
 </head>
 <body>
@@ -64,6 +71,7 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
     <div class="bar" style="margin-top:10px">
       <input id="q" type="search" placeholder="브랜드, 제품명으로 찾기">
       <select id="brand" aria-label="브랜드"></select>
+      <label class="cap" style="display:flex;gap:4px;align-items:center"><input id="simOnly" type="checkbox"> 합칠 후보 있는 것만</label>
       <select id="sort" aria-label="정렬"><option value="count">많이 산 순</option><option value="new">최근에 산 순</option><option value="low">가격 낮은 순</option><option value="high">가격 높은 순</option></select>
     </div>
     <p class="cap" id="count" style="margin-top:10px"></p>
@@ -112,7 +120,7 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
       let g = map.get(key);
       if (!g) { g = { key, brand: (r.brand || '').trim(), item: (r.item || '').trim(), cat: catOf(r.item || '', r.brand), rows: [], photo: '', price: null, last: '' }; map.set(key, g); }
       const date = s.consult_date || (o.updated_at || '').slice(0, 10);
-      g.rows.push({ name: s.name, date, size: r.size || '', price: r.price || null, tip: r.tip || '', hw: hwOf(s.height_weight), body: [o.body_type, o.bone].filter(Boolean).join(' · ') });
+      g.rows.push({ name: s.name, date, size: r.size || '', price: r.price || null, tip: r.tip || '', orig: r.orig && (r.orig.item !== r.item || r.orig.brand !== r.brand) ? r.orig : null, hw: hwOf(s.height_weight), body: [o.body_type, o.bone].filter(Boolean).join(' · ') });
       if (!g.photo && r.photo) g.photo = r.photo;
       if (r.price && (!g.price || date >= g.last)) g.price = r.price;
       if (date > g.last) g.last = date;
@@ -147,6 +155,70 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
     }
     g.photo = path; return n;
   };
+  // ---- 비슷한 아이템 찾기: 같은 뜻의 낱말을 맞춘 뒤 글자 두 개씩 겹치는 정도로 비교 ----
+  const SYN = [[/맨투맨|스웻셔츠|스웨트 ?셔츠|스웻/g, '스웨트셔츠'], [/회색|그레이/g, '그레이'], [/검정색?|검은색?|블랙/g, '블랙'], [/흰색|하얀색?|화이트/g, '화이트'], [/청바지|데님 ?팬츠|진$/g, '데님'],
+    [/트러커 ?자켓|트러커 ?재킷|트러커/g, '트러커'], [/재킷/g, '자켓'], [/슬렉스/g, '슬랙스'], [/린스드|rinsed/gi, '린스드'], [/셀비지|셀비쥐/g, '셀비지'], [/네이비|남색/g, '네이비'], [/베이지/g, '베이지'], [/크림|아이보리/g, '크림'], [/스트레이트 ?핏|스트레이트/g, '스트레이트']];
+  const canon = (s) => { let x = String(s || '').toLowerCase(); SYN.forEach(([re, v]) => { x = x.replace(re, v); }); return x.replace(/[\s·\-_/,.()]+/g, ''); };
+  const grams = (s) => { const x = canon(s), out = new Set(); for (let i = 0; i < x.length - 1; i++) out.add(x.slice(i, i + 2)); return out; };
+  const dice = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; a.forEach((x) => { if (b.has(x)) n++; }); return 2 * n / (a.size + b.size); };
+  items.forEach((g) => { g.gr = grams(g.item); g.bn = norm(g.brand); });
+  const similar = (g) => items.filter((h) => h !== g && (h.bn === g.bn || dice(grams(h.brand), grams(g.brand)) >= .6) && (h.cat === g.cat || h.cat === '기타' || g.cat === '기타'))
+    .map((h) => ({ h, s: dice(g.gr, h.gr) })).filter((x) => x.s >= .5).sort((a, b) => b.s - a.s).slice(0, 12).map((x) => x.h);
+  items.forEach((g) => { g.sim = similar(g).length; });
+  // 합치기: 고른 아이템들이 적힌 모든 고객 기록의 브랜드·제품명을 하나로 바꿈 (원래 이름은 orig에 남겨 되돌릴 수 있음)
+  const rewrite = async (fn) => {
+    const { data: rows, error } = await sb.from('onsite').select('survey_id,report'); if (error) throw error;
+    let n = 0;
+    for (const o of rows || []) {
+      const ps = (o.report || {}).purchases || []; let hit = false;
+      ps.forEach((r) => { if (fn(r)) hit = true; });
+      if (!hit) continue;
+      const u = await sb.from('onsite').update({ report: { ...o.report, purchases: ps }, updated_at: new Date().toISOString() }).eq('survey_id', o.survey_id); if (u.error) throw u.error; n++;
+    }
+    return n;
+  };
+  const mergeInto = async (keys, brand, item, photo) => rewrite((r) => {
+    if (!(r.brand || r.item) || !keys.has(norm(r.brand) + '|' + norm(r.item))) return false;
+    if (r.brand === brand && r.item === item && (r.photo || !photo)) return false;
+    if (!r.orig) r.orig = { brand: r.brand || '', item: r.item || '', photo: r.photo || '' };
+    r.brand = brand; r.item = item; if (!r.photo && photo) r.photo = photo; return true;
+  });
+  const unmerge = async (g) => rewrite((r) => {
+    if (!r.orig || norm(r.brand) + '|' + norm(r.item) !== g.key) return false;
+    r.brand = r.orig.brand; r.item = r.orig.item; r.photo = r.orig.photo || ''; delete r.orig; return true;
+  });
+  const mergeBox = (g) => {
+    const box = el('div', 'merge'); box.append(el('b', null, '비슷한 아이템 합치기'), el('p', 'cap', '같은 옷인데 이름이 조금 다르게 적힌 아이템을 골라 하나로 합쳐요. 고객 기록의 제품명이 아래 이름으로 바뀌고, 사이즈·가격은 그대로예요.'));
+    const picked = new Set();
+    const list = el('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
+    const addRow = (h, checked) => {
+      if ([...list.querySelectorAll('input')].some((i) => i.value === h.key)) return;
+      const lb = el('label', 'row'); const cb = el('input'); cb.type = 'checkbox'; cb.value = h.key; cb.checked = !!checked; if (checked) picked.add(h.key);
+      cb.onchange = () => { cb.checked ? picked.add(h.key) : picked.delete(h.key); go.disabled = !picked.size; };
+      const tx = el('span'); tx.append(el('span', null, `${h.brand || '(브랜드 없음)'} · ${h.item || '(제품명 없음)'}`), el('span', 'cap', `  ${h.n}명${h.photo ? '' : ' · 사진 없음'}`)); lb.append(cb, tx); list.append(lb);
+    };
+    const sims = similar(g); sims.forEach((h) => addRow(h, false));
+    if (!sims.length) list.append(el('p', 'cap', '자동으로 찾은 비슷한 아이템이 없어요. 아래에서 직접 찾아 넣어 주세요.'));
+    const find = el('input'); find.type = 'search'; find.placeholder = '다른 아이템 직접 찾기 (제품명 일부)'; const res = el('div'); res.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+    find.oninput = () => { res.replaceChildren(); const q = norm(find.value); if (q.length < 2) return; items.filter((h) => h !== g && norm(h.brand + h.item).includes(q)).slice(0, 8).forEach((h) => { const b = el('button', 'btn', `+ ${h.brand} · ${h.item}`); b.type = 'button'; b.onclick = () => { const p = list.querySelector('p.cap'); if (p) p.remove(); addRow(h, true); go.disabled = false; b.remove(); }; res.append(b); }); };
+    const two = el('div', 'two'); const ib = el('input'); ib.type = 'text'; ib.value = g.brand; ib.setAttribute('aria-label', '합친 뒤 브랜드'); const ii = el('input'); ii.type = 'text'; ii.value = g.item; ii.setAttribute('aria-label', '합친 뒤 제품명'); two.append(ib, ii);
+    const go = el('button', 'btn main', '선택한 아이템을 이 이름으로 합치기'); go.type = 'button'; go.disabled = true; const st = el('span', 'cap');
+    go.onclick = async () => {
+      const brand = ib.value.trim(), item = ii.value.trim(); if (!item) { st.textContent = '제품명을 적어 주세요.'; return; }
+      const sel = items.filter((h) => picked.has(h.key)); const all = [g, ...sel];
+      if (!confirm(`${all.length}개 아이템(구매 ${all.reduce((a, h) => a + h.rows.length, 0)}건)을 "${brand} · ${item}"(으)로 합칠까요?\n나중에 합친 아이템을 열어 "원래대로 되돌리기"로 되돌릴 수 있어요.`)) return;
+      go.disabled = true; st.textContent = '합치는 중…';
+      try { const photo = (all.find((h) => h.photo) || {}).photo || ''; const n = await mergeInto(new Set(all.map((h) => h.key)), brand, item, photo); st.textContent = `합쳤어요 (고객 ${n}명 기록). 새로 불러올게요…`; setTimeout(() => location.reload(), 900); }
+      catch (e) { st.textContent = '실패: ' + e.message; go.disabled = false; }
+    };
+    box.append(list, find, res, el('p', 'cap', '합친 뒤 이름 (브랜드 / 제품명 · 색)'), two, go, st);
+    if (g.rows.some((r) => r.orig)) {
+      const back = el('button', 'btn', '합친 아이템 원래대로 되돌리기'); back.type = 'button';
+      back.onclick = async () => { if (!confirm('이 아이템으로 합쳤던 기록을 원래 이름으로 되돌릴까요?')) return; back.disabled = true; try { const n = await unmerge(g); st.textContent = `되돌렸어요 (고객 ${n}명 기록). 새로 불러올게요…`; setTimeout(() => location.reload(), 900); } catch (e) { st.textContent = '실패: ' + e.message; back.disabled = false; } };
+      box.append(el('p', 'cap', '이 아이템에는 다른 이름에서 합쳐진 기록이 있어요: ' + [...new Set(g.rows.filter((r) => r.orig).map((r) => r.orig.item))].join(', ')), back);
+    }
+    return box;
+  };
   const open = (g) => {
     const dl = $('#dl'); dl.replaceChildren();
     const hd = el('div', 'top'); const t = el('div'); t.append(el('p', 'cap', [g.brand, g.cat].filter(Boolean).join(' · ')), el('h2', null, g.item || '(제품명 없음)')); const x = el('button', 'btn', '닫기'); x.type = 'button'; x.onclick = () => $('#dlg').close(); hd.append(t, x); dl.append(hd);
@@ -166,12 +238,12 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
     }
     const tb = el('table'); const h = el('tr'); ['고객', '키 / 몸무게', '체형 · 골격', '사이즈', '가격', '날짜'].forEach((k) => h.append(el('th', null, k))); tb.append(h);
     g.rows.forEach((r) => { const tr = el('tr'); [r.name, r.hw, r.body, r.size, won(r.price), r.date].forEach((v) => tr.append(el('td', null, v || ''))); tb.append(tr); if (r.tip) { const t2 = el('tr'); const td = el('td', 'cap', '팁: ' + r.tip); td.colSpan = 6; t2.append(td); tb.append(t2); } });
-    dl.append(tb); $('#dlg').showModal();
+    dl.append(tb, mergeBox(g)); $('#dlg').showModal();
   };
   $('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) $('#dlg').close(); });
   function render() {
     const q = norm($('#q').value), b = $('#brand').value, so = $('#sort').value;
-    let rows = items.filter((g) => (state.cat === '전체' || g.cat === state.cat) && (!b || (g.brand || '(브랜드 없음)') === b) && (!q || norm(g.brand + g.item).includes(q)));
+    let rows = items.filter((g) => (state.cat === '전체' || g.cat === state.cat) && (!b || (g.brand || '(브랜드 없음)') === b) && (!q || norm(g.brand + g.item).includes(q)) && (!$('#simOnly').checked || g.sim));
     const by = { count: (x, y) => y.n - x.n || y.last.localeCompare(x.last), new: (x, y) => y.last.localeCompare(x.last), low: (x, y) => (x.price || 9e9) - (y.price || 9e9), high: (x, y) => (y.price || 0) - (x.price || 0) };
     rows.sort(by[so]);
     $('#count').textContent = rows.length ? `${rows.length}개 아이템` : '조건에 맞는 아이템이 없어요.';
@@ -180,11 +252,11 @@ th { color:var(--muted); font-weight:500; font-size:.8rem; }
       const c = el('button', 'it'); c.type = 'button'; const ph = el('div', 'ph');
       if (url[g.photo]) { const im = el('img'); im.loading = 'lazy'; im.src = url[g.photo]; im.alt = ''; ph.append(im); } else ph.textContent = '사진 없음';
       const tx = el('div', 'tx'); tx.append(el('span', 'br', g.brand || '(브랜드 없음)'), el('span', 'nm', g.item || '(제품명 없음)')); if (g.price) tx.append(el('span', 'pr', won(g.price)));
-      tx.append(el('span', 'pill' + (g.n >= 2 ? ' hot' : ''), `${g.n}명 구매`));
+      tx.append(el('span', 'pill' + (g.n >= 2 ? ' hot' : ''), `${g.n}명 구매`)); if (g.sim) tx.append(el('span', 'pill sim', `비슷한 아이템 ${g.sim}개`));
       c.append(ph, tx); c.onclick = () => open(g); grid.append(c);
     });
   }
-  $('#q').oninput = render; $('#brand').onchange = render; $('#sort').onchange = render;
+  $('#q').oninput = render; $('#brand').onchange = render; $('#sort').onchange = render; $('#simOnly').onchange = render;
   render();
 })();
 </script>
