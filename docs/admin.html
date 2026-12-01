@@ -775,10 +775,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     });
     // 다른 고객이 이미 산 아이템 목록 (브랜드+제품명이 같으면 사진을 자동으로 붙이고, 입력할 때 이름을 추천)
     const buyNorm = (s) => String(s || '').toLowerCase().replace(/[\s·\-_/,.()]+/g, '');
-    const buyCat = new Map(), buyBrands = new Set(), buyItems = new Set();
+    const buyCat = new Map(), buyBrands = new Set(), buyItems = new Set(), buySizes = new Map();
+    const buyHw = (v) => { const n = (String(v || '').match(/\d+(?:\.\d+)?/g) || []).map(Number); return n.length >= 2 && n[0] >= 140 && n[0] <= 210 && n[1] >= 35 && n[1] <= 160 ? `${n[0]}/${n[1]}` : ''; };
     for (const [sid, row] of Object.entries(state.onsite)) for (const x of (row?.report?.purchases || [])) {
       if (x.brand) buyBrands.add(x.brand.trim()); if (x.item) buyItems.add(x.item.trim());
       const k = buyNorm(x.brand) + '|' + buyNorm(x.item); if (sid !== id && x.photo && x.item && !buyCat.has(k)) buyCat.set(k, x.photo);
+      if (sid !== id && x.item && x.size) { const hw = buyHw(state.surveys.find((y) => y.id === sid)?.height_weight); if (!buySizes.has(k)) buySizes.set(k, []); buySizes.get(k).push(`${String(x.size).trim()}${hw ? ` (${hw}${row.body_type ? ' ' + row.body_type : ''})` : ''}`); }
     }
     const buyList = (lid, vals) => { let d = document.getElementById(lid); if (!d) { d = el('datalist'); d.id = lid; document.body.append(d); } d.replaceChildren(...[...vals].sort().map((v) => Object.assign(el('option'), { value: v }))); };
     buyList('nk-buy-brands', buyBrands); buyList('nk-buy-items', buyItems);
@@ -813,8 +815,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         if (ph.value) return;
         ph.value = error ? src : dest; queueSave(); draw(); redrawBoard();
       };
+      // 같은 아이템을 다른 고객이 어떤 사이즈로 샀는지 (괄호는 키/몸무게 · 체형)
+      const hint = el('p', 'cap'); hint.style.cssText = 'grid-column:2 / -1; margin:0;';
+      const sizeHint = () => { const v = buySizes.get(buyNorm(iBrand.value) + '|' + buyNorm(iItem.value)) || []; hint.textContent = v.length && iItem.value.trim() ? '📏 다른 고객이 산 사이즈: ' + v.slice(0, 8).join(' · ') : ''; hint.hidden = !hint.textContent; };
+      iBrand.addEventListener('change', sizeHint); iItem.addEventListener('change', sizeHint); sizeHint();
       iBrand.addEventListener('change', autoPhoto); iItem.addEventListener('change', autoPhoto);
-      w.append(th, iBrand, iItem, mk('size', '사이즈'), mk('price', '가격(숫자)', 'number'), del, tip, pid, ph);
+      w.append(th, iBrand, iItem, mk('size', '사이즈'), mk('price', '가격(숫자)', 'number'), del, tip, pid, ph, hint);
       buyBox.append(w);
     };
     (rep.purchases || []).forEach(addBuy); if (!(rep.purchases || []).length) addBuy();
