@@ -513,7 +513,8 @@ if (PDF_MODE) {
   const p8tail = []; const mark = (fn) => { const n0 = p8.childNodes.length; fn(); p8tail.push(...[...p8.childNodes].slice(n0)); }; // A4를 넘치면 다음 장으로 옮길 부분 (공식 · TIP)
   if (uShop.length && uShop.length <= 6) { const g = el('div', 'grid g3'); uShop.forEach((u, i) => g.append(img(u, '동행쇼핑 ' + (i + 1), 'ph'))); p8.append(g); }
   else if (uShop.length) { // 착장 사진이 6장보다 많으면 전부 보여 줌: 한 장에 9장씩 따로 넣고, 구매 리스트는 그다음 장에
-    for (let k = 0; k < uShop.length; k += 9) { const pg = el('section', 'page'); pg.dataset.keep = '1'; p8.before(pg); head(pg, shopTitle, '착장 사진'); const g = el('div', 'grid g3'); uShop.slice(k, k + 9).forEach((u, i) => g.append(img(u, '동행쇼핑 ' + (k + i + 1), 'ph'))); pg.append(g); }
+    const per = Math.ceil(uShop.length / Math.ceil(uShop.length / 9)); // 마지막 장에 한두 장만 남지 않게 고르게 나눔
+    for (let k = 0; k < uShop.length; k += per) { const pg = el('section', 'page'); pg.dataset.keep = '1'; p8.before(pg); head(pg, shopTitle, '착장 사진'); const g = el('div', 'grid g3'); uShop.slice(k, k + per).forEach((u, i) => g.append(img(u, '동행쇼핑 ' + (k + i + 1), 'ph'))); pg.append(g); }
   }
   const buys = rep.purchases || [];
   if (buys.length) {
