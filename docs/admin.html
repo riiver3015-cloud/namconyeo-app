@@ -235,7 +235,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   const state = { bookings: {}, sync: null, linked: false, surveys: [], plans: {}, onsite: {}, current: null, checks: [], local: {}, seen: {} };
   // 마지막으로 만지거나 입력한 시각 (새 소식이 와도 입력 중이면 화면을 그대로 둠)
   ['input', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { window.__nkTouch = Date.now(); }, true));
-  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const today = (plus = 0) => { const d = new Date(); d.setDate(d.getDate() + plus); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
   // 대표님 체형 분류 기준 v1.0
   function classify(h, w, s, wa, hi) {
@@ -489,7 +489,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   $('#filter').onchange = renderList;
   $('#nameq').oninput = renderList;
   function renderList() {
-    const f = $('#filter').value, t = today();
+    const f = $('#filter').value, t = today(), week = today(7); // 다가오는 컨설팅 = 오늘부터 7일 뒤까지
     let rows = state.surveys.slice();
     const nq = ($('#nameq').value || '').replace(/\s+/g, '').toLowerCase(); // 이름 검색: 적으면 분류와 상관없이 전체 고객에서 찾음
     // 정렬: 일정 미정이 맨 위, 그다음 날짜가 나중인 고객부터
@@ -499,15 +499,15 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const unsent = (s) => !s.report_sent_at && s.consult_date && s.consult_date < t;
     { const o1 = $('#filter option[value="unsent"]'); if (o1) o1.textContent = `리포트 전달 전 (${state.surveys.filter(unsent).length})`; const o2 = $('#filter option[value="sent"]'); if (o2) o2.textContent = `리포트 전달 완료 (${state.surveys.filter((s) => s.report_sent_at).length})`; }
     const wait = waiting(); { const o3 = $('#filter option[value="wait"]'); if (o3) o3.textContent = `설문 대기 (${wait.length})`; }
-    let wrows = nq ? wait.filter((b) => (b.name || '').replace(/ /g, '').toLowerCase().includes(nq) || [b.customer_no, b.booking_no].some((n) => n && n.toLowerCase() === nq)) : f === 'upcoming' || f === 'wait' || f === 'all' ? wait : [];
+    let wrows = nq ? wait.filter((b) => (b.name || '').replace(/ /g, '').toLowerCase().includes(nq) || [b.customer_no, b.booking_no].some((n) => n && n.toLowerCase() === nq)) : f === 'upcoming' ? wait.filter((b) => b.consult_date && b.consult_date >= t && b.consult_date <= week) : f === 'wait' || f === 'all' ? wait : [];
     if (!nq && f === 'wait') rows = [];
     else if (nq) rows = rows.filter((s) => (s.name || '').replace(/\s+/g, '').toLowerCase().includes(nq) || [s.sheet_customer_no, s.sheet_booking_no].some((n) => n && n.toLowerCase() === nq));
-    else if (f === 'upcoming') rows = rows.filter((s) => s.consult_date && s.consult_date >= t);
+    else if (f === 'upcoming') rows = rows.filter((s) => s.consult_date && s.consult_date >= t && s.consult_date <= week);
     else if (f === 'new') rows = rows.filter((s) => !s.consult_date);
     else if (f === 'unsent') rows = rows.filter(unsent);
     else if (f === 'sent') rows = rows.filter((s) => s.report_sent_at);
     const list = $('#list'); list.replaceChildren();
-    if (!rows.length && !wrows.length) list.append(el('p', 'cap', f === 'wait' && !nq ? '설문을 기다리는 예약이 없어요.' : nq ? '그 이름의 고객이 없어요.' : f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : '아직 설문이 없어요.'));
+    if (!rows.length && !wrows.length) list.append(el('p', 'cap', f === 'wait' && !nq ? '설문을 기다리는 예약이 없어요.' : nq ? '그 이름의 고객이 없어요.' : f === 'upcoming' ? '오늘부터 7일 안에 컨설팅이 없어요. 그 뒤 일정은 "전체"에서 볼 수 있어요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : '아직 설문이 없어요.'));
     wrows = wrows.sort((a, b) => key(b).localeCompare(key(a)));
     rows.forEach((s) => {
       while (wrows.length && s.consult_date && key(wrows[0]) > key(s)) list.append(waitItem(wrows.shift())); // 날짜 순서대로 사이에 끼움
