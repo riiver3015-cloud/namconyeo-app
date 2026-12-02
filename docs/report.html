@@ -577,7 +577,7 @@ if (PDF_MODE) {
   const MG = isHM && rep.mk_guide && (rep.mk_guide.full || []).length ? rep.mk_guide : null;
   if (isHM) { // 올인원 추가본: A = 사전 리포트, B = 최종 리포트 (B에만 손질 아이템 · BEFORE AFTER가 더 나감)
     const add = (t) => { const p = page(); p.dataset.sec = 'add'; head(p, t); return p; };
-    const ph = HG && PRE ? el('section') : add('07 올인원 헤어'); // 헤어 가이드가 있으면 사전 리포트에는 이 장에 넣을 것이 없음
+    const ph = HG && PRE ? el('section') : add('07 올인원 헤어 가이드'); // 헤어 가이드가 있으면 사전 리포트에는 이 장에 넣을 것이 없음
     if (!HG && !hairSyn && hairNames.length > 1) { hd(ph, '추천 헤어스타일 (1~3순위)'); await hairPhotos(ph, hairNames); }
     if (!HG && !hairSyn && !hairNames.length) warns.push('06 헤어: 추천 헤어스타일(1~3순위)을 안 골라서 사진이 안 나가요.');
     const part = [['가르마', H.part || rep.hair_part], ['앞머리', H.cover || rep.hair_cover]].filter(([, v]) => v);
@@ -586,26 +586,26 @@ if (PDF_MODE) {
     if (HG && HG.today && !PRE) { // 최종: 당일 한 스타일링
       hd(ph, '컨설팅 날 이렇게 바꿨어요'); ph.append(el('p', 'hglead', HG.today.lead)); await hgPairs(ph, 'hair', HG.today.pairs); ph.append(hgSteps(HG.today.points || []));
       hd(ph, '계속 유지하려면'); table(ph, [...(HG.today.keep || []), ...(items ? [['추천 손질 제품', items]] : [])]);
-      if (!items) warns.push('올인원 헤어: 헤어 선생님의 추천 손질 제품이 비어 있어요. 적으면 "계속 유지하려면"에 나가요.');
+      if (!items) warns.push('올인원 헤어 가이드: 헤어 선생님의 추천 손질 제품이 비어 있어요. 적으면 "계속 유지하려면"에 나가요.');
     } else {
     const care = [['손질법', !HG && rep.hair_home && lines(rep.hair_home)], ['추천 손질 아이템', items]].filter(([, v]) => v);
     if (care.length) { hd(ph, items ? '손질법 · 추천 손질 아이템' : '손질법'); table(ph, care); }
-    else if (!HG) warns.push('07 올인원 헤어: 손질법 · 추천 손질 아이템이 비어 있어요.');
+    else if (!HG) warns.push('07 올인원 헤어 가이드: 손질법 · 추천 손질 아이템이 비어 있어요.');
     if (!PRE) await beforeAfter(ph, 'hair', '헤어 BEFORE · AFTER');
     }
 
-    const pm = add('08 올인원 메이크업');
+    const pm = add('08 올인원 메이크업 가이드');
     if (MG) { // 메이크업 가이드 (시안, 2026-12-02): 달라진 점 → 눈썹 → 평소 / 중요한 날 / 지우기
       hd(pm, PRE ? '이 방향으로 해 드려요' : '컨설팅 날 이렇게 바꿨어요'); pm.append(el('p', 'hglead', MG.lead));
       if (!PRE) { await hgPairs(pm, 'makeup', MG.pairs); if ((MG.points || []).length) pm.append(hgSteps(MG.points)); }
       hd(pm, '내 눈썹 관리'); table(pm, [...(MG.brow || []), ...(rep.mk_brow_shop ? [['눈썹 정리 매장 추천', rep.mk_brow_shop]] : [])]);
-      const p2 = add('08 올인원 메이크업'); p2.querySelector('h2').append(el('small', null, '집에서 따라 하기'));
+      const p2 = add('08 올인원 메이크업 가이드'); p2.querySelector('h2').append(el('small', null, '집에서 따라 하기'));
       const own = { base: M.base, concealer: M.concealer, lip: M.lip };
       const fill = (arr) => arr.map(([a, b, k]) => [a, b, k && own[k] ? `선생님 추천 제품 · ${own[k]}` : '']);
       hd(p2, '평소 · 3분'); p2.append(hgSteps(fill(MG.daily || [])));
       hd(p2, '중요한 날 · 10분'); p2.append(el('p', 'hglead', '소개팅, 발표, 사진 찍는 날에 해 보세요.'), hgSteps(fill(MG.full)));
       if ((MG.off || []).length) { hd(p2, '지우는 법'); p2.append(hgSteps(MG.off)); }
-      if (!PRE) { const no = [['base', '베이스'], ['lip', '립 제품']].filter(([k]) => !own[k]).map((x) => x[1]); if (no.length) warns.push(`올인원 메이크업: 선생님이 쓴 제품이 비어 있어요 (${no.join(', ')}). 적으면 순서 아래에 제품 이름이 나가요.`); }
+      if (!PRE) { const no = [['base', '베이스'], ['lip', '립 제품']].filter(([k]) => !own[k]).map((x) => x[1]); if (no.length) warns.push(`올인원 메이크업 가이드: 선생님이 쓴 제품이 비어 있어요 (${no.join(', ')}). 적으면 순서 아래에 제품 이름이 나가요.`); }
     } else {
     const brow = M.brow_shape || rep.mk_brow_shape;
     if (brow || rep.mk_brow_shop) {
@@ -615,7 +615,7 @@ if (PDF_MODE) {
     const cos = [['베이스', M.base || rep.mk_base], ['컨실러', M.concealer || rep.mk_concealer], ['립 제품', M.lip]].filter(([, v]) => v);
     if (cos.length) { hd(pm, '화장품 추천'); table(pm, cos); }
     if (rep.mk_steps) { hd(pm, '맞춤 메이크업 순서'); table(pm, [['순서', lines(rep.mk_steps)]]); }
-    if (!brow && !cos.length && !rep.mk_steps) warns.push('08 올인원 메이크업: 눈썹 모양 · 화장품 · 메이크업 순서가 비어 있어요.');
+    if (!brow && !cos.length && !rep.mk_steps) warns.push('08 올인원 메이크업 가이드: 눈썹 모양 · 화장품 · 메이크업 순서가 비어 있어요.');
     if (!PRE) await beforeAfter(pm, 'makeup', '메이크업 BEFORE · AFTER');
     }
   }
