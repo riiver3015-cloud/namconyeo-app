@@ -40,7 +40,7 @@ figcaption { font-size:.85rem; margin-top:4px; text-align:center; }
 .rank { display:inline-block; border:1.5px solid var(--ink); padding:0 6px; font-weight:700; margin-right:6px; font-size:.8rem; }
 .gl figcaption { text-align:left; }
 .synth figcaption { text-align:left; }
-.synth.pair4 { width:68%; margin-left:auto; margin-right:auto; }
+.synth.pair4 { margin-left:auto; margin-right:auto; }
 @media (max-width:640px) { .synth.pair4 { width:100%; } }
 .grid.one { grid-template-columns:1fr; width:62%; margin:0 auto; }
 .logo img { height:38px; width:auto; display:inline-block; }
@@ -80,12 +80,22 @@ figure.sq img { aspect-ratio:1/1; object-position:center 30%; }
 table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-align:right; white-space:nowrap; } table.buy tr.th td { background:#f3ede6; font-weight:500; text-align:center; } table.buy tr.tot td { font-weight:700; }
 .page h2 ~ h2 { margin-top:14px; }
 .msg { max-width:640px; margin:15vh auto; background:#fff; padding:24px; border-radius:12px; }
+/* 한눈에 보기 */
+.sum { flex:1; display:flex; flex-direction:column; gap:10px; } .sumr { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; } .sumr.a { flex:6; } .sumr.b { flex:4; }
+.sc { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; } .sc .w { position:relative; flex:1; min-height:170px; background:#f1ede7; overflow:hidden; } .sumr.a .w { min-height:230px; } .sc .w img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 25%; border-radius:0; } .sc .w.line { background:#fff; } .sc .w.line img { object-fit:contain; object-position:50% 50%; }
+.sc .tx { padding:9px 12px 11px; } .sc .tx small { display:block; color:var(--brown); font-weight:700; font-size:.76rem; } .sc .tx b { display:block; font-size:1.08rem; line-height:1.4; word-break:keep-all; } .sc .tx p { margin:2px 0 0; font-size:.78rem; line-height:1.5; color:var(--muted); word-break:keep-all; }
+.sumc .tx b { margin-bottom:8px; } .sumc .sw i { height:52px; } .sumf .tx { text-align:center; }
+@media (max-width:640px) { .sumr { grid-template-columns:minmax(0,1fr); } .sumr .sc:not(.sumf) { flex-direction:row; align-items:stretch; } .sumr .sc .w, .sumr.a .sc .w { flex:0 0 40%; min-height:140px; } .sumr .sc .tx { flex:1; align-self:center; } }
+/* 착장 콜라주: 빈칸 없이 */
+.collage { display:flex; flex-direction:column; gap:3px; } .collage > div { display:flex; gap:3px; } .collage figure { flex:1 1 0; min-width:0; } .collage figure img, body.web .collage figure img { width:100%; height:100%; object-fit:cover; object-position:50% 25%; border-radius:0; }
+table.buy td.pic { width:1%; text-align:center; } table.buy td.pic img { width:44px; height:44px; object-fit:contain; display:block; margin:0 auto; background:#fff; }
+table.tips td { padding:6px 10px; } table.tips td.k { width:31%; word-break:keep-all; }
 /* 헤어 가이드 */
 .hgwin { overflow:hidden; border-radius:6px; aspect-ratio:1/1; background:#f1ede7; } .hgwin img { width:100%; height:100%; object-fit:cover; object-position:50% 20%; border-radius:0; }
 .hgba { display:grid; gap:14px; } .hgba.n2 { grid-template-columns:1fr 1fr; } .hgba.n3 { grid-template-columns:repeat(3, minmax(0,1fr)); } .hgbapair { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .hgba.n1 { width:74%; margin:0 auto; } .hgba.n3 .hgbapair { grid-template-columns:1fr; } .hgba.n3 .hgwin { aspect-ratio:6/5; } .hgsteps .hgprod { color:var(--brown); font-weight:700; }
 @media (max-width:640px) { .hgba.n1, .hgba.n2, .hgba.n3 { grid-template-columns:minmax(0,1fr); width:100%; } .hgba.n3 .hgbapair { grid-template-columns:1fr 1fr; } }
 .hglead { margin:2px 0; font-size:.98rem; line-height:1.75; word-break:keep-all; } .hgtext { margin:0 0 8px; font-size:.92rem; line-height:1.7; word-break:keep-all; }
-.hgsteps { list-style:none; margin:0; padding:0; counter-reset:n; } .hgsteps li { counter-increment:n; position:relative; padding:9px 0 9px 38px; border-top:1px solid var(--line); word-break:keep-all; } .hgsteps li:first-child { border-top:0; } .hgsteps li::before { content:counter(n); position:absolute; left:2px; top:10px; width:24px; height:24px; border-radius:50%; background:var(--brown); color:#fff; font-size:.8rem; font-weight:700; display:flex; align-items:center; justify-content:center; } .hgsteps b { display:block; } .hgsteps span { display:block; font-size:.86rem; color:var(--muted); line-height:1.6; }
+.hgsteps { list-style:none; margin:0; padding:0; counter-reset:n; } .hgsteps li { counter-increment:n; position:relative; padding:9px 0 9px 38px; border-top:1px solid var(--line); word-break:keep-all; } .hgsteps li:first-child { border-top:0; } .hgsteps li::before { content:counter(n); position:absolute; left:2px; top:calc(10px + var(--g, 0px)); width:24px; height:24px; border-radius:50%; background:var(--brown); color:#fff; font-size:.8rem; font-weight:700; display:flex; align-items:center; justify-content:center; } .hgsteps b { display:block; } .hgsteps span { display:block; font-size:.86rem; color:var(--muted); line-height:1.6; }
 .hgname { display:flex; align-items:center; gap:10px; } .hgname b { font-size:1.3rem; } .hgtag { background:var(--brown); color:#fff; border-radius:999px; padding:2px 12px; font-size:.8rem; font-weight:700; letter-spacing:.04em; white-space:nowrap; } .hgname.bad .hgtag { background:var(--ink); }
 .hgtop { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:18px; align-items:center; }
 .hgcard { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:18px; border:1.5px solid var(--brown); border-radius:10px; padding:14px; align-items:center; } .hgrefs { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-content:start; } .hgquote { margin:0 0 10px; font-weight:500; line-height:1.65; word-break:keep-all; } .hgcard td { padding:5px 8px; font-size:.86rem; }
@@ -391,7 +401,7 @@ if (PDF_MODE) {
     const items = names.map((n, i) => [n, PI[kind]?.[n], whys[i], i]).filter(([, pth]) => pth);
     if (!items.length) return false;
     const us = await sign('survey-photos', items.map((x) => x[1]));
-    hd(p, title); const g = el('div', before ? 'grid g2 synth pair4' : 'grid g3 synth');
+    hd(p, title); const g = el('div', before ? 'grid g2 synth pair4 fit growimg' : 'grid g3 synth');
     if (before) { const f = img(before.url, before.label, 'ph sq'); const cap = el('figcaption'); cap.append(el('span', 'rank', before.label)); f.prepend(cap); f.append(el('figcaption', 'small', before.note)); g.append(f); } // 비교용 원본 사진
     items.forEach(([n, , why, i], k) => { if (!us[k]) return; const f = img(us[k], n, 'ph sq'); const cap = el('figcaption'); cap.append(el('span', 'rank', `${i + 1}순위`), n); f.prepend(cap); if (why) f.append(el('figcaption', 'small', why)); g.append(f); });
     p.append(g, el('p', 'note', 'AI로 합성한 예상 이미지예요. 실제 모습과는 조금 다를 수 있어요.'));
@@ -409,8 +419,8 @@ if (PDF_MODE) {
     if (rows.length) { hd(pg, '상황별 추천'); table(pg, rows); }
   };
   if (useReal) {
-    const pg = page(); if (PRE) head(pg, '05 추천 안경'); else head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.keep = '1';
-    hd(pg, '어울리는 안경'); const g = el('div', 'grid g2 synth pair4');
+    const pg = page(); if (PRE) head(pg, '05 추천 안경'); else head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.grow = '1'; pg.dataset.keep = '1';
+    hd(pg, '어울리는 안경'); const g = el('div', 'grid g2 synth pair4 fit growimg');
     realGl.filter((x) => x.url).forEach((x) => {
       const none = x.k === 'none', f = img(x.url, x.l, 'ph sq'), cap = el('figcaption');
       if (x.n >= 0 && !(none && x.n === 3)) cap.append(el('span', 'rank', x.n === 3 ? '추천 안 함' : `${x.n + 1}순위`));
@@ -422,7 +432,7 @@ if (PDF_MODE) {
     pg.append(g, el('p', 'note', '컨설팅 때 안경을 직접 써 보고 찍은 사진이에요.'));
     glassWhen(pg);
   } else if ((rep.glasses_rec || []).length) { // 추천 안경 한 장 (AI 합성)
-    const pg = page(); if (PRE) head(pg, '05 추천 안경'); else head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.keep = '1';
+    const pg = page(); if (PRE) head(pg, '05 추천 안경'); else head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.grow = '1'; pg.dataset.keep = '1';
     const [uNow] = pFace ? await sign('survey-photos', [pFace]) : [];
     const ok = await synth(pg, 'glasses', rep.glasses_rec, rep.glasses_rec_why || [], '어울리는 안경', uNow ? { url: uNow, label: '지금 모습', note: '안경을 쓰지 않은 원래 사진이에요. 옆의 사진들과 비교해 보세요.' } : null);
     if (!ok) { hd(pg, '어울리는 안경'); table(pg, rep.glasses_rec.map((n, i) => [`${i + 1}순위 · ${n}`, (rep.glasses_rec_why || [])[i] || ''])); }
@@ -528,6 +538,9 @@ if (PDF_MODE) {
     { // 1장: 진단 + 커트 가이드
       const p = page(); head(p, T); hd(p, '내 얼굴에 맞는 헤어 방향'); p.append(el('p', 'hglead', HG.lead));
       if ((HG.facts || []).length) table(p, HG.facts);
+      const LK = (HG.looks || []).map(([k, a, b]) => [uOnFace[faceKeys.findIndex((x) => x[0] === k)], a, b]).filter((x) => x[0]);
+      if (LK.length > 1) { hd(p, '내 머리에서 신경 쓸 곳'); const g = el('div', 'grid growimg g' + LK.length); LK.forEach(([u, a, b]) => { const f = img(u, a, 'ph sq'); const c = el('figcaption'); c.append(el('b', null, a), el('br'), b); f.append(c); g.append(f); }); p.append(g); }
+      p.dataset.grow = '1';
       if ((HG.cut || []).length) { hd(p, '커트 가이드'); p.append(el('p', 'hglead', '어떤 헤어를 하든 미용실에서 꼭 지켜 주세요.'), steps(HG.cut)); }
     }
     { // 2장: BEST 1
@@ -633,7 +646,22 @@ if (PDF_MODE) {
     ].filter(([, v]) => v);
     const sumTxt = PRE ? rep.pre_summary : rep.final_summary || (String(rep.pre_summary || '').match(/[^.!?]+[.!?]*/g) || []).filter((x) => !/당일|컨설팅 때|함께 확인|확인하겠|확인해 드/.test(x)).join('').trim();
     if (sumTxt) pSum.append(el('p', 'pftext', sumTxt));
-    if (rows.length) { hd(pSum, `${s.name} 님 스타일 요약`); table(pSum, rows); }
+    { // 사진 카드: 헤어 · 안경 · 이미지 → 퍼스널컬러 → 체형 · 골격 · 얼굴형 → 옷 핏
+      const V1 = Object.fromEntries(rows), box = el('div', 'sum'); const firstS = (x) => ((x || '').match(/^[^.!?]+[.!?]?/) || [''])[0];
+      const card = (label, val, url, sub, line) => { if (!val) return null; const c = el('div', 'sc'); if (url) { const w = el('div', 'w' + (line ? ' line' : '')); const im = el('img'); im.src = url; im.alt = label; w.append(im); c.append(w); } const x = el('div', 'tx'); x.append(el('small', null, label)); const bb = el('b', null); bb.append(val); x.append(bb); if (sub) x.append(el('p', null, sub)); c.append(x); return c; };
+      const add = (cls, cs) => { cs = cs.filter(Boolean); if (!cs.length) return; const g = el('div', 'sumr ' + cls); g.style.setProperty('--n', cs.length); if (cs.length < 3 && innerWidth > 640) g.style.gridTemplateColumns = `repeat(${cs.length}, minmax(0,1fr))`; g.append(...cs); box.append(g); };
+      const hairPath = PI.hair?.[hairTop[0]], hairNo = (hairList.find(([x]) => x === hairTop[0]) || [, []])[1][0];
+      const uHairTop = hairPath ? (await sign('survey-photos', [hairPath]))[0] : hairNo ? (await sign('lookbook', [`hair/IMG_${hairNo}.jpg`]))[0] : null;
+      const GL = useReal ? realGl.filter((x) => x.n >= 0 && x.n < 3).sort((x, y) => x.n - y.n).map((x) => [x.k === 'none' ? '안경 안 쓰기' : x.l, x.url]) : (rep.glasses_rec || []).map((n) => [n, null]);
+      const gPath = !useReal && PI.glasses?.[(rep.glasses_rec || [])[0]]; if (gPath) GL[0][1] = (await sign('survey-photos', [gPath]))[0];
+      const rest = (L) => L.slice(1).map((n, i) => `${i + 2}순위 ${n}`).join(' · ');
+      add('a', [card('추천 헤어 1순위', hairTop[0], uHairTop, rest(hairTop)), card('추천 안경 1순위', GL[0]?.[0], GL[0]?.[1], rest(GL.map((x) => x[0]))), card('어울리는 이미지', V1['어울리는 이미지'], pi.querySelector('.grid.opt img')?.src, firstS((R.IMAGE_INFO || {})[ims[0]]))]);
+      if (V1['퍼스널컬러']) { const c = card('퍼스널컬러', V1['퍼스널컬러']); c.classList.add('sumc'); const pal = (R.PALETTE || {})[`${o.color_temp} ${o.color_value}`]; if (pal) { const sw = el('div', 'sw'); pal.forEach(([n, hex]) => { const d = el('div'); const i = el('i'); i.style.background = hex; d.append(i, el('span', null, n)); sw.append(d); }); c.querySelector('.tx').append(sw); } box.append(c); }
+      const bk = [].concat(bodyT || [])[0], ok2 = [].concat(o.bone || [])[0], BI = (R.BODY_INFO || {})[bk], NI = (R.BONE_INFO || {})[ok2];
+      add('b', [card('체형', V1['체형'], BI?.img, firstS(BI?.look), 1), card('골격', V1['골격'], NI?.img, firstS(NI?.look), 1), card('얼굴형', V1['얼굴형'], p4.querySelector('.facefig img')?.src || uOnFace[faceKeys.findIndex((x) => x[0] === 'front')] || uFace[0], V1['얼굴 비율'])]);
+      if (!PRE) add('', [['상의', rep.top_fit], ['하의', rep.bottom_width], ['아우터 기장', rep.outer_length]].map(([l, v]) => { const c = has(v) ? card(`어울리는 ${l}`, [].concat(v).join(' · ')) : null; c?.classList.add('sumf'); return c; }));
+      if (box.children.length) pSum.append(box);
+    }
     if (PRE) pSum.append(el('p', 'note', '"당일 확정" 표시는 사진으로 미리 본 예상이에요. 컨설팅 당일 옷을 입어 보면서 확정해 드려요.'));
   }
   if (PRE) { // ---- 컨설팅 당일 안내 ----
@@ -667,24 +695,31 @@ if (PDF_MODE) {
   const shopTitle = (isHM ? '09' : '07') + ' 동행쇼핑';
   const p8 = page(); head(p8, shopTitle);
   const p8tail = []; const mark = (fn) => { const n0 = p8.childNodes.length; fn(); p8tail.push(...[...p8.childNodes].slice(n0)); }; // A4를 넘치면 다음 장으로 옮길 부분 (공식 · TIP)
-  if (uShop.length && uShop.length <= 6) { const g = el('div', 'grid g3'); uShop.forEach((u, i) => g.append(img(u, '동행쇼핑 ' + (i + 1), 'ph'))); p8.append(g); }
-  else if (uShop.length) { // 착장 사진이 6장보다 많으면 전부 보여 줌: 한 장에 9장씩 따로 넣고, 구매 리스트는 그다음 장에
-    const per = Math.ceil(uShop.length / Math.ceil(uShop.length / 9)); // 마지막 장에 한두 장만 남지 않게 고르게 나눔
-    for (let k = 0; k < uShop.length; k += per) { const pg = el('section', 'page'); pg.dataset.keep = '1'; p8.before(pg); head(pg, shopTitle, '착장 사진'); const g = el('div', 'grid g3'); uShop.slice(k, k + per).forEach((u, i) => g.append(img(u, '동행쇼핑 ' + (k + i + 1), 'ph'))); pg.append(g); }
-  }
+  // 착장 콜라주: 줄마다 2~4장씩 나눠 A4 한 장을 빈칸 없이 채움 (4장부터 따로 한 장, 12장이 넘으면 여러 장)
+  const collage = (us, k0) => {
+    const n = us.length, phone = innerWidth <= 640, H = 1.35; // H = 사진 자리의 세로 ÷ 가로 (A4에서 제목 뺀 자리)
+    let best = null; const go = (left, cs) => { if (!left) { const tot = cs.reduce((x, c) => x + 4 / 3 / c, 0), q = Math.log(H / tot), cost = (q >= 0 ? q : -q * 2.5) + (new Set(cs).size > 1 ? 0 : .02) + (cs.length > 2 && cs[0] !== cs[cs.length - 1] ? .05 : 0); if (!best || cost < best.cost) best = { cs, cost, tot }; return; } for (const c of [1, 2, 3, 4]) if (c <= left && cs.length < 5) go(left - c, [...cs, c]); };
+    if (phone) best = { cs: [...(n % 2 ? [1] : []), ...Array(Math.floor(n / 2)).fill(2)] }; else go(n, []);
+    const z = !phone && n > 3 ? Math.min(H / best.tot, 1.9) : 1; const g = el('div', 'collage'); let i = 0;
+    best.cs.forEach((c) => { const row = el('div'); for (let j = 0; j < c; j++, i++) { const f = img(us[i], '동행쇼핑 ' + (k0 + i + 1)); f.style.aspectRatio = `${1 / c} / ${4 / 3 / c * z}`; row.append(f); } g.append(row); });
+    return g;
+  };
+  if (uShop.length && uShop.length <= 3) { const g = el('div', 'collage'), row = el('div'); uShop.forEach((u, i) => { const f = img(u, '동행쇼핑 ' + (i + 1)); f.style.aspectRatio = '3 / 4'; if (uShop.length < 3) f.style.maxWidth = '50%'; row.append(f); }); row.style.justifyContent = 'center'; g.append(row); p8.append(g); }
+  else if (uShop.length) { const per = Math.ceil(uShop.length / Math.ceil(uShop.length / 12)); for (let k = 0; k < uShop.length; k += per) { const pg = el('section', 'page'); pg.dataset.keep = '1'; p8.before(pg); head(pg, shopTitle, '착장 사진'); pg.append(collage(uShop.slice(k, k + per), k)); } }
   const buys = rep.purchases || [];
   if (buys.length) {
-    hd(p8, '구매 리스트'); const t3 = el('table', 'buy');
+    hd(p8, '구매 리스트'); p8.dataset.grow = '1'; const t3 = el('table', 'buy');
+    const bp8 = buys.map((b) => b.photo).filter(Boolean), bu8 = await sign('survey-photos', bp8), pic8 = Object.fromEntries(bp8.map((x, i) => [x, bu8[i]])), hasPic = bp8.length > 0; // 옷 사진
     const row = (cls, cells) => { const tr3 = el('tr', cls); cells.forEach(([v, c]) => tr3.append(el('td', c, v))); t3.append(tr3); return tr3; };
-    row('th', [['브랜드'], ['아이템'], ['사이즈'], ['가격']]);
-    buys.forEach((b) => row('', [[b.brand || ''], [b.item || ''], [b.size || ''], [b.price ? won(b.price) : '', 'num']]));
+    row('th', [...(hasPic ? [['사진']] : []), ['브랜드'], ['아이템'], ['사이즈'], ['가격']]);
+    buys.forEach((b) => { const tr = row('', [...(hasPic ? [['', 'pic']] : []), [b.brand || ''], [b.item || ''], [b.size || ''], [b.price ? won(b.price) : '', 'num']]); if (pic8[b.photo]) { const im = el('img'); im.src = pic8[b.photo]; im.alt = b.item || ''; tr.cells[0].append(im); } });
     const total = buys.reduce((a, b) => a + (b.price || 0), 0);
-    if (total) { const tr = el('tr', 'tot'); const a1 = el('td', null, `총 ${buys.length}개`); a1.colSpan = 3; tr.append(a1, el('td', 'num', won(total))); t3.append(tr); }
+    if (total) { const tr = el('tr', 'tot'); const a1 = el('td', null, `총 ${buys.length}개`); a1.colSpan = hasPic ? 4 : 3; tr.append(a1, el('td', 'num', won(total))); t3.append(tr); }
     p8.append(t3);
   }
   if (has(rep.formulas)) mark(() => { hd(p8, '나만의 스타일링 공식'); const t4 = el('table'); const td4 = el('td'); const ol = el('ol', 'formula'); rep.formulas.forEach((x) => ol.append(el('li', null, x))); td4.append(ol); const tr4 = el('tr'); tr4.append(td4); t4.append(tr4); p8.append(t4); });
   const tips = buys.filter((b) => b.tip);
-  if (tips.length) mark(() => { hd(p8, '아이템별 스타일링 TIP'); table(p8, tips.map((b) => [`${b.brand}\n${b.item}`, b.tip])).querySelectorAll('td.k').forEach((x) => { x.style.whiteSpace = 'pre-line'; }); });
+  if (tips.length) mark(() => { hd(p8, '아이템별 스타일링 TIP'); const tt = table(p8, tips.map((b) => [`${b.brand}\n${b.item}`, b.tip])); tt.classList.add('tips'); tt.querySelectorAll('td.k').forEach((x) => { x.style.whiteSpace = 'pre-line'; }); });
   if (!buys.length && !uShop.length) p8.append(el('p', 'note noprint', '구매 리스트와 동행쇼핑 사진은 관리자 화면 현장 기록에서 입력하면 여기에 나와요.'));
 
   // ---- 구매한 옷으로 코디 (관리자 화면 10단계 코디 보드) ----
@@ -726,11 +761,11 @@ if (PDF_MODE) {
   if (FIT && p8tail.length) { // 동행쇼핑 장이 A4를 넘치면 공식 · TIP을 다음 장으로
     const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const lim = mm.getBoundingClientRect().height + 1; mm.remove();
     if (p8.getBoundingClientRect().height > lim) {
-      let cur = el('section', 'page'); p8.after(cur); head(cur, shopTitle); p8tail.forEach((n) => cur.append(n));
+      let cur = el('section', 'page'); cur.dataset.grow = '1'; p8.after(cur); head(cur, shopTitle); p8tail.forEach((n) => cur.append(n));
       // 그래도 넘치면 TIP 표의 뒤쪽 줄을 다음 장으로 (이어서)
       for (let guard = 0; guard < 5 && cur.getBoundingClientRect().height > lim; guard++) {
         const tb = [...cur.querySelectorAll('table')].pop(); if (!tb || tb.rows.length < 2) break;
-        const nx = el('section', 'page'); cur.after(nx); head(nx, shopTitle); hd(nx, '아이템별 스타일링 TIP (이어서)'); const t2 = el('table'); nx.append(t2);
+        const nx = el('section', 'page'); nx.dataset.grow = '1'; cur.after(nx); head(nx, shopTitle); hd(nx, '아이템별 스타일링 TIP (이어서)'); const t2 = el('table', 'tips'); nx.append(t2); for (let half = Math.floor(tb.rows.length / 2); half > 0; half--) t2.prepend(tb.rows[tb.rows.length - 1]); // 한두 줄만 넘어가지 않게 반씩 나눔
         while (cur.getBoundingClientRect().height > lim && tb.rows.length > 1) t2.prepend(tb.rows[tb.rows.length - 1]);
         cur = nx;
       }
@@ -778,6 +813,20 @@ if (PDF_MODE) {
       if (A.getBoundingClientRect().height > lim) { kids.forEach((x) => B.append(x)); if (drop) B.prepend(drop); continue; }
       B.remove(); ps.splice(i + 1, 1); i--;
     }
+  }
+  // 남는 자리 채우기 (grow 표시한 장만): 사진을 먼저 키우고, 나머지는 표 · 순서 줄 높이를 고르게 늘림
+  if (FIT) {
+    const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const A4 = mm.getBoundingClientRect().height; mm.remove();
+    out.querySelectorAll('.page[data-grow]').forEach((p) => {
+      const free = () => { const L = [...p.children].filter((x) => x.offsetHeight && !x.classList.contains('noprint')); return p.getBoundingClientRect().top + A4 - parseFloat(getComputedStyle(p).paddingBottom) - L[L.length - 1].getBoundingClientRect().bottom - 2; };
+      p.querySelectorAll('.growimg').forEach((g) => { const ims = [...g.querySelectorAll('img')]; if (!ims.length) return; const nr = new Set(ims.map((x) => Math.round(x.getBoundingClientRect().top / 8))).size, h = ims[0].clientHeight, f = free(); if (f < 8) return; const nh = h + Math.min(f / nr, h * .3); ims.forEach((x) => { x.style.aspectRatio = 'auto'; x.style.height = Math.floor(nh) + 'px'; }); });
+      const rs = [...p.querySelectorAll('table tr:not(.th), .hgsteps > li')].filter((x) => !x.closest('.hgcard')), f = free(); if (rs.length && f > 8) {
+        const ex = Math.min(f / rs.length, 80); const hs = rs.map((x) => x.getBoundingClientRect().height);
+        if (ex > 14) p.querySelectorAll('table').forEach((x) => { x.style.fontSize = '1.02em'; x.querySelectorAll('td').forEach((d) => { d.style.fontSize = 'inherit'; }); });
+        rs.forEach((x, i) => { if (x.tagName === 'TR') { x.style.height = hs[i] + ex + 'px'; const im = x.querySelector('td.pic img'); if (im) im.style.width = im.style.height = Math.max(44, Math.min(120, Math.floor(hs[i] + ex - 14))) + 'px'; } else { x.style.paddingTop = 9 + ex / 2 + 'px'; x.style.paddingBottom = 9 + ex / 2 + 'px'; x.style.setProperty('--g', ex / 2 + 'px'); } });
+        for (let k = 0; k < 40 && free() < 0; k++) rs.forEach((x) => { if (x.tagName === 'TR') x.style.height = parseFloat(x.style.height) - 1 + 'px'; }); // 글이 커져 조금 넘치면 다시 줄임
+      }
+    });
   }
   // 05 스타일 표 ↔ 01 체형 · 골격 설명이 서로 다른 말을 하는지
   {
