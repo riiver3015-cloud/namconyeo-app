@@ -161,9 +161,10 @@ window.NK_SHOP_LINES = (plan) => {
   const out = [];
   for (const r of plan?.shopping || []) {
     const pr = String(r.priority ?? ''), it = String(r.item ?? ''), bg = String(r.budget ?? '');
-    if (/제외|빼기|합계|총예산/.test(pr + ' ' + it.slice(0, 12)) || /^\s*(약 ?)?0원/.test(bg) || /피팅만|입어보기만/.test(it + bg)) continue;
-    const parts = it.replace(/\([^)]*\)/g, ' ').split(/(?<=[.。])\s|\n|→|—|;/).filter((x) => x.trim() && !drop.test(x));
-    const txt = parts.join(' ') || it;
+    if (/제외|빼기|합계|총예산/.test(pr + ' ' + it.slice(0, 12)) || /^\s*(약 ?)?0원/.test(bg) || /피팅만|입어보기만/.test(bg)) continue;
+    const parts = it.replace(/\([^)]*\)/g, ' ').split(/(?<=[.。,])\s|\n|→|—|;/).filter((x) => x.trim() && !drop.test(x));
+    if (!parts.length && /입어|피팅|신어/.test(it)) continue; // 입어 보기만 하는 줄
+    const txt = parts.join(' , ') || it;
     let kinds = KIND.filter(([, re]) => re.test(txt)).map(([n]) => n);
     if (!kinds.length) kinds = KIND.filter(([, re]) => re.test(it)).map(([n]) => n);
     if (kinds.some((k) => /데님 팬츠|슬랙스/.test(k))) kinds = kinds.filter((k) => k !== '바지');
