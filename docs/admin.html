@@ -865,7 +865,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const oldTx = el('div'); oldTx.className = 'oldtx'; oldTx.style.cssText = 'display:flex;flex-direction:column;gap:8px'; s8.append(oldTx);
     txt(oldTx, 'hair_request', '요청법 — 미용실에서 이렇게 말하기 (리포트에 나가요)', '예) 옆머리 볼륨 살려주세요', true);
     if (isHM) {
-      s8.append(el('p', 'sub', '올인원 추가 — 헤어 (사전 A · 최종 B)'));
+      oldTx.append(el('p', 'sub', '올인원 추가 — 헤어 (사전 A · 최종 B)'));
       txt(oldTx, 'hair_home', '손질법', '예) 1. 뿌리부터 말리기  2. 앞머리는 옆으로 넘기며 드라이  3. 왁스는 콩알만큼', true);
       s8.append(el('p', 'sub', '올인원 추가 — 메이크업 (사전 A · 최종 B)'));
       { const i = txt(s8, 'mk_brow_shop', '눈썹 정리 매장 추천', R.BROW_SHOP || ''); if (!i.value) i.value = R.BROW_SHOP || ''; }
@@ -1255,8 +1255,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     finBtn.onclick = async () => {
       const left = missing(); if (left.length && !confirm(`당일에 확정하지 않은 항목이 있어요: ${left.join(', ')}\n그대로 만들면 사전 예상이 최종 리포트에 나가요. 그대로 만들까요?`)) { setPhase(2); progress(collect()); sConf.scrollIntoView({ block: 'start' }); return; }
       const w = window.open('', '_blank'); // 팝업 차단을 피하려고 클릭 순간 먼저 엶
-      try { if (w) w.document.write('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px;line-height:1.6">리포트를 완성하는 중이에요…<br>AI가 공식 · 헤어 · 향수를 쓰고 있어요 (1분 정도)</p>'); } catch (e) {}
-      finBtn.disabled = true; finMsg.textContent = '저장하고 AI가 공식 · 헤어 · 향수를 쓰는 중… (1~3분, AI 사용료 약 1,000~2,000원)';
+      try { if (w) w.document.write('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px;line-height:1.6">리포트를 완성하는 중이에요…<br>AI가 공식 · 헤어 · 향수를 쓰고 있어요 (1~3분)</p>'); } catch (e) {}
+      finBtn.disabled = true; finMsg.textContent = '저장하고 AI가 공식 · 헤어 · 향수를 쓰는 중… (1~3분, AI 사용료 약 1,000~3,000원)';
       if (!(await saveOnsite())) { finBtn.disabled = false; finMsg.textContent = '⚠ 저장이 안 돼서 멈췄어요. 인터넷 연결을 확인해 주세요.'; if (w) w.close(); return; }
       const names = ['공식·TIP', '향수', gName];
       const rs = await Promise.allSettled([doTips(false), doPerfume(false), doGuide(false)]);
