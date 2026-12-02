@@ -296,7 +296,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     await loadAll();
     subscribe();
   }
-  // 사이트가 새로 바뀌었는데 예전 화면을 계속 쓰고 있으면 위에 알림을 띄움 (예전 화면이 새 내용을 지우는 일을 막으려고, 2026-12-02)
+  // 사이트가 새로 바뀌었는데 예전 화면을 계속 쓰고 있으면 위에 알림을 띄움 (예전 화면이 새 내용을 지우지 않게. 2026-12-02)
   function watchVersion() {
     const mine = [...document.scripts].filter((x) => !x.src).map((x) => x.textContent.trim()).sort((a, b) => b.length - a.length)[0]; let last = Date.now();
     const look = async () => {
