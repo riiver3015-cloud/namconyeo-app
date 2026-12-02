@@ -312,25 +312,28 @@ if (PDF_MODE) {
       const av = (R.COLOR_AVOID || {})[o.color_temp]; if (av) pc.append(el('p', 'note', '피하면 좋은 색 : ' + av));
     }
   }
-  if (o.color_temp || o.color_value) { // 퍼스널컬러에 맞는 코디 4개
-    const rows = pickLook((r) => colorScore(r.colors), 4);
-    if (rows.length) { hd(pc, '퍼스널컬러에 맞는 코디'); pc.append(el('p', 'note', `${[o.color_temp, o.color_value].filter(Boolean).join(' · ')} 톤에 맞는 색 조합만 골랐어요. 색 이름 아래는 그 코디에 들어간 옷이에요.`)); await lookGrid(pc, rows, (r) => [firstColors(r), itemsOf(r)].filter(Boolean).join('\n')); }
-  }
 
-  // ---- 04 이미지 진단 ----
+  // ---- 04 이미지 진단 ---- 컬러 진단과 한 장에 (진단만). 코디 사진은 다음 장에 한 번만: 이미지 + 퍼스널컬러가 다 맞는 것
+  const ims = [].concat(rep.image || []);
+  const n0 = pc.children.length; head(pc, '04 이미지 진단');
+  hd(pc, '어울리는 이미지');
+  const imT = table(pc, [...ims.filter((x) => (R.IMAGE_INFO || {})[x]).map((x) => [x, R.IMAGE_INFO[x]]), ...(rep.image_why ? [['왜 어울릴까요', rep.image_why]] : [])]);
+  { const tr = imT.insertRow(0), td = tr.insertCell(); td.colSpan = 2; td.style.textAlign = 'center'; td.append(chips(R.IMAGE[0][2], rep.image)); }
   const pi = page(); head(pi, '04 이미지 진단');
-  hd(pi, '어울리는 이미지'); const imT = el('table'); const tr = el('tr'); const td = el('td'); td.style.textAlign = 'center'; td.append(chips(R.IMAGE[0][2], rep.image)); tr.append(td); imT.append(tr); pi.append(imT);
-  { const ims = [].concat(rep.image || []).filter((x) => (R.IMAGE_INFO || {})[x]); if (ims.length) table(pi, ims.map((x) => [x, R.IMAGE_INFO[x]])); if (rep.image_why) table(pi, [['왜 어울릴까요', rep.image_why]]); }
-  { // 추천 코디: 계획서에서 고른 코디 + 고른 이미지와 같은 스타일 코디로 6개까지 (색이 맞는 것 먼저)
-    const ims = [].concat(rep.image || []);
-    const extra = ims.length ? pickLook((r) => (ims.includes(r.style) ? 10 : 0) + (ims.includes(r.style) ? Math.max(colorScore(r.colors), 0) : 0), Math.max(0, 6 - planLooks.length)) : [];
+  { // 추천 코디: 계획서에서 고른 코디 + 고른 이미지와 같은 스타일로 6개까지 (색이 맞는 것 먼저). 이미지를 안 골랐으면 색만 보고 고름
+    const tone = [o.color_temp, o.color_value].filter(Boolean).join(' · ');
+    const extra = ims.length ? pickLook((r) => (ims.includes(r.style) ? 10 + Math.max(colorScore(r.colors), 0) : 0), Math.max(0, 6 - planLooks.length)) : tone ? pickLook((r) => colorScore(r.colors), Math.max(0, 6 - planLooks.length)) : [];
     const all = [...planLooks, ...extra].slice(0, 6);
     if (all.length) {
-      hd(pi, '추천 코디'); pi.append(el('p', 'note', `${ims.join(' · ')} 이미지에 맞는 코디예요. 퍼스널컬러와 맞는 색부터 골랐어요.`)); const g = el('div', 'grid opt g3');
+      hd(pi, '추천 코디'); pi.append(el('p', 'note', (ims.length ? `${ims.join(' · ')} 이미지에 맞는 코디예요. ` : '') + (tone ? `퍼스널컬러(${tone})와 맞는 색부터 골랐어요. ` : '') + '색 이름 아래는 그 코디에 들어간 옷이에요.')); const g = el('div', 'grid opt g3');
       const urls = await sign('lookbook', all.map((r) => r.key + '.jpg'));
       all.forEach((r, i) => { const f = img(urls[i], r.style, 'ph'); f.append(el('figcaption', 'small', [`${r.style} · ${firstColors(r)}`, itemsOf(r)].filter(Boolean).join('\n'))); g.append(f); });
       pi.append(g);
     }
+  }
+  if (innerWidth > 640) { // 이미지 설명이 길어 컬러 장이 A4를 넘치면 이미지 설명을 코디 장 앞으로
+    const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const lim = mm.getBoundingClientRect().height + 1; mm.remove();
+    if (pc.getBoundingClientRect().height > lim) { const mv = [...pc.children].slice(n0); pi.firstElementChild.remove(); pi.prepend(...mv); }
   }
 
   // 사전 리포트에서 만든 합성 사진 (고객 얼굴 + 추천 헤어 / 추천 안경)
