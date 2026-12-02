@@ -573,7 +573,7 @@ if (PDF_MODE) {
   if (PRE) { // 쇼핑 계획 (공통, 사전 리포트만): 대표님이 고친 글 → 없으면 AI 계획서에서 골라 만든 줄
     const ls = (String(rep.pre_shop || '').trim() ? rep.pre_shop.split('\n') : window.NK_SHOP_LINES(P)).map((l) => l.split('|').map((x) => x.trim())).filter((c) => c[0]);
     if (ls.length) {
-      const ps = page(); head(ps, '07 쇼핑 계획'); hd(ps, '이 순서로 함께 볼 거예요');
+      const ps = page(); head(ps, '쇼핑 계획'); ps.dataset.grow = '1'; hd(ps, '이 순서로 함께 볼 거예요');
       const t = el('table', 'buy'); const row = (cls, cells) => { const tr = el('tr', cls); cells.forEach((v) => tr.append(el('td', null, v))); t.append(tr); return tr; };
       row('th', ['순서', '볼 아이템', '예상 예산', '볼 브랜드']);
       ls.forEach((c, i) => { const tr = row('', [String(i + 1), c[0], c[1] || '', c[2] || '당일 안내']); tr.firstChild.style.textAlign = 'center'; });
@@ -805,6 +805,7 @@ if (PDF_MODE) {
     const first = (p) => titleOf(p.querySelector('h2') || document.createElement('h2'));
     const ps = [...out.querySelectorAll('.page')]; let at = pSum;
     if (!PRE) ps.filter((p) => /동행쇼핑|구매한 옷으로/.test(first(p))).forEach((p) => { p.dataset.sec = 'result'; if ([...p.children].some((x) => x.tagName !== 'H2' && !x.classList.contains('noprint'))) { at.after(p); at = p; } });
+    if (PRE) for (const k of ['컨설팅 당일 안내', '쇼핑 계획']) ps.filter((p) => first(p) === k).forEach((p) => pSum.before(p)); // 사전 리포트: 표지 → 당일 안내 → 쇼핑 계획 → 한눈에 보기 → 진단 (대표 결정, 2026-12-02)
     const seen = {}; let n = 0;
     out.querySelectorAll('.page h2').forEach((h) => { const m = titleOf(h).match(/^([0-9]{2}) (.+)$/); if (!m || [...h.closest('.page').children].every((x) => x.tagName === 'H2' || x.classList.contains('noprint'))) return; if (!seen[m[2]]) { seen[m[2]] = String(++n).padStart(2, '0'); if (!/동행쇼핑|구매한 옷으로/.test(m[2])) newNo[m[1]] = seen[m[2]]; } h.firstChild.textContent = `${seen[m[2]]} ${m[2]}`; });
   }
