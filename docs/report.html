@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>남코녀 스타일링 리포트</title>
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="남코녀 스타일 리포트">
+<meta property="og:description" content="나에게 어울리는 스타일을 정리한 1:1 맞춤 리포트예요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap">
 <style>
@@ -77,6 +80,23 @@ figure.sq img { aspect-ratio:1/1; object-position:center 30%; }
 table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-align:right; white-space:nowrap; } table.buy tr.th td { background:#f3ede6; font-weight:500; text-align:center; } table.buy tr.tot td { font-weight:700; }
 .page h2 ~ h2 { margin-top:14px; }
 .msg { max-width:640px; margin:15vh auto; background:#fff; padding:24px; border-radius:12px; }
+/* ===== 고객이 링크로 보는 웹페이지 (?k=…). PDF는 아래 규칙을 안 씀 ===== */
+body.web { font-size:15px; } body.web #nkReload, body.web .noprint { display:none; }
+body.web #out { max-width:820px; margin:0 auto; padding:14px 14px 60px; }
+body.web .page { width:100%; min-height:0; margin:0 0 14px; padding:28px 26px; border-radius:16px; box-shadow:none; scroll-margin-top:112px; }
+body.web .cover { padding:56px 26px; } body.web .cover .logo { text-align:left; margin-bottom:28px; } body.web .cover .t { margin:0; }
+body.web h1 { font-size:2.6rem; } body.web .cover .sub { font-size:1.5rem; } body.web .cover .meta { font-size:1rem; margin-top:10px; } body.web .cover .prenote { font-size:.9rem; margin-top:20px; }
+body.web h2 { font-size:1.45rem; } body.web .hd { border-radius:8px; } body.web figure img { cursor:zoom-in; border-radius:10px; }
+body.web .synth.pair4, body.web .facepair, body.web .grid.one { width:100%; } body.web .grid.one { max-width:460px; }
+.wh { position:sticky; top:0; z-index:20; background:var(--paper); border-bottom:1px solid var(--line); }
+.wt { max-width:820px; margin:0 auto; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; } .wt img { height:26px; width:auto; display:block; }
+.wt button { font:inherit; font-size:.88rem; font-weight:500; min-height:40px; padding:6px 16px; border-radius:999px; border:0; background:var(--brown); color:#fff; cursor:pointer; } .wt button:disabled { opacity:.7; }
+.wn { max-width:820px; margin:0 auto; padding:0 14px 10px; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } .wn::-webkit-scrollbar { display:none; }
+.wn a { flex:none; font-size:.85rem; padding:7px 13px; border-radius:999px; border:1px solid var(--line); color:var(--ink); text-decoration:none; } .wn a.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+.wload { position:fixed; inset:0; z-index:30; background:var(--paper); display:flex; align-items:center; justify-content:center; color:var(--muted); }
+.wzoom { position:fixed; inset:0; z-index:40; background:rgba(20,16,13,.92); display:flex; align-items:center; justify-content:center; padding:16px; } .wzoom img { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; } .wzoom button { position:absolute; top:12px; right:12px; width:44px; height:44px; border-radius:50%; border:0; background:#fff; color:#2b2420; font-size:20px; cursor:pointer; }
+@media (max-width:640px) { body.web #out { padding:10px 10px 50px; } body.web .page { padding:22px 16px; margin-bottom:10px; } body.web .cover { padding:40px 20px; } body.web h1 { font-size:2.2rem; } body.web td.k { width:29%; } body.web table.buy td.k { width:auto; } }
+@media print { .wh, .wload, .wzoom { display:none !important; } }
 @page { size:A4; margin:0; }
 @media print {
   body { background:#fff; } .bar { display:none; }
@@ -149,23 +169,37 @@ if (PDF_MODE) {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const fail = (t) => { const d = el('div', 'msg'); d.append(el('p', null, t)); out.replaceChildren(d); };
   const id = new URLSearchParams(location.search).get('id');
-  const PRE = new URLSearchParams(location.search).has('pre'); // 사전 리포트 (컨설팅 전): 동행쇼핑 장 없이 진단까지만
+  // 고객 링크(?k=…): 로그인 없이 봄. 사전 · 최종은 대표님이 관리자 화면에서 고른 상태를 서버가 알려 줌
+  const KEY = new URLSearchParams(location.search).get('k'), WEB = !!KEY && !PDF_MODE;
+  const FIT = innerWidth > 640 && !WEB; // A4 한 장에 맞추기 (웹페이지에서는 안 함)
+  let PRE = new URLSearchParams(location.search).has('pre'); // 사전 리포트 (컨설팅 전): 동행쇼핑 장 없이 진단까지만
+  const pub = async (b) => { const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}` }, body: JSON.stringify({ key: KEY, ...b }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'load_failed'); return j; };
+  let V = null, sr, pr, orr, st;
+  if (KEY) {
+    if (WEB) { document.body.classList.add('web'); document.body.append(el('div', 'wload', '리포트를 불러오고 있어요…')); }
+    try { V = await pub({ mode: 'report_view' }); } catch (e) {
+      document.querySelector('.wload')?.remove();
+      return fail({ not_found: '리포트를 찾을 수 없어요. 받으신 링크가 끝까지 맞는지 확인해 주세요.', closed: '지금은 리포트를 볼 수 없어요. 남코녀에 문의해 주세요.' }[e.message] || '리포트를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.');
+    }
+    PRE = V.mode === 'pre'; sr = { data: V.survey }; pr = { data: { plan: V.plan } }; orr = { data: V.onsite }; st = { data: V.uploads };
+  } else {
   if (!id) return fail('고객이 지정되지 않았어요. 관리자 화면의 "저장하고 고객 리포트 보기"로 열어 주세요.');
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return fail('관리자 로그인이 필요해요. 관리자 화면에서 로그인한 뒤 다시 열어 주세요.');
-  const [sr, pr, orr, st] = await Promise.all([
+  [sr, pr, orr, st] = await Promise.all([
     sb.from('surveys').select('*').eq('id', id).maybeSingle(),
     sb.from('plans').select('plan').eq('survey_id', id).maybeSingle(),
     sb.from('onsite').select('*').eq('survey_id', id).maybeSingle(),
     sb.from('stylist_uploads').select('*').eq('survey_id', id).order('created_at'),
   ]);
+  }
   const s = sr.data; if (!s) return fail('고객 정보를 불러오지 못했어요. (관리자 계정인지 확인해 주세요)');
   const P = pr.data?.plan || {}, o = orr.data || {}, rep = o.report || {};
   document.title = PRE ? `[남코녀] ${s.name}님 사전 스타일 리포트` : `[남코녀] ${s.name}님 스타일링 리포트`;
   if (PRE) { const PK = P.picks || {}; for (const k of ['bone', 'color_temp', 'color_value', 'color_chroma', 'color_clarity']) if (!o[k] && PK[k]) o[k] = PK[k]; } // 아직 현장 확정 전이면 계획서의 임시 판단
 
   // 비공개 사진 → 1시간짜리 주소
-  const sign = async (bucket, paths) => { if (!paths.length) return []; const { data } = await sb.storage.from(bucket).createSignedUrls(paths, 3600); return (data || []).map((d) => d.signedUrl); };
+  const sign = async (bucket, paths) => { if (!paths.length) return []; if (V) { if (bucket !== 'lookbook') return paths.map((x) => V.urls[`${bucket}/${x}`]); const { urls } = await pub({ mode: 'report_sign', paths }); return paths.map((x) => urls[x]); } const { data } = await sb.storage.from(bucket).createSignedUrls(paths, 3600); return (data || []).map((d) => d.signedUrl); };
   const photos = s.photos || {};
   const figA = P.figures?.analysis || [], figG = P.figures?.glasses || [];
   const hairAfter = (st.data || []).filter((r) => r.role === 'hair' && r.kind === 'after' && !/\.(mp4|mov|webm)$/i.test(r.path)).map((r) => r.path);
@@ -209,7 +243,7 @@ if (PDF_MODE) {
   const d0 = s.consult_date ? s.consult_date.slice(2).replace(/-/g, '.') : '';
   const c = page(); c.classList.add('cover'); { const lg = el('div', 'logo'); const li = el('img'); li.src = R.LOGO; li.alt = 'NAM CO NYEO'; lg.append(li); c.append(lg); }
   const t = el('div', 't'); t.append(el('h1', null, `${s.name} 님`), el('div', 'sub', PRE ? '사전 스타일 진단 리포트' : '맞춤 코디 컨설팅 리포트'), el('div', 'meta', `컨설팅 일자 : ${d0} ${s.consult_time || ''}`), el('div', 'meta', `담당 컨설턴트 : ${R.CONSULTANT}`));
-  if (PRE) t.append(el('div', 'meta prenote', '보내 주신 사진과 사전질문으로 미리 분석한 리포트예요. 체형 · 골격 · 퍼스널컬러는 컨설팅 당일 옷을 입어 보면서 확정하고, 동행쇼핑 내용을 더해 최종 리포트를 보내 드려요.'));
+  if (PRE) t.append(el('div', 'meta prenote', '보내 주신 사진과 사전질문으로 미리 분석한 리포트예요. 체형 · 골격 · 퍼스널컬러는 컨설팅 당일 옷을 입어 보면서 확정하고, 동행쇼핑 내용을 더해 같은 링크에서 최종 리포트로 보여 드려요.'));
   c.append(t);
 
   // 한눈에 보기 (내용은 아래에서 값이 다 정해진 뒤 채움)
@@ -288,7 +322,7 @@ if (PDF_MODE) {
   }
 
   // 코디 모음(lookbook) — 페이지마다 겹치지 않게 골라 씀
-  const { data: lbAll } = await sb.from('lookbook').select('key,colors,style,items').eq('active', true);
+  const { data: lbAll } = V ? { data: V.lookbook } : await sb.from('lookbook').select('key,colors,style,items').eq('active', true);
   // 계절: 컨설팅 달 기준 (11월이면 가을·겨울 코디만). 맞는 사진이 없으면 계절 무시
   const mon = Number((s.consult_date || '').slice(5, 7)) || (new Date().getMonth() + 1);
   const seasons = mon >= 3 && mon <= 5 ? ['봄'] : mon >= 6 && mon <= 8 ? ['여름'] : ['가을', '겨울'];
@@ -335,7 +369,7 @@ if (PDF_MODE) {
       pi.append(g);
     }
   }
-  if (innerWidth > 640) { // 이미지 설명이 길어 컬러 장이 A4를 넘치면 이미지 설명을 코디 장 앞으로
+  if (FIT) { // 이미지 설명이 길어 컬러 장이 A4를 넘치면 이미지 설명을 코디 장 앞으로
     const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const lim = mm.getBoundingClientRect().height + 1; mm.remove();
     if (pc.getBoundingClientRect().height > lim) { const mv = [...pc.children].slice(n0); pi.firstElementChild.remove(); pi.prepend(...mv); }
   }
@@ -398,7 +432,7 @@ if (PDF_MODE) {
   // 최종 리포트: 에센셜·시그니처 = 공통 / 올인원 = 공통 + B   (A · B = 07 올인원 헤어, 08 올인원 메이크업)
   const isHM = /헤메/.test(s.service || '');
   // 선생님이 링크에서 고른 것 (올인원): 헤어 = 가르마·앞머리·추천 헤어·손질 아이템, 메이크업 = 눈썹 모양·베이스·컨실러·립
-  const SP = Object.fromEntries(((await sb.from('stylist_picks').select('role,data').eq('survey_id', id)).data || []).map((x) => [x.role, x.data || {}]));
+  const SP = Object.fromEntries(((V ? V.picks : (await sb.from('stylist_picks').select('role,data').eq('survey_id', id)).data) || []).map((x) => [x.role, x.data || {}]));
   const H = SP.hair || {}, M = SP.makeup || {};
   const hairList = R.HAIR_STYLES || [];
   let hairNames = [].concat(isHM && (H.pick || []).length ? H.pick : (rep.hair_pick || [])).filter(Boolean);
@@ -518,7 +552,7 @@ if (PDF_MODE) {
     if (info.length) { hd(pd, '일정'); table(pd, info); }
     hd(pd, '이렇게 진행돼요'); { // 올인원: 헤메 → 쇼핑 → 촬영 / 에센셜 · 시그니처: 매장에서 바로 만나 쇼핑
       const shop = '매장에서 바로 옷을 입어 보면서 시작해요. 핏과 사이즈, 색 조합을 확인하고 예산 안에서 구매를 결정해요. 체형 · 골격 · 퍼스널컬러도 입어 보면서 확정해요.';
-      const last = '당일 확정한 내용과 구매한 옷, 코디 방법을 정리해 최종 리포트를 보내 드려요.';
+      const last = '당일 확정한 내용과 구매한 옷, 코디 방법을 정리해, 받으신 링크에서 최종 리포트로 보여 드려요.';
       const steps = isHM ? [['헤어 · 메이크업', '이 리포트의 추천 방향을 바탕으로 전문 선생님이 헤어와 메이크업을 해 드려요.'], ['동행쇼핑', shop], ['프로필 촬영', '완성된 헤어 · 메이크업에 새로 고른 옷을 입고 촬영해요.'], ['최종 리포트', last + ' 프로필 사진 보정본은 완성되면 따로 보내 드려요.']] : [['매장에서 만나 바로 동행쇼핑', (HOURS ? `총 ${HOURS} 동안 진행해요. ` : '') + shop], ['최종 리포트', last]];
       table(pd, steps.map(([k, v], i) => [`${i + 1}. ${k}`, v]));
       pd.append(el('p', 'note', '설명은 이 리포트에 미리 담았어요. 오시기 전에 한 번 읽어 보시면 쇼핑에 시간을 더 많이 쓸 수 있어요.'));
@@ -597,7 +631,7 @@ if (PDF_MODE) {
       }
     }
   }
-  if (innerWidth > 640 && p8tail.length) { // 동행쇼핑 장이 A4를 넘치면 공식 · TIP을 다음 장으로
+  if (FIT && p8tail.length) { // 동행쇼핑 장이 A4를 넘치면 공식 · TIP을 다음 장으로
     const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const lim = mm.getBoundingClientRect().height + 1; mm.remove();
     if (p8.getBoundingClientRect().height > lim) {
       let cur = el('section', 'page'); p8.after(cur); head(cur, shopTitle); p8tail.forEach((n) => cur.append(n));
@@ -614,7 +648,7 @@ if (PDF_MODE) {
   // 사진이 다 뜬 뒤에 장 높이를 재야 함 (덜 뜬 상태로 재면 두 장이 한 장으로 잘못 합쳐짐)
   await Promise.all([...out.querySelectorAll('img')].map((i) => i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 8000); })));
   // 한 페이지(A4)를 넘치면: 코디 사진을 정사각형으로 → 그래도 넘치면 뒤에서부터 사진을 뺌
-  if (innerWidth > 640) {
+  if (FIT) {
     const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const limit = mm.getBoundingClientRect().height + 1; mm.remove();
     out.querySelectorAll('.page').forEach((p) => {
       const over = () => p.getBoundingClientRect().height > limit;
@@ -638,7 +672,7 @@ if (PDF_MODE) {
     out.querySelectorAll('.page h2').forEach((h) => { const m = titleOf(h).match(/^([0-9]{2}) (.+)$/); if (!m || [...h.closest('.page').children].every((x) => x.tagName === 'H2' || x.classList.contains('noprint'))) return; if (!seen[m[2]]) { seen[m[2]] = String(++n).padStart(2, '0'); if (!/동행쇼핑|구매한 옷으로/.test(m[2])) newNo[m[1]] = seen[m[2]]; } h.firstChild.textContent = `${seen[m[2]]} ${m[2]}`; });
   }
   // 빈 장 빼고, 앞 장 남는 자리에 다음 장이 통째로 들어가면 합침 (같은 제목이면 제목 한 번만)
-  if (innerWidth > 640) {
+  if (FIT) {
     const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const lim = mm.getBoundingClientRect().height + 1; mm.remove();
     [...out.querySelectorAll('.page')].forEach((p) => { if (!p.classList.contains('cover') && [...p.children].every((x) => x.tagName === 'H2')) p.remove(); });
     const ps = [...out.querySelectorAll('.page')];
@@ -667,16 +701,36 @@ if (PDF_MODE) {
       });
     }));
   }
-  if ((warns.length || (!PRE && /당일|확인하겠|확인할게요/.test(out.innerText))) && !PDF_MODE) {
+  if (!KEY && (warns.length || (!PRE && /당일|확인하겠|확인할게요/.test(out.innerText))) && !PDF_MODE) {
     const w = el('div', 'warn noprint'); if (!PRE) { const left = [...out.querySelectorAll('.page')].flatMap((p) => p.innerText.match(/[^.!?\n]*(당일|확인하겠|확인할게요)[^.!?\n]*/g) || []); left.forEach((x) => warns.push(`컨설팅 전 문구가 남아 있어요: "${x.trim().slice(0, 60)}"`)); }
     const list = [...new Set(warns)].map((x) => x.replace(/(^|[ ,])(0[1-8])(?= ?(올인원|체형|골격|얼굴|컬러|이미지|상의|하의|아우터|스타일|헤어|메이크업|에서))/g, (m, a, no) => a + (newNo[no] || no)));
     w.append(el('b', null, `⚠️ 보내기 전에 확인할 것 ${list.length}개 (이 노란 상자는 PDF·인쇄에 안 나가요)`)); const ul = el('ul'); list.forEach((x) => ul.append(el('li', null, x))); w.append(ul); out.prepend(w);
   }
+  if (WEB) { // ---- 고객 웹페이지로 다듬기: 빈 장 빼기 · 같은 제목 합치기 · 번호 빼기 · 바로가기 · 사진 크게 보기 ----
+    out.querySelectorAll('.noprint').forEach((x) => x.remove());
+    let prev = null;
+    [...out.querySelectorAll('.page')].forEach((p) => {
+      if (p.classList.contains('cover')) return;
+      if ([...p.children].every((x) => x.tagName === 'H2')) { p.remove(); return; }
+      p.querySelectorAll('h2').forEach((h) => { h.firstChild.textContent = titleOf(h).replace(/^[0-9]{2} /, ''); });
+      const h = p.querySelector('h2'), ph = prev && [...prev.querySelectorAll('h2')].pop();
+      if (h && ph && titleOf(h) === titleOf(ph)) { h.remove(); ph.querySelector('small:not(.badge)')?.remove(); prev.append(...p.children); p.remove(); } else prev = p;
+    });
+    const nav = document.createElement('nav'); nav.className = 'wn'; nav.setAttribute('aria-label', '바로가기'); const links = [];
+    out.querySelectorAll('.page:not(.cover)').forEach((p, i) => { const h = p.querySelector('h2'); if (!h) return; p.id = 's' + i; const a = el('a', null, titleOf(h).replace('구매한 옷으로 이렇게 입어 보세요', '구매한 옷 코디').replace(/ 진단$/, '')); a.href = '#s' + i; a.onclick = (e) => { e.preventDefault(); p.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; nav.append(a); links.push([p, a]); });
+    const top = el('div', 'wt'); const lg = el('img'); lg.src = R.LOGO; lg.alt = 'NAM CO NYEO'; const pb = el('button', null, 'PDF 저장'); pb.type = 'button'; pb.id = 'webpdf'; top.append(lg, pb);
+    const hdr = el('header', 'wh'); hdr.append(top, nav); document.body.prepend(hdr);
+    const mark = () => { const y = hdr.offsetHeight + 40; let cur = null; links.forEach(([p, a]) => { if (p.getBoundingClientRect().top <= y) cur = a; }); if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = links[links.length - 1]?.[1]; links.forEach(([, a]) => { const on = a === cur; if (on && !a.classList.contains('on')) nav.scrollTo({ left: a.offsetLeft - nav.offsetLeft - 60 }); a.classList.toggle('on', on); }); };
+    addEventListener('scroll', mark, { passive: true }); mark();
+    out.addEventListener('click', (e) => { const im = e.target.closest('figure img'); if (!im) return; const z = el('div', 'wzoom'), b = el('img'), x = el('button', null, '✕'); b.src = im.src; b.alt = im.alt; x.type = 'button'; x.setAttribute('aria-label', '닫기'); const esc = (k) => { if (k.key === 'Escape') shut(); }; const shut = () => { z.remove(); removeEventListener('keydown', esc); }; z.onclick = shut; addEventListener('keydown', esc); z.append(b, x); document.body.append(z); x.focus(); });
+    document.querySelector('.wload')?.remove();
+  }
   window.NK_READY = true;
   if (PDF_MODE) return;
-  document.getElementById('bar').hidden = false;
+  if (!WEB) document.getElementById('bar').hidden = false;
   document.getElementById('print').onclick = () => window.print();
-  const btn = document.getElementById('pdfdl');
+  const btn = document.getElementById(WEB ? 'webpdf' : 'pdfdl'), LABEL = btn.textContent;
+  const inApp = /KAKAOTALK|Instagram|NAVER\(inapp/i.exec(navigator.userAgent); // 앱 안의 화면은 파일 저장이 막혀 있음
   const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
   let ready = null; // 만들어 둔 PDF (휴대폰은 한 번 더 눌러야 저장 창이 떠요)
   const save = async (file) => {
@@ -687,6 +741,11 @@ if (PDF_MODE) {
   };
   btn.onclick = async () => {
     if (ready) { await save(ready); return; }
+    if (WEB && inApp) {
+      if (/KAKAO/i.test(inApp[0])) { alert('카카오톡 안에서는 파일을 저장할 수 없어서 인터넷 앱으로 열어 드릴게요. 새로 열린 화면에서 "PDF 저장"을 한 번 더 눌러 주세요.'); location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); }
+      else alert('이 앱 안에서는 파일을 저장할 수 없어요. 메뉴(⋯)에서 "외부 브라우저로 열기"를 누른 뒤 다시 저장해 주세요.');
+      return;
+    }
     btn.disabled = true; btn.textContent = 'PDF 준비 중…';
     const fr = document.createElement('iframe');
     fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1200px;border:0;';
@@ -697,10 +756,10 @@ if (PDF_MODE) {
       const blob = await fr.contentWindow.makePdf((i, n) => { btn.textContent = `PDF 만드는 중… (${i}/${n})`; });
       const file = new File([blob], document.title.replace(/[\/:*?"<>|]/g, '') + '.pdf', { type: 'application/pdf' });
       if (mobile) { ready = file; btn.textContent = '✅ 완성! 눌러서 저장'; }
-      else { await save(file); btn.textContent = 'PDF 다운로드 (A4)'; }
+      else { await save(file); btn.textContent = LABEL; }
     } catch (e) {
-      alert('PDF를 만들지 못했어요: ' + e.message + ' — "인쇄" 버튼으로 저장해 주세요.');
-      btn.textContent = 'PDF 다운로드 (A4)';
+      alert(WEB ? 'PDF를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요. 계속 안 되면 컴퓨터에서 이 링크를 열어 주세요.' : 'PDF를 만들지 못했어요: ' + e.message + ' — "인쇄" 버튼으로 저장해 주세요.');
+      btn.textContent = LABEL;
     } finally { fr.remove(); btn.disabled = false; }
   };
 })();
