@@ -181,7 +181,7 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
     ['다크그레이', /다크 ?그레이|차콜|챠콜/], ['그레이', /그레이|회색|멜란지/], ['블랙', /블랙|검정|검은/], ['화이트', /화이트|흰색|하얀/], ['오프화이트', /오프 ?화이트|크림|아이보리|에크루/], ['베이지', /베이지|오트밀/],
     ['브라운', /브라운|갈색|모카|토프/], ['카키', /카키|올리브/], ['네이비', /네이비|남색/], ['블루', /블루|하늘|스카이/], ['그린', /그린|연두/], ['버건디', /버건디|와인|다크레드|레드/], ['옐로우', /옐로우|노랑/]];
   const colorsOf = (s) => { let x = String(s || ''); const out = new Set(); for (const [k, re] of COLORS) { if (re.test(x)) { out.add(k); x = x.replace(new RegExp(re.source, 'gi'), ' '); } } return out; };
-  const nums = (s) => (String(s || '').match(/\d+\s*번|\d{3,4}/g) || []).map((x) => x.replace(/\s/g, '')).sort().join(',');
+  const nums = (s) => (String(s || '').match(/\d+\s*번|\b\d{3,4}\b/g) || []).map((x) => x.replace(/\s/g, '')).sort().join(',');
   const wide = (s) => /세미 ?와이드/.test(s) ? 'semi' : /와이드/.test(s) ? 'wide' : '';
   const clash = (g, h) => { const a = g.cs, b = h.cs; if (a.size && b.size && ![...a].some((x) => b.has(x))) return true; if (g.nm && h.nm && g.nm !== h.nm) return true; if ((g.cat === '하의' || h.cat === '하의') && g.wd !== h.wd) return true; return false; };
   items.forEach((g) => { g.gr = grams(g.item); g.bn = norm(g.brand); g.cs = colorsOf(g.item); g.nm = nums(g.item); g.wd = wide(g.item); });
