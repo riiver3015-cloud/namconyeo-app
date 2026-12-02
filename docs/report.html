@@ -387,20 +387,39 @@ if (PDF_MODE) {
     return true;
   };
   // ---- 05 스타일 방향성 ----
-  if ((rep.glasses_rec || []).length) { // 추천 안경 한 장
+  // 예전에 직접 씌워 찍은 사진이 있으면 AI 합성 대신 그 사진과 그날 정한 순위를 씀 (대표 결정, 2026-12-02)
+  const realGl = R.GLASSES.map(([k, l]) => ({ k, l, url: onGlass[k], n: R.GLASS_RANKS.indexOf((rep.glasses || {})[k]) })).filter((x) => x.k === 'none' || x.url);
+  const useReal = realGl.some((x) => x.k !== 'none');
+  realGl.sort((a, b) => (b.k === 'none') - (a.k === 'none') || (a.n < 0 ? 9 : a.n) - (b.n < 0 ? 9 : b.n)); // 안경 없는 사진이 맨 앞, 나머지는 순위대로
+  const glassWhen = (pg) => { // 상황별 추천 (직접 써 보고 '추천 안 함'이 된 종류는 뺌)
+    const no = useReal ? realGl.filter((x) => x.n === 3 && x.k !== 'none').map((x) => x.l.replace(' 안경', '')) : [];
+    const W = rep.glasses_when || {};
+    const rows = [['daily', '평소'], ['work', '직장 · 미팅'], ['date', '소개팅 · 데이트']].filter(([k]) => W[k]?.pick && !no.some((n) => W[k].pick.includes(n))).map(([k, l]) => { const d = el('div'); d.append(el('b', null, W[k].pick)); if (W[k].why) d.append(' — ' + W[k].why); return [l, d]; });
+    if (rows.length) { hd(pg, '상황별 추천'); table(pg, rows); }
+  };
+  if (useReal) {
+    const pg = page(); if (PRE) head(pg, '05 추천 안경'); else head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.keep = '1';
+    hd(pg, '어울리는 안경'); const g = el('div', 'grid g2 synth pair4');
+    realGl.filter((x) => x.url).forEach((x) => {
+      const none = x.k === 'none', f = img(x.url, x.l, 'ph sq'), cap = el('figcaption');
+      if (x.n >= 0 && !(none && x.n === 3)) cap.append(el('span', 'rank', x.n === 3 ? '추천 안 함' : `${x.n + 1}순위`));
+      cap.append(none ? '안경을 안 쓴 모습' : x.l); f.prepend(cap);
+      const i = (rep.glasses_rec || []).indexOf(x.l); // 이유 글은 안경 종류가 똑같을 때만
+      const why = none ? (x.n === 0 ? '안경을 안 쓴 모습이 가장 잘 어울려요.' : x.n === 3 ? '안경을 쓰는 쪽이 더 잘 어울려요.' : '옆의 사진들과 비교해 보세요.') : x.n !== 3 && i >= 0 ? (rep.glasses_rec_why || [])[i] : '';
+      if (why) f.append(el('figcaption', 'small', why)); g.append(f);
+    });
+    pg.append(g, el('p', 'note', '컨설팅 때 안경을 직접 써 보고 찍은 사진이에요.'));
+    glassWhen(pg);
+  } else if ((rep.glasses_rec || []).length) { // 추천 안경 한 장 (AI 합성)
     const pg = page(); if (PRE) head(pg, '05 추천 안경'); else head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.keep = '1';
     const [uNow] = pFace ? await sign('survey-photos', [pFace]) : [];
     const ok = await synth(pg, 'glasses', rep.glasses_rec, rep.glasses_rec_why || [], '어울리는 안경', uNow ? { url: uNow, label: '지금 모습', note: '안경을 쓰지 않은 원래 사진이에요. 옆의 사진들과 비교해 보세요.' } : null);
     if (!ok) { hd(pg, '어울리는 안경'); table(pg, rep.glasses_rec.map((n, i) => [`${i + 1}순위 · ${n}`, (rep.glasses_rec_why || [])[i] || ''])); }
-    { // 상황별 추천
-      const W = rep.glasses_when || {};
-      const rows = [['daily', '평소'], ['work', '직장 · 미팅'], ['date', '소개팅 · 데이트']].filter(([k]) => W[k]?.pick).map(([k, l]) => { const d = el('div'); d.append(el('b', null, W[k].pick)); if (W[k].why) d.append(' — ' + W[k].why); return [l, d]; });
-      if (rows.length) { hd(pg, '상황별 추천'); table(pg, rows); }
-    }
+    glassWhen(pg);
   }
   const gl = rep.glasses || {};
   const glList = R.GLASSES.map(([k, l]) => { const i = figG.findIndex((r) => r.path.includes('glasses_' + k)); return { k, l, rank: gl[k], url: onGlass[k] || (i >= 0 ? uFigG[i] : null) }; }).filter((x) => x.rank || x.url);
-  const glPhotos = glList.some((x) => x.url);
+  const glPhotos = !useReal && glList.some((x) => x.url);
   // 안경 사진이 있을 때만 한 페이지를 따로 씀 (없으면 아래 스타일 표에 한 줄로)
   const p5 = glPhotos ? page() : null; if (p5) head(p5, PRE ? '05 추천 안경' : '05 스타일 방향성');
   if (p5) {
@@ -416,7 +435,7 @@ if (PDF_MODE) {
     const GLOSS = { '세미오버핏': '내 어깨보다 2~3cm 넓은, 살짝 여유 있는 핏', '오버핏': '어깨선이 팔 쪽으로 내려오는 넉넉한 핏', '슬림핏(머슬핏)': '몸에 붙는 핏', '헨리넥': '카라 없이 단추가 2~3개 달린 넥라인', '세미와이드': '일자보다 조금 넓은 바지통', '둥근핏(커브드)': '허벅지에서 넓어졌다가 발목으로 좁아지는 바지', '구조적인 어깨': '어깨선에 각이 잡혀 있는 재킷형 어깨', '드롭숄더': '어깨선이 팔 쪽으로 내려온 디자인', '래글런': '어깨선 없이 목에서 겨드랑이로 사선이 들어간 소매', '크롭': '허리선 정도에서 끝나는 짧은 기장', '하프': '엉덩이를 덮는 기장', '레이온': '찰랑거리고 부드럽게 떨어지는 소재', '절개선': '옷에 들어간 이음선 디테일' };
     const used = [...new Set(R.STYLE.flatMap(([, rows]) => rows.flatMap(([k]) => [].concat(rep[k] || []))))].filter((v) => GLOSS[v]);
     if (used.length) p6.append(el('p', 'note', '용어 풀이 · ' + used.map((v) => `${v}: ${GLOSS[v]}`).join(' / '))); }
-  if (!glPhotos && glList.length && !(rep.glasses_rec || []).length) { // 추천 안경 장이 따로 있으면 여기서는 안 보여 줌 (순위가 두 번 나오지 않게)
+  if (!useReal && !glPhotos && glList.length && !(rep.glasses_rec || []).length) { // 추천 안경 장이 따로 있으면 여기서는 안 보여 줌 (순위가 두 번 나오지 않게)
     hd(p6, '안경'); const ord = (r) => { const i = R.GLASS_RANKS.indexOf(r); return i < 0 ? 9 : i; };
     table(p6, glList.slice().sort((a, b) => ord(a.rank) - ord(b.rank)).map((x) => [x.rank || '', x.l]));
   }
@@ -537,7 +556,7 @@ if (PDF_MODE) {
       ['체형', [].concat(bodyT || []).length ? pre([].concat(bodyT || []).join(', ')) : ''], ['골격', o.bone ? pre(o.bone) : ''], ['얼굴형', faceVal('face_shape') || ''],
       ['얼굴 비율', thirds ? `이마 : 눈썹~코 : 코~턱 = ${thirds.ratio}` : ''], ['퍼스널컬러', colorTxt ? pre(colorTxt) : ''],
       ['어울리는 이미지', [].concat(rep.image || []).join(' · ')], ['추천 헤어', hairTop.map((n, i) => `${i + 1}순위 ${n}`).join(' / ')],
-      ['추천 안경', (rep.glasses_rec || []).map((n, i) => `${i + 1}순위 ${n}`).join(' / ')], ['옷 핏', styleTxt],
+      ['추천 안경', useReal ? realGl.filter((x) => x.n >= 0 && x.n < 3).sort((a, b) => a.n - b.n).map((x) => `${x.n + 1}순위 ${x.k === 'none' ? '안경 안 쓰기' : x.l}`).join(' / ') : (rep.glasses_rec || []).map((n, i) => `${i + 1}순위 ${n}`).join(' / ')], ['옷 핏', styleTxt],
     ].filter(([, v]) => v);
     const sumTxt = PRE ? rep.pre_summary : rep.final_summary || (String(rep.pre_summary || '').match(/[^.!?]+[.!?]*/g) || []).filter((x) => !/당일|컨설팅 때|함께 확인|확인하겠|확인해 드/.test(x)).join('').trim();
     if (sumTxt) pSum.append(el('p', 'pftext', sumTxt));
