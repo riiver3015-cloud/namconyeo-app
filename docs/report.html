@@ -81,6 +81,9 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 .page h2 ~ h2 { margin-top:14px; }
 .msg { max-width:640px; margin:15vh auto; background:#fff; padding:24px; border-radius:12px; }
 /* 헤어 가이드 */
+.hgwin { overflow:hidden; border-radius:6px; aspect-ratio:1/1; background:#f1ede7; } .hgwin img { width:100%; height:100%; object-fit:cover; object-position:50% 20%; border-radius:0; }
+.hgba { display:grid; gap:14px; } .hgba.n2 { grid-template-columns:1fr 1fr; } .hgba.n3 { grid-template-columns:repeat(3, minmax(0,1fr)); } .hgbapair { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .hgba.n1 { width:74%; margin:0 auto; } .hgba.n3 .hgbapair { grid-template-columns:1fr; } .hgsteps .hgprod { color:var(--brown); font-weight:700; }
+@media (max-width:640px) { .hgba.n1, .hgba.n2, .hgba.n3 { grid-template-columns:minmax(0,1fr); width:100%; } .hgba.n3 .hgbapair { grid-template-columns:1fr 1fr; } }
 .hglead { margin:2px 0; font-size:.98rem; line-height:1.75; word-break:keep-all; } .hgtext { margin:0 0 8px; font-size:.92rem; line-height:1.7; word-break:keep-all; }
 .hgsteps { list-style:none; margin:0; padding:0; counter-reset:n; } .hgsteps li { counter-increment:n; position:relative; padding:9px 0 9px 38px; border-top:1px solid var(--line); word-break:keep-all; } .hgsteps li:first-child { border-top:0; } .hgsteps li::before { content:counter(n); position:absolute; left:2px; top:10px; width:24px; height:24px; border-radius:50%; background:var(--brown); color:#fff; font-size:.8rem; font-weight:700; display:flex; align-items:center; justify-content:center; } .hgsteps b { display:block; } .hgsteps span { display:block; font-size:.86rem; color:var(--muted); line-height:1.6; }
 .hgname { display:flex; align-items:center; gap:10px; } .hgname b { font-size:1.3rem; } .hgtag { background:var(--brown); color:#fff; border-radius:999px; padding:2px 12px; font-size:.8rem; font-weight:700; letter-spacing:.04em; white-space:nowrap; } .hgname.bad .hgtag { background:var(--ink); }
@@ -560,6 +563,18 @@ if (PDF_MODE) {
       ps.append(el('p', 'note', `모두 사는 목록이 아니에요. ${s.budget ? `의류 구매 예산(${(s.budget.match(/\((.+)\)/) || [, s.budget])[1].replace(/총 예산 : /, '')}) 안에서 ` : '예산 안에서 '}꼭 필요한 것부터 입어 보고 골라요. 매장 상황과 핏에 따라 아이템과 브랜드는 당일에 바뀔 수 있어요.`));
     } else warns.push('쇼핑 계획: AI 계획서에 쇼핑 목록이 없어서 이 장이 안 나가요.');
   }
+  // 번호 붙은 순서 (제목 + 설명 + 선생님이 쓴 제품)
+  const hgSteps = (arr) => { const o = el('ol', 'hgsteps'); arr.forEach((x) => { const [a, b, prod] = [].concat(x); const li = el('li'); li.append(el('b', null, a)); if (b) li.append(el('span', null, b)); if (prod) li.append(el('span', 'hgprod', prod)); o.append(li); }); return o; };
+  // BEFORE · AFTER 짝 맞춰 보기: pairs = [[전 사진 번호, 후 사진 번호, 이름, 전 확대, 후 확대], …]  확대 = [배율, 가로 %, 세로 %]
+  const hgPairs = async (p, role, pairs) => {
+    const of = (k) => (st.data || []).filter((r) => r.role === role && r.kind === k && !/\.(mp4|mov|webm)$/i.test(r.path)).map((r) => r.path);
+    const B = of('before'), A = of('after'); const L = (pairs || [[0, 0, '']]).filter(([b, a]) => B[b] && A[a]); if (!L.length) return;
+    const us = await sign('stylist-uploads', L.flatMap(([b, a]) => [B[b], A[a]]));
+    const g = el('div', 'hgba n' + L.length);
+    const one = (u, cap, z) => { const f = img(u, cap, 'hgcrop'); const w = el('div', 'hgwin'); w.append(f.firstChild); const i = w.firstChild; if (z) { i.style.transform = `scale(${z[0]})`; i.style.transformOrigin = `${z[1]}% ${z[2]}%`; } f.append(w, el('figcaption', null, cap)); return f; };
+    L.forEach(([, , name, zb, za], i) => { const d = el('div', 'hgbapair'); d.append(one(us[i * 2], `${name} BEFORE`.trim(), zb), one(us[i * 2 + 1], `${name} AFTER`.trim(), za)); g.append(d); }); p.append(g);
+  };
+  const MG = isHM && rep.mk_guide && (rep.mk_guide.full || []).length ? rep.mk_guide : null;
   if (isHM) { // 올인원 추가본: A = 사전 리포트, B = 최종 리포트 (B에만 손질 아이템 · BEFORE AFTER가 더 나감)
     const add = (t) => { const p = page(); p.dataset.sec = 'add'; head(p, t); return p; };
     const ph = HG && PRE ? el('section') : add('07 올인원 헤어'); // 헤어 가이드가 있으면 사전 리포트에는 이 장에 넣을 것이 없음
@@ -568,12 +583,30 @@ if (PDF_MODE) {
     const part = [['가르마', H.part || rep.hair_part], ['앞머리', H.cover || rep.hair_cover]].filter(([, v]) => v);
     if (!HG && part.length) { hd(ph, '가르마 · 앞머리'); table(ph, part); }
     const items = PRE ? '' : H.items || rep.hair_items;
+    if (HG && HG.today && !PRE) { // 최종: 당일 한 스타일링
+      hd(ph, '당일 이렇게 바꿨어요'); ph.append(el('p', 'hglead', HG.today.lead)); await hgPairs(ph, 'hair', HG.today.pairs); ph.append(hgSteps(HG.today.points || []));
+      hd(ph, '계속 유지하려면'); table(ph, [...(HG.today.keep || []), ...(items ? [['추천 손질 제품', items]] : [])]);
+      if (!items) warns.push('올인원 헤어: 헤어 선생님의 추천 손질 제품이 비어 있어요. 적으면 "계속 유지하려면"에 나가요.');
+    } else {
     const care = [['손질법', !HG && rep.hair_home && lines(rep.hair_home)], ['추천 손질 아이템', items]].filter(([, v]) => v);
     if (care.length) { hd(ph, items ? '손질법 · 추천 손질 아이템' : '손질법'); table(ph, care); }
     else if (!HG) warns.push('07 올인원 헤어: 손질법 · 추천 손질 아이템이 비어 있어요.');
     if (!PRE) await beforeAfter(ph, 'hair', '헤어 BEFORE · AFTER');
+    }
 
     const pm = add('08 올인원 메이크업');
+    if (MG) { // 메이크업 가이드 (시안, 2026-12-02): 달라진 점 → 눈썹 → 평소 / 중요한 날 / 지우기
+      hd(pm, PRE ? '이 방향으로 해 드려요' : '당일 이렇게 바꿨어요'); pm.append(el('p', 'hglead', MG.lead));
+      if (!PRE) { await hgPairs(pm, 'makeup', MG.pairs); if ((MG.points || []).length) pm.append(hgSteps(MG.points)); }
+      hd(pm, '내 눈썹 관리'); table(pm, [...(MG.brow || []), ...(rep.mk_brow_shop ? [['눈썹 정리 매장 추천', rep.mk_brow_shop]] : [])]);
+      const p2 = add('08 올인원 메이크업'); p2.querySelector('h2').append(el('small', null, '집에서 따라 하기'));
+      const own = { base: M.base, concealer: M.concealer, lip: M.lip };
+      const fill = (arr) => arr.map(([a, b, k]) => [a, b, k && own[k] ? `선생님 추천 제품 · ${own[k]}` : '']);
+      hd(p2, '평소 · 3분'); p2.append(hgSteps(fill(MG.daily || [])));
+      hd(p2, '중요한 날 · 10분'); p2.append(el('p', 'hglead', '소개팅, 발표, 사진 찍는 날에 해 보세요.'), hgSteps(fill(MG.full)));
+      if ((MG.off || []).length) { hd(p2, '지우는 법'); p2.append(hgSteps(MG.off)); }
+      if (!PRE) { const no = [['base', '베이스'], ['lip', '립 제품']].filter(([k]) => !own[k]).map((x) => x[1]); if (no.length) warns.push(`올인원 메이크업: 선생님이 쓴 제품이 비어 있어요 (${no.join(', ')}). 적으면 순서 아래에 제품 이름이 나가요.`); }
+    } else {
     const brow = M.brow_shape || rep.mk_brow_shape;
     if (brow || rep.mk_brow_shop) {
       hd(pm, brow ? '어울리는 눈썹 모양' : '눈썹'); if (brow) pm.append(chips(R.BROW_SHAPES || [], brow));
@@ -584,6 +617,7 @@ if (PDF_MODE) {
     if (rep.mk_steps) { hd(pm, '맞춤 메이크업 순서'); table(pm, [['순서', lines(rep.mk_steps)]]); }
     if (!brow && !cos.length && !rep.mk_steps) warns.push('08 올인원 메이크업: 눈썹 모양 · 화장품 · 메이크업 순서가 비어 있어요.');
     if (!PRE) await beforeAfter(pm, 'makeup', '메이크업 BEFORE · AFTER');
+    }
   }
 
   { // ---- 한눈에 보기 ----
