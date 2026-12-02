@@ -200,7 +200,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     <div data-f="marksnotes" class="form" hidden></div>
     <p class="cap" data-f="onmsg">고르거나 입력하면 자동으로 저장돼요.</p>
     <ol class="steps" data-f="steps"></ol>
-    <section class="step"><h4>리포트 마무리 — 나만의 스타일링 공식 (3줄)</h4><div data-f="formulas" class="repbox"></div></section>
+    <section class="step"><h4>리포트 마무리 — 맨 앞 글 · 나만의 스타일링 공식 (3줄)</h4><div data-f="formulas" class="repbox"></div></section>
     <details><summary class="cap" style="cursor:pointer">체크리스트 · 대표님만 보는 메모</summary>
       <ul class="checks" data-f="checks" style="margin-top:8px"></ul>
       <label class="field">현장 메모 (계획과 달랐던 점 — 리포트에 안 나가요)<textarea data-on="memo"></textarea></label>
@@ -1160,6 +1160,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 
     // 공식 (리포트 마무리)
     const fBox = f('formulas');
+    txt(fBox, 'final_summary', '최종 리포트 맨 앞 글', '비워 두면 사전 리포트의 요약에서 "당일 확인" 문장만 빼고 나가요. 실제로 달라진 점을 쓰면 더 좋아요.', true);
     const fIns = [0, 1, 2].map((i) => { const t = txt(fBox, 'formula' + i, `공식 ${i + 1}`, '', true); t.value = (rep.formulas || [])[i] || ''; return t; });
     // ===== 리포트 완성하기: 공식·TIP + 헤어 문장 + 향수를 AI로 한 번에 쓰고 리포트를 엶 =====
     // 비어 있거나 AI가 쓴 그대로인 칸만 씀 (대표님이 고친 칸은 그대로). rep.ai_last = AI가 마지막으로 쓴 값
