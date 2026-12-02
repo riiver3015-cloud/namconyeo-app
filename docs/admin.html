@@ -172,6 +172,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <label class="field">컨설팅 날짜<input type="date" data-in="consult_date"></label>
       <label class="field">시간<input type="text" data-in="consult_time" placeholder="14:00"></label>
       <label class="field">서비스<select data-in="service"><option value="">선택</option><option>오프라인</option><option>오프라인+헤메</option><option>오프라인+헤메+촬영</option><option>오프라인+촬영</option><option>온라인 컨설팅</option></select></label>
+      <label class="field" data-f="coursebox">에센셜 / 시그니처<select data-in="course"><option value="">선택 필요</option><option value="에센셜">에센셜 (1시간)</option><option value="시그니처">시그니처 (2시간)</option></select></label>
       <label class="field">쇼핑 지역 (예약 시트 T열)<select data-in="shop_area"><option value="">미정</option><option>잠실</option><option>여의도</option></select></label>
       <label class="field">시트 고객번호<input type="text" data-in="sheet_customer_no" placeholder="C0123" autocomplete="off"></label>
       <label class="field">시트 예약번호<input type="text" data-in="sheet_booking_no" placeholder="R0123" autocomplete="off"></label>
@@ -524,7 +525,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   }
 
   // 시트의 서비스 이름 → 상품 이름
-  function prodName(s) { const v = s.service || ''; return /헤메/.test(v) ? '올인원' : v === '오프라인' ? '에센셜·시그니처' : v || '서비스 미정'; }
+  // 시트에는 에센셜·시그니처가 둘 다 "오프라인"이라 surveys.course로 구분 (에센셜 1시간 / 시그니처 2시간)
+  const COURSE = { '에센셜': '에센셜 (1시간)', '시그니처': '시그니처 (2시간)' };
+  function prodName(s) { const v = s.service || ''; return /헤메/.test(v) ? '올인원' : /^오프라인/.test(v) ? (COURSE[s.course] || '오프라인 (1·2시간 미정)') + (/촬영/.test(v) ? ' + 촬영' : '') : v || '서비스 미정'; }
 
   // ---------- 상세 ----------
   window.__nkBeforeReload = async () => { if (window.__nkFlush) await window.__nkFlush(); if (state.current) sessionStorage.setItem('nk_back', state.current); };
@@ -610,12 +613,13 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // 헤어·메이크업 결과 (서비스에 '헤메'가 있는 고객만)
     const hmCard = f('hmcard');
     hmCard.hidden = !/헤메/.test(s.service || '');
-    // 이 고객에게 나가는 리포트 종류 (에센셜 · 시그니처 = 공통 / 올인원 = 공통 + A · 공통 + B)
-    const kindEls = { k: f('repkind'), pre: node.querySelector('[data-act="open-pre"]'), fin: node.querySelector('[data-act="open-report"]') };
+    // 이 고객에게 나가는 리포트 종류 (에센셜 · 시그니처 = 공통, 진행 시간만 다름 / 올인원 = 공통 + A · 공통 + B)
+    const kindEls = { c: f('coursebox'), k: f('repkind'), pre: node.querySelector('[data-act="open-pre"]'), fin: node.querySelector('[data-act="open-report"]') };
     const paintKind = () => {
-      const hm = /헤메/.test(s.service || ''), nm = prodName(s);
-      kindEls.pre.textContent = `${hm ? '올인원 ' : ''}사전 리포트 보기`; kindEls.fin.textContent = `${hm ? '올인원 ' : ''}최종 리포트 보기`;
-      kindEls.k.textContent = `상품: ${nm}\n` + (hm ? '사전 리포트 = 에센셜·시그니처 사전 + A (헤어 · 메이크업)\n최종 리포트 = 에센셜·시그니처 최종 + B (헤어 · 메이크업 결과)' : '사전 리포트 · 최종 리포트 = 공통 내용만 (올인원 추가본 없음)');
+      const hm = /헤메/.test(s.service || ''), nm = prodName(s); const off = !hm && /^오프라인/.test(s.service || '');
+      kindEls.c.hidden = !off; const pf = hm ? '올인원 ' : off && s.course ? s.course + ' ' : '';
+      kindEls.pre.textContent = `${pf}사전 리포트 보기`; kindEls.fin.textContent = `${pf}최종 리포트 보기`;
+      kindEls.k.textContent = `상품: ${nm}\n` + (hm ? '사전 리포트 = 공통 사전 + A (헤어 · 메이크업)\n최종 리포트 = 공통 최종 + B (헤어 · 메이크업 결과)' : off && !s.course ? '⚠ 에센셜(1시간)인지 시그니처(2시간)인지 위에서 고르고 "일정 저장"을 눌러 주세요.' : off ? `사전 리포트 당일 안내에 ${COURSE[s.course]}으로 나가요. AI 계획서 시간표는 새로 만들 때부터 이 시간에 맞춰요.` : '');
     };
     paintKind();
     await renderStylist(id, f('slink'), f('stylist'));
