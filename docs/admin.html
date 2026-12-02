@@ -179,6 +179,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     <p class="cap" data-f="sheetnote" hidden style="margin:0 0 8px"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" data-act="reanalyze">AI 계획서 다시 만들기</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="open-pre">사전 리포트 보기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
     <p class="cap" data-f="premsg" style="margin:8px 0 0"></p>
+    <p class="cap" data-f="repkind" style="margin:4px 0 0;white-space:pre-line"></p>
     <div data-f="delbox" hidden style="margin-top:10px"></div>
   </div>
   <nav class="tabs" data-f="toc" aria-label="목록" role="tablist"></nav>
@@ -205,7 +206,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <ul class="checks" data-f="checks" style="margin-top:8px"></ul>
       <label class="field">현장 메모 (계획과 달랐던 점 — 리포트에 안 나가요)<textarea data-on="memo"></textarea></label>
     </details>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="finish-report">✨ 리포트 완성하기</button><button class="btn" data-act="open-report">고객 리포트 보기</button><button class="btn" data-act="save-onsite">지금 저장</button></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="finish-report">✨ 리포트 완성하기</button><button class="btn" data-act="open-report">최종 리포트 보기</button><button class="btn" data-act="save-onsite">지금 저장</button></div>
     <p class="cap" data-f="finishmsg" style="margin:0">현장 기록 · 구매 리스트까지 넣고 누르면, AI가 공식 · TIP · 헤어 문장 · 향수를 한 번에 쓰고 리포트를 열어요. 고쳐 쓴 칸은 그대로 둬요.</p>
     <details><summary class="cap" style="cursor:pointer">하나씩 다시 쓰기</summary><div data-f="redobox" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div></details>
   </div>
@@ -214,7 +215,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=16"></script>
+<script src="nk-report.js?v=17"></script>
 <script>
 (() => {
   const cfg = window.NK_CONFIG;
@@ -512,7 +513,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const b = el('button', 'item'); b.type = 'button'; b.setAttribute('aria-pressed', String(state.current === s.id));
       const r1 = el('div', 'row'); r1.append(el('b', null, s.name), statusPill(state.plans[s.id]));
       const when = s.consult_date ? `${s.consult_date.slice(5).replace('-', '/')} ${s.consult_time || ''}` : '일정 미정';
-      b.append(r1, el('span', 'cap', `${when} · ${s.service || '서비스 미정'} · ${s.height_weight || ''}`));
+      b.append(r1, el('span', 'cap', `${when} · ${prodName(s)} · ${s.height_weight || ''}`));
       if (s.report_sent_at) r1.append(el('span', 'pill ok', '리포트 전달'));
       else if (unsent(s)) r1.append(el('span', 'pill warn', '전달 전'));
       if (state.bookings[s.sheet_booking_no]?.status === '취소') { b.style.opacity = '.5'; r1.append(el('span', 'pill', '예약 취소')); }
@@ -521,6 +522,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     });
     wrows.forEach((w) => list.append(waitItem(w)));
   }
+
+  // 시트의 서비스 이름 → 상품 이름
+  function prodName(s) { const v = s.service || ''; return /헤메/.test(v) ? '올인원' : v === '오프라인' ? '에센셜·시그니처' : v || '서비스 미정'; }
 
   // ---------- 상세 ----------
   window.__nkBeforeReload = async () => { if (window.__nkFlush) await window.__nkFlush(); if (state.current) sessionStorage.setItem('nk_back', state.current); };
@@ -606,6 +610,14 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // 헤어·메이크업 결과 (서비스에 '헤메'가 있는 고객만)
     const hmCard = f('hmcard');
     hmCard.hidden = !/헤메/.test(s.service || '');
+    // 이 고객에게 나가는 리포트 종류 (에센셜 · 시그니처 = 공통 / 올인원 = 공통 + A · 공통 + B)
+    const kindEls = { k: f('repkind'), pre: node.querySelector('[data-act="open-pre"]'), fin: node.querySelector('[data-act="open-report"]') };
+    const paintKind = () => {
+      const hm = /헤메/.test(s.service || ''), nm = prodName(s);
+      kindEls.pre.textContent = `${hm ? '올인원 ' : ''}사전 리포트 보기`; kindEls.fin.textContent = `${hm ? '올인원 ' : ''}최종 리포트 보기`;
+      kindEls.k.textContent = `상품: ${nm}\n` + (hm ? '사전 리포트 = 에센셜·시그니처 사전 + A (헤어 · 메이크업)\n최종 리포트 = 에센셜·시그니처 최종 + B (헤어 · 메이크업 결과)' : '사전 리포트 · 최종 리포트 = 공통 내용만 (올인원 추가본 없음)');
+    };
+    paintKind();
     await renderStylist(id, f('slink'), f('stylist'));
 
     // 계획서
@@ -810,15 +822,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     s8.append(el('p', 'cap', '어울리는 이유 · 요청법' + (isHM ? ' · 손질법' : '') + '은 마지막에 "✨ 리포트 완성하기"가 써요. 고쳐 쓴 칸은 그대로 둬요.'));
     txt(s8, 'hair_request', '요청법 — 미용실에서 이렇게 말하기 (리포트에 나가요)', '예) 옆머리 볼륨 살려주세요', true);
     if (isHM) {
-      txt(s8, 'hair_home', '손질법 (올인원 리포트)', '예) 1. 뿌리부터 말리기  2. 앞머리는 옆으로 넘기며 드라이  3. 왁스는 콩알만큼', true);
-      const keepTxt = (k, label) => { const i = txt(s8, k, label, '비우면 리포트에 안 나가요', true); i.value = rep[k] ?? (R.KEEP || {})[k] ?? ''; return i; };
-      keepTxt('hair_next', '다음 커트 · 펌 시기 (최종 리포트, 기본 문구)');
-      s8.append(el('p', 'sub', '메이크업 (올인원)'));
+      s8.append(el('p', 'sub', '올인원 추가 — 헤어 (사전 A · 최종 B)'));
+      txt(s8, 'hair_home', '손질법', '예) 1. 뿌리부터 말리기  2. 앞머리는 옆으로 넘기며 드라이  3. 왁스는 콩알만큼', true);
+      s8.append(el('p', 'sub', '올인원 추가 — 메이크업 (사전 A · 최종 B)'));
       { const i = txt(s8, 'mk_brow_shop', '눈썹 정리 매장 추천', R.BROW_SHOP || ''); if (!i.value) i.value = R.BROW_SHOP || ''; }
       txt(s8, 'mk_steps', '맞춤 메이크업 순서', '예) 1. 스킨·로션  2. 쿠션 얇게  3. 컨실러 톡톡  4. 눈썹 빈 곳  5. 립밤', true);
-      keepTxt('mk_brow_home', '집에서 눈썹 관리 (최종 리포트, 기본 문구)');
-      keepTxt('mk_skin', '기초 피부 관리 (최종 리포트, 기본 문구)');
-      txt(s8, 'care_extra', '고객이 물어본 관리 (체중 · 치아 · 제모 등, 물어봤을 때만)', '비워 두면 리포트에 안 나가요', true);
     }
     // 향수 (코디·올인원 공통, 리포트에 그대로 나감) — "✨ 리포트 완성하기"가 대표님 향수 기준으로 씀
     s8.append(el('p', 'sub', '향수'), el('p', 'cap', '마지막에 "✨ 리포트 완성하기"가 향수 3개를 리포트 문구로 써요. 고쳐 쓴 그대로 리포트에 나가요.'));
@@ -1353,7 +1361,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       if (twin) return say(`저장 안 됨: ${upd.sheet_booking_no}는 이미 ${twin.name}님에게 연결돼 있어요.`);
       const { error } = await sb.from('surveys').update(upd).eq('id', id);
       $('#detail [data-f="metamsg"]').textContent = error ? '저장 실패: ' + error.message : '저장했어요.';
-      if (!error) { Object.assign(s, upd); renderList(); hmCard.hidden = !/헤메/.test(s.service || ''); }
+      if (!error) { Object.assign(s, upd); renderList(); hmCard.hidden = !/헤메/.test(s.service || ''); paintKind(); }
       if (!error && p?.plan && (p.plan.area || '미정') !== (s.shop_area || '미정')) $('#detail [data-f="metamsg"]').textContent = '저장했어요. 쇼핑 지역이 계획서와 달라요 — "AI 계획서 다시 만들기"를 눌러야 동선이 바뀌어요 (1회 약 500~800원).';
     };
     // 사전설문 답변 수정
