@@ -24,9 +24,9 @@ p { margin:0; }
 @media (max-width:820px) { .layout { grid-template-columns:minmax(0,1fr); } }
 .todo-h { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font:inherit; color:var(--fg); background:none; border:0; padding:0; cursor:pointer; text-align:left; width:100%; } .todo-h h2 { margin:0; }
 .todo-g { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap:8px 28px; align-items:start; }
-.todo-r { display:grid; grid-template-columns:74px minmax(0,1fr); gap:4px 12px; padding:9px 0; border-top:1px solid var(--line); align-items:center; }
-.todo-d { font-size:.8rem; font-weight:700; white-space:nowrap; } .todo-c { display:flex; flex-wrap:wrap; gap:6px; align-items:center; grid-column:2; }
-.todo-n { font:inherit; color:var(--fg); background:none; border:0; padding:0; cursor:pointer; text-align:left; min-width:0; } .todo-n b { text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
+.todo-r { display:flex; flex-wrap:wrap; gap:4px 10px; padding:7px 0; border-top:1px solid var(--line); align-items:center; }
+.todo-d { flex:0 0 62px; font-size:.8rem; font-weight:700; white-space:nowrap; } .todo-c { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto; justify-content:flex-end; }
+.todo-n { font:inherit; color:var(--fg); background:none; border:0; padding:0; cursor:pointer; text-align:left; min-width:0; flex:1 1 130px; } .todo-n .cap { display:block; } .todo-n b { text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
 .todo-c button { font:inherit; font-size:.84rem; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; min-height:36px; } .todo-c button.done { color:var(--ok); border-color:currentColor; }
 .list { display:flex; flex-direction:column; gap:6px; max-height:75vh; overflow:auto; }
 .item { text-align:left; width:100%; font:inherit; color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
@@ -574,6 +574,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     s[col] = v; return true;
   }
   const just = new Set(); // 방금 누른 것은 새로고침 전까지 줄을 남겨서 바로 취소할 수 있게 함
+  const more = new Set(); // 더 보기를 누른 묶음
   function renderTodo() {
     const box = $('#todo'), t = today(), week = today(7); if (!state.links) state.links = {};
     const plus7 = (d) => new Date(Date.parse(d + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
@@ -609,20 +610,21 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const line = (r, isAfter) => {
       const g = gap(r.due), w = el('div', 'todo-r');
       const d = el('span', 'todo-d ' + (!open(r) ? 'ok' : g <= 0 ? 'bad' : g <= 2 ? 'warn' : 'muted'), !open(r) ? '완료' : isAfter ? (g < 0 ? `${-g}일 지남` : g === 0 ? '오늘까지' : g === 1 ? '내일까지' : `${md(r.due)}까지`) : g === 0 ? '오늘' : g === 1 ? '내일' : `${g}일 뒤`);
-      const nm = el('button', 'todo-n'); nm.type = 'button'; nm.append(el('b', null, r.name), el('span', 'cap', ` ${md(r.date)} ${r.time || ''} · ${r.prod}`)); nm.onclick = r.go;
+      const nm = el('button', 'todo-n'); nm.type = 'button'; nm.append(el('b', null, r.name), el('span', 'cap', `${md(r.date)} ${r.time || ''} · ${r.prod.replace(/ \(.*?시간\)/, '')}`)); nm.onclick = r.go;
       const c = el('div', 'todo-c');
       r.chips.forEach((x) => {
         const b = el('button'); b.type = 'button'; c.append(b);
         if (!x.k) { b.textContent = x.t + ' →'; b.onclick = x.go; return; }
-        const on = !!x.s[DONE[x.k][0]]; b.textContent = on ? `✓ ${DONE[x.k][1]}함 · 취소` : `☐ ${DONE[x.k][1]}`; if (on) b.className = 'done';
+        const on = !!x.s[DONE[x.k][0]]; b.textContent = on ? `✓ ${DONE[x.k][1].split(' ')[0]} · 취소` : `☐ ${DONE[x.k][1].split(' ')[0]}`; if (on) b.className = 'done';
         b.setAttribute('aria-label', `${r.name} ${DONE[x.k][1]} ${on ? '취소' : '완료로 표시'}`);
         b.onclick = async () => { b.disabled = true; if (await markDone(x.s, x.k, !on)) { just.add(x.s.id + x.k); renderList(); if (state.current === x.s.id) document.dispatchEvent(new Event('nk-done')); } else b.disabled = false; };
       });
       w.append(d, nm, c); return w;
     };
     const G = el('div', 'todo-g');
-    const col = (title, note, L, isAfter, none) => { const c = el('div'); c.append(el('h3', null, title), el('p', 'cap', note)); c.lastChild.style.marginBottom = '8px'; if (!L.length) c.append(el('p', 'cap', none)); L.forEach((r) => c.append(line(r, isAfter))); G.append(c); };
-    col(`컨설팅 뒤에 보낼 것 ${A.length}명`, '마감은 컨설팅 7일 뒤예요. 보냈으면 눌러서 완료로 바꾸세요.', after, true, '모두 보냈어요.');
+    const col = (title, note, L, isAfter, none) => { const c = el('div'); c.append(el('h3', null, title), el('p', 'cap', note)); c.lastChild.style.marginBottom = '8px'; if (!L.length) c.append(el('p', 'cap', none)); const all = more.has(isAfter), N = all ? L : L.slice(0, Math.max(5, L.filter((r) => gap(r.due) <= 0).length)); N.forEach((r) => c.append(line(r, isAfter))); // 급한 5명만 먼저 (마감 지난 사람과 오늘까지는 모두)
+      if (L.length > 5) { const b = el('button', 'btn', all ? '줄여서 보기' : `나머지 ${L.length - N.length}명 더 보기`); b.type = 'button'; b.style.marginTop = '8px'; b.onclick = () => { all ? more.delete(isAfter) : more.add(isAfter); renderTodo(); }; if (all || L.length > N.length) c.append(b); } G.append(c); };
+    col(`컨설팅 뒤에 보낼 것 ${A.length}명`, '마감은 컨설팅 7일 뒤예요. 보냈으면 오른쪽 칸을 누르세요.', after, true, '모두 보냈어요.');
     col(`컨설팅 전에 준비할 것 ${before.length}명`, '7일 안에 있는 예약만 보여요. 준비가 끝나면 저절로 사라져요.', before, false, '준비가 모두 끝났어요.');
     box.append(G);
   }
