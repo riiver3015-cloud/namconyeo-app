@@ -827,7 +827,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     }
     // 8. 헤어
     const isHM = /헤메/.test(s.service || '');
-    const s8 = step(8, isHM ? '헤어 · 메이크업 · 향수 (고객용 초안 → 선생님 코멘트)' : '헤어 · 향수');
+    const s8 = step(8, isHM ? '헤어 · 메이크업 (고객용 초안 → 선생님 코멘트)' : '헤어');
     const cmtBox8 = el('div'); if (isHM) s8.append(cmtBox8);
     s8.append(el('p', 'cap', '모질 · 숱 · 곱슬기는 고객이 사전질문지에서 고른 값이 먼저 눌려 있어요. 다르면 바꾸세요. 앞머리 기장 · 요청법은 "AI 초안 채우기"가 미리 채워 둬요.'));
     R.HAIR.forEach(([k, l, opts]) => chipRow(s8, k, l, opts, false, rep[k] || s[k]));
@@ -1280,7 +1280,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const CONF = [['body', '체형', s2], ['bone', '골격', s3], ['color', '퍼스널컬러', s5], ['image', '이미지', s6], ['style', '스타일 방향성', s9s]].map(([k, label, home]) => ({ k, label, home, body: wrap(home) }));
     const legacy = () => !!s.consult_date && s.consult_date < '2026-12-02'; // 확정 버튼이 생기기 전 컨설팅
     const valOf = (c) => {
-      const v = [...c.body.querySelectorAll('.pick')].map((r) => { const on = [...r.querySelectorAll('.chip[aria-pressed="true"]')].map((x) => x.textContent).join(', '); const lb = r.querySelector('b')?.textContent; return on && c.k === 'style' && lb ? `${lb} ${on}` : on; }).filter(Boolean).join(' · ');
+      if (c.k === 'style') { // 상의 · 하의 · 아우터를 한 줄씩
+        const out = []; [...c.body.children].forEach((x) => { if (x.classList.contains('sub')) out.push([x.textContent, []]); else if (x.classList.contains('pick') && out.length) { const on = [...x.querySelectorAll('.chip[aria-pressed="true"]')].map((y) => y.textContent).join(', '); if (on) out[out.length - 1][1].push(on); } });
+        return out.filter((x) => x[1].length).map(([g, v]) => `${g}: ${v.join(' / ')}`).join(String.fromCharCode(10));
+      }
+      const v = [...c.body.querySelectorAll('.pick')].map((r) => { const on = [...r.querySelectorAll('.chip[aria-pressed="true"]')].map((x) => x.textContent).join(', '); return on; }).filter(Boolean).join(' · ');
       const ex = c.k === 'bone' ? (c.body.querySelector('[data-on="exception"]')?.value || '').trim() : ''; return v && ex ? `${v} (${ex})` : v;
     };
     const freeze = (c) => { if (!(c.k in rep.pre_pick)) rep.pre_pick[c.k] = valOf(c); };
@@ -1310,7 +1314,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const sConf = step(15, '진단 확정', '사전 예상이 맞으면 "맞아요"만 누르세요. 다르면 "바꿀래요"를 누르고 다시 고르세요.');
     const opened = new Set();
     CONF.forEach((c) => {
-      c.card = el('div', 'conf'); c.top = el('div', 'confrow'); c.val = el('p'); c.val.style.margin = '0'; c.was = el('p', 'cap'); c.was.style.margin = '0'; c.slot = el('div', 'cslot'); c.btns = el('div', 'confrow');
+      c.card = el('div', 'conf'); c.top = el('div', 'confrow'); c.val = el('p'); c.val.style.cssText = 'margin:0;white-space:pre-line'; c.was = el('p', 'cap'); c.was.style.cssText = 'margin:0;white-space:pre-line'; c.slot = el('div', 'cslot'); c.btns = el('div', 'confrow');
       c.state = el('span', 'cap'); c.top.append(el('b', null, c.label), c.state); c.card.append(c.top, c.val, c.was, c.slot, c.btns); sConf.append(c.card);
       for (const ev of ['click', 'beforeinput']) c.slot.addEventListener(ev, () => freeze(c), true); // 값이 바뀌기 직전에 사전 예상을 남김
       for (const ev of ['click', 'input']) c.slot.addEventListener(ev, () => paintConf());
