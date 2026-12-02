@@ -777,7 +777,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const s6 = step(6, '어울리는 이미지', '여러 개 골라도 돼요.');
     chipRow(s6, 'image', null, R.IMAGE[0][2], true, rep.image);
     // 7. 안경
-    const s7 = step(7, '안경 씌워 찍고 순위 고르기', '4장을 한 번에 올리면 안경 X → 뿔테 → 하금테 → 실버테 순서로 들어가요. 자리가 틀리면 사진을 끌어서 다른 칸에 놓으면 서로 바뀌어요. 그다음 순위를 누르세요. 사진이 없으면 사전 준비 때 그린 예상도가 리포트에 들어가요.');
+    const s7 = step(7, '예전에 찍은 안경 사진 · 순위', '이 사진과 순위가 리포트의 추천 안경에 나가요. 4장을 한 번에 올리면 안경 X → 뿔테 → 하금테 → 실버테 순서로 들어가요. 자리가 틀리면 사진을 끌어서 다른 칸에 놓으면 서로 바뀌어요. 그다음 순위를 누르세요.');
     const g7 = el('div', 'slots gslots');
     { // 4장 한 번에 올리기
       const row = el('div'); row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px';
@@ -1346,12 +1346,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // ③ 리포트 글
     const sText = step(16, '리포트 글', '비워 두면 아래 "최종 리포트 완성하기"가 공식과 향수를 써요.'); sText.append(fBox, pfBox);
     // 스타일 방향성은 ①에 안 보임: 칸은 숨은 자리에 두고 ②의 진단 확정에서만 봄. 올인원 헤어 · 메이크업 글은 ③ 맨 아래에 접어 둠
-    // 안경 씌워 찍기(s7)는 안 씀 (대표 결정, 2026-12-02): 예전에 올린 사진 · 순위가 지워지지 않게 숨은 자리에만 둠
+    // 안경 씌워 찍기(s7)는 안 씀 (대표 결정, 2026-12-02): 이미 찍은 사진이 있는 고객만 ② 맨 아래에 보이고, 나머지는 숨은 자리에 둠
     const PH = { 1: [s2, s3, s5, s6, sRec, ...(isHM ? [] : [s8]), sShop], 2: [s1, sConf], 3: [sTag, s10, s9, sText] };
-    f('ph1').append(aiLi, ...PH[1]); f('ph2').append(sPlan, ...PH[2], s4); f('ph3').append(...PH[3]);
+    f('ph1').append(aiLi, ...PH[1]); const oldGlass = Object.values(rep.glass_photos).some(Boolean); f('ph2').append(sPlan, ...PH[2], s4, ...(oldGlass ? [s7] : [])); f('ph3').append(...PH[3]);
     if (isHM) { const d = el('details'), b = wrap(s8); d.append(el('summary', 'cap', '리포트에 나가는 요청법 · 손질법 · 메이크업 순서를 고칠 때만 펼치세요'), b); d.firstChild.style.cursor = 'pointer'; s8.append(d); s8.querySelector('.num').remove(); f('ph3').append(s8); }
     for (const L of Object.values(PH)) L.forEach((li, i) => { li.querySelector('.num').textContent = String(i + 1); });
-    for (const li of [sPlan, s4]) li.querySelector('.num').remove();
+    for (const li of [sPlan, s4, s7]) li.querySelector('.num').remove();
     const phBtn = {};
     const setPhase = (n) => {
       phase = state.phase[id] = n; for (const [k, b] of Object.entries(phBtn)) b.setAttribute('aria-selected', String(+k === n));
