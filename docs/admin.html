@@ -223,9 +223,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     </div>
     <div class="phase" data-ph="3">
       <ol class="steps" data-f="ph3"></ol>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="finish-report">✨ 최종 리포트 완성하기</button><button class="btn" data-act="open-report">최종 리포트 보기</button></div>
-      <p class="cap" data-f="finishmsg" style="margin:0">구매 리스트까지 넣고 누르면, AI가 공식 · TIP · 헤어 문장 · 향수를 한 번에 쓰고 리포트를 열어요. 고쳐 쓴 칸은 그대로 둬요.</p>
-      <details><summary class="cap" style="cursor:pointer">하나씩 다시 쓰기</summary><div data-f="redobox" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div></details>
+      <details><summary class="cap" style="cursor:pointer">하나씩 다시 쓰기</summary><div data-f="redobox" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div><p class="cap" data-f="finishmsg" style="margin:8px 0 0"></p></details>
     </div>
   </div>
 </template>
@@ -646,11 +644,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const hmCard = f('hmcard');
     hmCard.hidden = !/헤메/.test(s.service || '');
     // 이 고객에게 나가는 리포트 종류 (에센셜 · 시그니처 = 공통, 진행 시간만 다름 / 올인원 = 공통 + A · 공통 + B)
-    const kindEls = { c: f('coursebox'), k: f('repkind'), fin: node.querySelector('[data-act="open-report"]') };
+    const kindEls = { c: f('coursebox'), k: f('repkind') };
     const paintKind = () => {
       const hm = /헤메/.test(s.service || ''), nm = prodName(s); const off = !hm && /^오프라인/.test(s.service || '');
-      kindEls.c.hidden = !off; const pf = hm ? '올인원 ' : off && s.course ? s.course + ' ' : '';
-      kindEls.fin.textContent = `${pf}최종 리포트 보기`;
+      kindEls.c.hidden = !off;
       kindEls.k.textContent = `상품: ${nm}\n` + (hm ? '사전 리포트 = 공통 사전 + A (헤어 · 메이크업)\n최종 리포트 = 공통 최종 + B (헤어 · 메이크업 결과)' : off && !s.course ? '⚠ 에센셜(1시간)인지 시그니처(2시간)인지 위에서 고르고 "일정 저장"을 눌러 주세요.' : off ? `사전 리포트 당일 안내에 ${COURSE[s.course]}으로 나가요.` : '');
     };
     paintKind();
@@ -848,7 +845,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const guideBox = el('div', 'repbox'); s8.append(guideBox); const gName = isHM ? '헤어 · 메이크업 가이드' : '헤어 가이드';
     const paintGuide = () => {
       const HG = rep.hair_guide, MG = rep.mk_guide; guideBox.replaceChildren(el('p', 'sub', gName)); { const x = s8.querySelector('.oldtx'); if (x) x.hidden = !!HG; if (x) x.style.display = HG ? 'none' : 'flex'; }
-      const st8 = el('p', 'cap', !HG ? '아직 없어요. "사전 리포트 만들기"나 "최종 리포트 완성하기"를 누르면 AI가 써요. 아래 버튼으로 지금 쓸 수도 있어요.' : rep.guide_edited ? '직접 고친 글이에요. AI가 덮어쓰지 않아요.' : 'AI가 쓴 글이에요. 고치면 바로 리포트에 나가고, 그 뒤로는 AI가 덮어쓰지 않아요.');
+      const st8 = el('p', 'cap', !HG ? '아직 없어요. "사전 리포트 만들기"나 맨 위 "최종리포트로"를 누르면 AI가 써요. 아래 버튼으로 지금 쓸 수도 있어요.' : rep.guide_edited ? '직접 고친 글이에요. AI가 덮어쓰지 않아요.' : 'AI가 쓴 글이에요. 고치면 바로 리포트에 나가고, 그 뒤로는 AI가 덮어쓰지 않아요.');
       const b = el('button', 'btn', HG ? 'AI로 다시 쓰기' : '✨ AI로 가이드 쓰기'); b.type = 'button'; b.style.alignSelf = 'flex-start';
       b.onclick = async () => { if (!confirm((HG ? '가이드를 처음부터 새로 써요. 직접 고친 글도 바뀌어요.\n' : '') + '1~3분 걸리고 AI 사용료가 약 500원 들어요. 1순위~3순위 합성 사진이 없으면 한 장에 약 200~350원 더 들어요. 쓸까요?')) return; b.disabled = true; st8.textContent = '저장하고 AI가 쓰는 중…'; try { await saveOnsite(); st8.textContent = '✓ ' + await doGuide(true, (t) => { st8.textContent = t; }); await saveOnsite(); } catch (e) { st8.textContent = '⚠ ' + e.message; } b.disabled = false; };
       // 추천 순서 바꾸기: 정한 순서는 선생님 · AI가 고른 것보다 먼저 씀
@@ -886,8 +883,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       { const i = txt(s8, 'mk_brow_shop', '눈썹 정리 매장 추천', R.BROW_SHOP || ''); if (!i.value) i.value = R.BROW_SHOP || ''; }
       txt(oldTx, 'mk_steps', '맞춤 메이크업 순서', '예) 1. 스킨·로션  2. 쿠션 얇게  3. 컨실러 톡톡  4. 눈썹 빈 곳  5. 립밤', true);
     }
-    // 향수 (코디·올인원 공통, 리포트에 그대로 나감) — "✨ 리포트 완성하기"가 대표님 향수 기준으로 씀
-    const pfBox = el('div', 'repbox'); pfBox.append(el('p', 'sub', '향수'), el('p', 'cap', '"컨설팅 후반"의 "✨ 최종 리포트 완성하기"가 향수 3개를 리포트 문구로 써요. 고쳐 쓴 그대로 리포트에 나가요.'));
+    // 향수 (코디·올인원 공통, 리포트에 그대로 나감) — "최종리포트로"를 누를 때 AI가 대표님 향수 기준으로 씀
+    const pfBox = el('div', 'repbox'); pfBox.append(el('p', 'sub', '향수'), el('p', 'cap', '비워 두면 맨 위 "최종리포트로"를 누를 때 AI가 향수 3개를 써요. 고쳐 쓴 그대로 리포트에 나가요.'));
     { const ta = txt(pfBox, 'pf_text', '향수 추천 문구 (리포트용)', '', true); ta.rows = 12; }
     // 9. 스타일 방향성
     const s9s = step(9, '스타일 방향성 (상의 · 하의 · 아우터)', '여러 개 골라도 돼요.');
@@ -1211,7 +1208,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     };
     if (isHM) {
       const box = f('hmbrief'); box.replaceChildren();
-      box.append(el('p', 'cap', '선생님이 고정 링크에서 고른 것과 코멘트가 여기 보여요. 고른 것은 리포트에 그대로 나가요. 리포트는 현장 기록 "컨설팅 후반"의 "✨ 최종 리포트 완성하기"로 만들어요.'));
+      box.append(el('p', 'cap', '선생님이 고정 링크에서 고른 것과 코멘트가 여기 보여요. 고른 것은 리포트에 그대로 나가요. 리포트는 맨 위 "고객에게 보내는 링크"에서 "최종리포트로"를 누르면 만들어져요.'));
       const pickBox = el('div'); const cmtBox = el('div'); box.append(pickBox, cmtBox); cmtBoxes.push(cmtBox);
       (async () => {
         const { data } = await sb.from('stylist_picks').select('*').eq('survey_id', id);
@@ -1235,10 +1232,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     }
     txt(fBox, 'final_summary', '최종 리포트 맨 앞 글', '비워 두면 사전 리포트의 요약에서 "당일 확인" 문장만 빼고 나가요. 실제로 달라진 점을 쓰면 더 좋아요.', true);
     const fIns = [0, 1, 2].map((i) => { const t = txt(fBox, 'formula' + i, `공식 ${i + 1}`, '', true); t.value = (rep.formulas || [])[i] || ''; return t; });
-    // ===== 리포트 완성하기: 공식·TIP + 헤어 문장 + 향수를 AI로 한 번에 쓰고 리포트를 엶 =====
+    // ===== 최종 리포트 글: 링크를 "최종리포트로" 바꿀 때 비어 있는 글(공식·TIP, 향수, 헤어·메이크업 가이드)만 AI가 씀 (대표 결정, 2026-12-02) =====
     // 비어 있거나 AI가 쓴 그대로인 칸만 씀 (대표님이 고친 칸은 그대로). rep.ai_last = AI가 마지막으로 쓴 값
     const aiLast = () => (rep.ai_last = rep.ai_last || {});
-    const aiPut = (key, inp, val, force) => { if (!inp || !val) return false; const cur = inp.value.trim(); if (!force && cur && cur !== (aiLast()[key] || '').trim()) return false; inp.value = val; aiLast()[key] = val; return true; };
+    const aiPut = (key, inp, val, force) => { if (!inp || !val) return false; const cur = inp.value.trim(); if (force === 'empty' ? cur : !force && cur && cur !== (aiLast()[key] || '').trim()) return false; inp.value = val; aiLast()[key] = val; return true; };
     const callAI = async (mode, more = {}) => {
       const { data: { session } } = await sb.auth.getSession();
       const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ survey_id: id, mode, ...more }) });
@@ -1266,18 +1263,18 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     };
     const doPerfume = async (force) => { const j = await callAI('perfume'); return aiPut('pf_text', root.querySelector('[data-rtxt="pf_text"]'), (j.text || '').trim(), force) ? '향수 문구' : '향수(고친 문구라 그대로 둠)'; };
     const finMsg = root.querySelector('[data-f="finishmsg"]');
-    const finBtn = root.querySelector('[data-act="finish-report"]');
-    finBtn.onclick = async () => {
-      const left = missing(); if (left.length && !confirm(`당일에 확정하지 않은 항목이 있어요: ${left.join(', ')}\n그대로 만들면 사전 예상이 최종 리포트에 나가요. 그대로 만들까요?`)) { setPhase(2); progress(collect()); sConf.scrollIntoView({ block: 'start' }); return; }
-      const w = window.open('', '_blank'); // 팝업 차단을 피하려고 클릭 순간 먼저 엶
-      try { if (w) w.document.write('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px;line-height:1.6">리포트를 완성하는 중이에요…<br>AI가 공식 · 헤어 · 향수를 쓰고 있어요 (1~3분)</p>'); } catch (e) {}
-      finBtn.disabled = true; finMsg.textContent = '저장하고 AI가 공식 · 헤어 · 향수를 쓰는 중… (1~3분, AI 사용료 약 1,000~3,000원)';
-      if (!(await saveOnsite())) { finBtn.disabled = false; finMsg.textContent = '⚠ 저장이 안 돼서 멈췄어요. 인터넷 연결을 확인해 주세요.'; if (w) w.close(); return; }
-      const names = ['공식·TIP', '향수', gName];
-      const rs = await Promise.allSettled([doTips(false), doPerfume(false), doGuide(false)]);
-      const ok = await saveOnsite(); finBtn.disabled = false;
-      finMsg.textContent = (ok ? '✓ 완성: ' : '⚠ 저장 실패 — "지금 저장"을 눌러 주세요. ') + rs.map((r, i) => r.status === 'fulfilled' ? r.value : `⚠ ${names[i]} 못 씀 (${r.reason?.message || ''})`).join(' / ');
-      if (w) w.location = 'report.html?id=' + id; else if (ok) location.href = 'report.html?id=' + id;
+    // 아직 비어 있는 글 [이름, 쓰는 일, 예상 비용(원)]
+    const emptyTexts = async () => {
+      const out = [], rows = [...buyBox.querySelectorAll('[data-buy]')].filter((w) => ['brand', 'item'].some((k) => w.querySelector(`[data-k="${k}"]`).value.trim()));
+      if (rows.length && (fIns.every((x) => !x.value.trim()) || rows.some((w) => !w.querySelector('[data-k="tip"]').value.trim()))) out.push(['코디 공식 · TIP', () => doTips('empty'), 500]);
+      if (!root.querySelector('[data-rtxt="pf_text"]').value.trim()) out.push(['향수', () => doPerfume('empty'), 500]);
+      let g = !rep.hair_guide;
+      if (!g && isHM && (!rep.hair_guide.today || !(rep.mk_guide?.points || []).length)) { // 컨설팅 날 달라진 점은 선생님 전후 사진이 있어야 쓸 수 있음
+        const { data } = await sb.from('stylist_uploads').select('role,kind').eq('survey_id', id); const has = (ro) => ['before', 'after'].every((k) => (data || []).some((x) => x.role === ro && x.kind === k));
+        g = (!rep.hair_guide.today && has('hair')) || (!(rep.mk_guide?.points || []).length && has('makeup'));
+      }
+      if (g) out.push([gName, () => doGuide(false), isHM ? 1500 : 1200]);
+      return out;
     };
     { // 하나씩 다시 쓰기 (직접 고친 내용도 AI 문장으로 바뀜)
       const box = root.querySelector('[data-f="redobox"]');
@@ -1390,7 +1387,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // 사진 다시 찍기 (선택): 얼굴 · 전신
     { const d = el('details'), b = wrap(s4); d.append(el('summary', 'cap', '고객이 보낸 사진을 쓰려면 그냥 두세요. 눌러서 펼치기'), b, bodyPhotos); d.firstChild.style.cursor = 'pointer'; s4.append(d); }
     // ③ 리포트 글
-    const sText = step(16, '리포트 글', '비워 두면 아래 "최종 리포트 완성하기"가 공식과 향수를 써요.'); sText.append(fBox, pfBox);
+    const sText = step(16, '리포트 글', '비워 두면 맨 위 "최종리포트로"를 누를 때 AI가 공식과 향수를 써요.'); sText.append(fBox, pfBox);
     // 스타일 방향성은 ①에 안 보임: 칸은 숨은 자리에 두고 ②의 진단 확정에서만 봄. 올인원 헤어 · 메이크업 글은 ③ 맨 아래에 접어 둠
     // 안경 씌워 찍기(s7)는 안 씀 (대표 결정, 2026-12-02): 이미 찍은 사진이 있는 고객만 ② 맨 아래에 보이고, 나머지는 숨은 자리에 둠
     const PH = { 1: [s2, s3, s5, s6, sRec, ...(isHM ? [] : [s8]), sShop], 2: [s1, sConf], 3: [sTag, s10, s9, sText] };
@@ -1617,27 +1614,37 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         box.lastChild.style.margin = '0';
       };
       const set = async (m) => {
-        if (L?.mode === m) return;
+        if (L?.mode === m && m !== 'final') return;
+        const todo = m === 'final' ? await emptyTexts() : [], again = L?.mode === m;
+        if (again && !todo.length) { say('이미 최종리포트로 보여요. 비어 있는 글도 없어요.'); return; }
         const left = m === 'final' ? missing() : [], cur = collect().report, warn = [];
         if (m === 'pre' && !cur.pre_at) warn.push('⚠ 아직 "사전 리포트 만들기"를 안 해서 내용이 많이 비어 있을 수 있어요.');
         if (left.length) warn.push(`⚠ 당일에 확정하지 않은 항목이 있어요: ${left.join(', ')}. 사전 예상이 그대로 보여요.`);
         if (m === 'final' && !(cur.purchases || []).length) warn.push('⚠ 구매 리스트가 비어 있어요.');
-        if (!confirm([m === 'off' ? '고객이 링크를 열어도 리포트가 안 보이게 닫을까요? 다시 열 수 있어요.' : L ? `고객 화면을 ${NAME[m]}로 바꿀까요? 주소는 그대로예요.` : `${NAME[m]}로 보이는 고객 링크를 만들까요?`, ...warn].join('\n\n'))) return;
+        const what = todo.map((x) => x[0]).join(', '), won = todo.reduce((a, x) => a + x[2], 0).toLocaleString('ko-KR');
+        if (todo.length) warn.push(`✨ 비어 있는 글을 먼저 AI가 써요: ${what}\n1~3분 걸리고 AI 사용료가 최대 약 ${won}원 들어요. 대표님이 고친 글은 그대로 둬요.`);
+        if (!confirm([again ? '비어 있는 글을 채울까요?' : m === 'off' ? '고객이 링크를 열어도 리포트가 안 보이게 닫을까요? 다시 열 수 있어요.' : L ? `고객 화면을 ${NAME[m]}로 바꿀까요? 주소는 그대로예요.` : `${NAME[m]}로 보이는 고객 링크를 만들까요?`, ...warn].join('\n\n'))) return;
         box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
         if (m !== 'off' && !(await saveOnsite())) { paint(); say('⚠ 현장 기록이 저장되지 않아서 바꾸지 않았어요.'); return; }
+        let wrote = '';
+        if (todo.length) {
+          say(`AI가 쓰는 중… (${what}) 1~3분 걸려요. 이 화면을 닫지 마세요.`); window.__nkTouch = Date.now() + 5 * 60000; // 쓰는 동안 화면이 저절로 새로 그려지지 않게
+          const rs = await Promise.allSettled(todo.map((x) => x[1]())); const ok = await saveOnsite(); window.__nkTouch = Date.now();
+          const bad = rs.map((x, i) => (x.status === 'rejected' ? `${todo[i][0]} (${x.reason?.message || '오류'})` : '')).filter(Boolean);
+          if (!ok) { paint(); say('⚠ AI가 쓴 글을 저장하지 못해서 바꾸지 않았어요. 인터넷 연결을 확인해 주세요.'); return; }
+          if (bad.length && (again || !confirm(`AI가 못 쓴 글이 있어요: ${bad.join(', ')}\n\n비어 있는 채로 최종리포트로 바꿀까요? 취소하면 지금 그대로 두고, 나중에 다시 누를 수 있어요.`))) { paint(); say(`⚠ 못 쓴 글이 있어요: ${bad.join(', ')}. "최종리포트로"를 다시 눌러 주세요.`); return; }
+          if (!bad.length) wrote = `AI가 ${what} 글을 썼어요. `;
+          if (again) { paint(); say(wrote + '고객 화면에 바로 보여요.'); return; }
+        }
         const now = new Date().toISOString();
         const token = L?.token || btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         const q = L ? sb.from('report_links').update({ mode: m, updated_at: now }).eq('survey_id', id) : sb.from('report_links').insert({ survey_id: id, token, mode: m });
         const { data, error } = await q.select().maybeSingle();
         if (error || !data) { paint(); say('⚠ 바꾸지 못했어요: ' + (error?.message || '다시 눌러 주세요.')); return; }
-        const made = !L; L = data; paint(); say(m === 'off' ? '닫았어요.' : made ? '링크를 만들었어요. "링크 복사"를 눌러 보내세요.' : `이제 같은 링크에서 ${NAME[m]}가 보여요.`);
+        const made = !L; L = data; paint(); say(wrote + (m === 'off' ? '닫았어요.' : made ? '링크를 만들었어요. "링크 복사"를 눌러 보내세요.' : `이제 같은 링크에서 ${NAME[m]}가 보여요.`));
       };
       (async () => { const { data, error } = await sb.from('report_links').select('*').eq('survey_id', id).maybeSingle(); if (error) { box.replaceChildren(el('p', 'cap', '⚠ 고객 링크를 불러오지 못했어요. 새로고침해 주세요.')); return; } L = data; paint(); })();
     }
-    $('#detail [data-act="open-report"]').onclick = async () => {
-      const w = window.open('', '_blank'); // 팝업 차단을 피하려고 클릭 순간 먼저 엶
-      if (await saveOnsite()) { if (w) w.location = 'report.html?id=' + id; else location.href = 'report.html?id=' + id; } else if (w) w.close();
-    };
     // 설명 모드용 사진 선·도형 좌표 (AI 계획서를 만들 때 자동으로 같이 만들어짐. 현장에서 사진을 바꾸면 다시 만들기)
     {
       const mmsg = root.querySelector('[data-f="marksmsg"]'), mbox = root.querySelector('[data-f="marksnotes"]');
