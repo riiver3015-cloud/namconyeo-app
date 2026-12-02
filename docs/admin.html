@@ -1237,7 +1237,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       for (const [k, L, nm] of [['sheet_customer_no', 'C', '고객번호'], ['sheet_booking_no', 'R', '예약번호']]) {
         if (!upd[k]) continue;
         upd[k] = upd[k].replace(/\s+/g, '').toUpperCase() || null;
-        if (upd[k] && !new RegExp('^' + L + '\d{4,}$').test(upd[k])) return say(`저장 안 됨: ${nm}는 ${L}0123처럼 적어 주세요.`);
+        if (upd[k] && !new RegExp('^' + L + '[0-9]{4,}$').test(upd[k])) return say(`저장 안 됨: ${nm}는 ${L}0123처럼 적어 주세요.`);
         detail.querySelector(`[data-in="${k}"]`).value = upd[k] || '';
       }
       const twin = upd.sheet_booking_no && state.surveys.find((x) => x.id !== id && x.sheet_booking_no === upd.sheet_booking_no);
