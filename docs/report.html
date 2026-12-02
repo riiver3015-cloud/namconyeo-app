@@ -388,7 +388,7 @@ if (PDF_MODE) {
   };
   // ---- 05 스타일 방향성 ----
   if ((rep.glasses_rec || []).length) { // 추천 안경 한 장
-    const pg = page(); head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.keep = '1';
+    const pg = page(); if (PRE) head(pg, '05 추천 안경'); else head(pg, '05 스타일 방향성', '추천 안경'); pg.dataset.keep = '1';
     const [uNow] = pFace ? await sign('survey-photos', [pFace]) : [];
     const ok = await synth(pg, 'glasses', rep.glasses_rec, rep.glasses_rec_why || [], '어울리는 안경', uNow ? { url: uNow, label: '지금 모습', note: '안경을 쓰지 않은 원래 사진이에요. 옆의 사진들과 비교해 보세요.' } : null);
     if (!ok) { hd(pg, '어울리는 안경'); table(pg, rep.glasses_rec.map((n, i) => [`${i + 1}순위 · ${n}`, (rep.glasses_rec_why || [])[i] || ''])); }
@@ -402,7 +402,7 @@ if (PDF_MODE) {
   const glList = R.GLASSES.map(([k, l]) => { const i = figG.findIndex((r) => r.path.includes('glasses_' + k)); return { k, l, rank: gl[k], url: onGlass[k] || (i >= 0 ? uFigG[i] : null) }; }).filter((x) => x.rank || x.url);
   const glPhotos = glList.some((x) => x.url);
   // 안경 사진이 있을 때만 한 페이지를 따로 씀 (없으면 아래 스타일 표에 한 줄로)
-  const p5 = glPhotos ? page() : null; if (p5) head(p5, '05 스타일 방향성');
+  const p5 = glPhotos ? page() : null; if (p5) head(p5, PRE ? '05 추천 안경' : '05 스타일 방향성');
   if (p5) {
     const ord = (r) => { const i = R.GLASS_RANKS.indexOf(r); return i < 0 ? 9 : i; };
     glList.sort((a, b) => ord(a.rank) - ord(b.rank));
@@ -410,7 +410,7 @@ if (PDF_MODE) {
     glList.forEach((x) => { const f = x.url ? img(x.url, x.l) : el('figure'); const cap = el('figcaption'); if (x.rank) cap.append(el('span', 'rank', x.rank)); cap.append(x.l); f.prepend(cap); g.append(f); });
     p5.append(g);
   }
-  const p6 = page(); head(p6, '05 스타일 방향성');
+  const p6 = PRE ? el('section') : page(); if (!PRE) head(p6, '05 스타일 방향성'); // 사전 리포트에는 스타일 방향성(상의 · 하의 · 아우터)을 안 넣음 (대표 결정, 2026-12-02)
   { const WHY = { '상의': rep.top_why, '하의': rep.bottom_why, '아우터': rep.outer_why };
     R.STYLE.forEach(([group, rows]) => { hd(p6, group); table(p6, [...rows.map(([k, l, opts]) => [l, chips(opts, rep[k])]), ...(WHY[group] ? [['왜 이렇게 입을까요', WHY[group]]] : [])]); });
     const GLOSS = { '세미오버핏': '내 어깨보다 2~3cm 넓은, 살짝 여유 있는 핏', '오버핏': '어깨선이 팔 쪽으로 내려오는 넉넉한 핏', '슬림핏(머슬핏)': '몸에 붙는 핏', '헨리넥': '카라 없이 단추가 2~3개 달린 넥라인', '세미와이드': '일자보다 조금 넓은 바지통', '둥근핏(커브드)': '허벅지에서 넓어졌다가 발목으로 좁아지는 바지', '구조적인 어깨': '어깨선에 각이 잡혀 있는 재킷형 어깨', '드롭숄더': '어깨선이 팔 쪽으로 내려온 디자인', '래글런': '어깨선 없이 목에서 겨드랑이로 사선이 들어간 소매', '크롭': '허리선 정도에서 끝나는 짧은 기장', '하프': '엉덩이를 덮는 기장', '레이온': '찰랑거리고 부드럽게 떨어지는 소재', '절개선': '옷에 들어간 이음선 디테일' };
@@ -423,7 +423,7 @@ if (PDF_MODE) {
   { // 고른 상의·하의·아우터와 비슷한 아이템이 들어간 코디 3개
     const MAP = { '카라넥': '셔츠', '터틀넥': '터틀', '브이넥': '브이', '헨리넥': '헨리', '울·캐시미어': '코트', '나일론': '나일론', '면(코튼)': '코튼', '슬림 일자핏': '슬랙스', '와이드 일자핏': '와이드', '둥근핏(커브드)': '커브드', '세미와이드': '와이드', '엑스트라 와이드': '와이드' };
     const toks = [...new Set(R.STYLE.flatMap(([, rows]) => rows.flatMap(([k]) => [].concat(rep[k] || []))).map((v) => MAP[v] || v.replace(/\(.*\)|핏|넥$/g, '').trim()).filter((v) => v.length > 1))];
-    const rows = toks.length ? pickLook((r) => toks.filter((t) => (r.items || '').includes(t)).length * 3 + Math.max(colorScore(r.colors), 0) / 10, 4) : [];
+    const rows = !PRE && toks.length ? pickLook((r) => toks.filter((t) => (r.items || '').includes(t)).length * 3 + Math.max(colorScore(r.colors), 0) / 10, 4) : [];
     if (rows.length) { hd(p6, '이렇게 입어 보세요'); await lookGrid(p6, rows, (r) => (r.items || '').split(',')[0].trim(), 'g4'); p6.lastElementChild.querySelectorAll('figure').forEach((f) => f.classList.add('sq')); }
   }
 
@@ -532,7 +532,7 @@ if (PDF_MODE) {
     const pre = (v) => { const sp = el('span', null, v); if (PRE) sp.append(el('span', 'tag-pre', '당일 확정')); return sp; };
     const hairTop = [].concat((isHM && (H.pick || []).length ? H.pick : null) || ((rep.hair_pick || []).length ? rep.hair_pick : rep.pre_hair) || []).filter(Boolean).slice(0, 3);
     const colorTxt = [o.color_temp, o.color_value, o.color_chroma, o.color_clarity].filter(Boolean).join(' · ');
-    const styleTxt = [[rep.top_fit, '상의'], [rep.bottom_width, '하의'], [rep.outer_length, '아우터 기장']].filter(([v]) => has(v)).map(([v, l]) => `${l} ${[].concat(v).join('·')}`).join(' / ');
+    const styleTxt = PRE ? '' : [[rep.top_fit, '상의'], [rep.bottom_width, '하의'], [rep.outer_length, '아우터 기장']].filter(([v]) => has(v)).map(([v, l]) => `${l} ${[].concat(v).join('·')}`).join(' / ');
     const rows = [
       ['체형', [].concat(bodyT || []).length ? pre([].concat(bodyT || []).join(', ')) : ''], ['골격', o.bone ? pre(o.bone) : ''], ['얼굴형', faceVal('face_shape') || ''],
       ['얼굴 비율', thirds ? `이마 : 눈썹~코 : 코~턱 = ${thirds.ratio}` : ''], ['퍼스널컬러', colorTxt ? pre(colorTxt) : ''],
@@ -694,7 +694,7 @@ if (PDF_MODE) {
     const SYN = { '슬림핏(머슬핏)': /붙는|머슬|스키니/, '오버핏': /오버핏|너무 큰/, '세미오버핏': /세미오버/, '어깨패드': /어깨 ?패드/, '구조적인 어깨': /구조적|어깨 ?패드/, '드롭숄더': /드롭/, '엑스트라 와이드': /엑스트라|너무 넓/, '슬림': /스키니|슬림/, '슬림 일자핏': /스키니|슬림/, '레이온': /레이온|흐물/, '린넨': /린넨/, '프린팅': /프린팅|장식/, '로고': /로고|장식/, '크롭': /크롭/ };
     const key = (v) => v.replace(/\(.*\)/g, '').replace(/\s*핏$/, '').trim();
     R.STYLE.forEach(([grp, rows]) => rows.forEach(([k, l, opts]) => {
-      const sel = [].concat(rep[k] || []);
+      const sel = PRE ? [] : [].concat(rep[k] || []);
       infos.forEach(([inf, name]) => {
         sel.forEach((v) => { if (inf.avoid && (SYN[v] ? SYN[v].test(inf.avoid) : key(v).length > 1 && inf.avoid.includes(key(v)))) warns.push(`05 ${grp} ${l}에서 "${v}"를 골랐는데, ${name} 설명은 피하라고 해요 ("${inf.avoid}").`); });
         if (sel.length && k === 'top_neck') { const miss = opts.filter((v) => !sel.includes(v) && inf.how?.includes(v)); if (miss.length) warns.push(`${name} 설명은 ${miss.join('·')}을 권하는데, 05 ${grp} ${l}에서 안 골랐어요.`); }
