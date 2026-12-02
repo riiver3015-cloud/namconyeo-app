@@ -583,14 +583,14 @@ if (PDF_MODE) {
       const its = el('div', 'its'); x.items.forEach((y) => its.append(el('span', null, y.name))); td.append(its); tr.append(el('td', 'no', String(i + 1)), td); t1.append(tr);
     });
     p1.append(t1, el('p', 'note', '매장 상황에 따라 순서와 시간은 당일에 조금 바뀔 수 있어요.'));
-    const p2 = page(); head(p2, '쇼핑 계획', '아이템별로 보기'); p2.dataset.grow = '1'; p2.dataset.keep = '1';
-    const t2 = el('table', 'pick'), all = SHP.stops.flatMap((x) => x.items.map((y) => ({ ...y, x })));
+    let p2 = null, t2 = null; const sheet = (sub) => { p2 = page(); head(p2, '쇼핑 계획', sub); p2.dataset.grow = '1'; p2.dataset.keep = '1'; hd(p2, sub); t2 = el('table', 'pick'); p2.append(t2); }; // 신발 · 바지 한 장, 상의 · 아우터 한 장
+    const all = SHP.stops.flatMap((x) => x.items.map((y) => ({ ...y, x })));
     [...new Set(['신발', '바지', '상의', '아우터', ...all.map((y) => y.kind)])].forEach((k) => {
-      const L = all.filter((y) => y.kind === k); if (!L.length) return; span(t2, k);
+      const L = all.filter((y) => y.kind === k); if (!L.length) return; const low = /신발|바지/.test(k), sub = low ? '아이템별로 보기 ① 신발 · 바지' : '아이템별로 보기 ② 상의 · 아우터'; if (!p2 || p2.dataset.sub !== sub) { sheet(sub); p2.dataset.sub = sub; } span(t2, k);
       L.forEach((y) => { const tr = el('tr'), a = el('td'), b = el('td', 'wh'); a.append(el('b', null, y.name)); if (y.color) a.append(' ', el('small', null, y.color)); if (y.why) a.append(el('div', 'why2', y.why)); b.append(el('span', null, y.x.store + (y.x.fit ? ' (입어 보기)' : ''))); if (y.price) b.append(el('small', null, y.price)); tr.append(a, b); t2.append(tr); });
     });
-    p2.append(t2); if (SHP.notes.length) { hd(p2, '갖고 계신 옷은 이렇게 써요'); p2.append(el('p', 'pftext', SHP.notes.join('\n'))); }
-    p2.append(el('p', 'note', `모두 사는 목록이 아니라 입어 볼 후보예요. ${bud ? `의류 구매 예산(${bud}) 안에서 ` : '예산 안에서 '}가장 잘 맞는 것부터 골라요. 가격은 예상이고, 재고와 핏에 따라 바뀔 수 있어요.`));
+    if (p2 && SHP.notes.length) { hd(p2, '갖고 계신 옷은 이렇게 써요'); p2.append(el('p', 'pftext', SHP.notes.join('\n'))); }
+    if (p2) p2.append(el('p', 'note', `모두 사는 목록이 아니라 입어 볼 후보예요. ${bud ? `의류 구매 예산(${bud}) 안에서 ` : '예산 안에서 '}가장 잘 맞는 것부터 골라요. 가격은 예상이고, 재고와 핏에 따라 바뀔 수 있어요.`));
   } else if (PRE) { // 쇼핑 계획 (공통, 사전 리포트만): 대표님이 고친 글 → 없으면 AI 계획서에서 골라 만든 줄
     const ls = (String(rep.pre_shop || '').trim() ? rep.pre_shop.split('\n') : window.NK_SHOP_LINES(P)).map((l) => l.split('|').map((x) => x.trim())).filter((c) => c[0]);
     if (ls.length) {
