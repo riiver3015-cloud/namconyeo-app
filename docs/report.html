@@ -98,7 +98,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=16"></script>
+<script src="nk-report.js?v=17"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -387,8 +387,8 @@ if (PDF_MODE) {
   }
 
   // ---- 06 헤어 (+ 07 메이크업) + 향수 ----
-  // 코디만: 06 헤어 · 향수 한 장 (1순위 + 요청법 + 향수)
-  // 올인원: 06 헤어 두 장 (가르마·앞머리·1~3순위·요청법 / 손질법·추천템·비포애프터) → 07 메이크업 · 향수
+  // 사전 리포트: 에센셜·시그니처 = 공통 / 올인원 = 공통 + A
+  // 최종 리포트: 에센셜·시그니처 = 공통 / 올인원 = 공통 + B   (A · B = 07 올인원 헤어, 08 올인원 메이크업)
   const isHM = /헤메/.test(s.service || '');
   // 선생님이 링크에서 고른 것 (올인원): 헤어 = 가르마·앞머리·추천 헤어·손질 아이템, 메이크업 = 눈썹 모양·베이스·컨실러·립
   const SP = Object.fromEntries(((await sb.from('stylist_picks').select('role,data').eq('survey_id', id)).data || []).map((x) => [x.role, x.data || {}]));
@@ -397,12 +397,12 @@ if (PDF_MODE) {
   let hairNames = [].concat(isHM && (H.pick || []).length ? H.pick : (rep.hair_pick || [])).filter(Boolean);
   if (!hairNames.length && rep.hair_style) hairNames = hairList.map(([n]) => n).filter((n) => rep.hair_style.replace(/\s/g, '').includes(n.replace(/\s|\(.*\)/g, '')));
   hairNames = hairNames.slice(0, isHM ? 3 : 1);
-  const hairPhotos = async (p) => {
+  const hairPhotos = async (p, names) => {
     const picks = [];
-    for (const [ni, n] of hairNames.entries()) {
-      const nums = (hairList.find(([x]) => x === n) || [, []])[1].slice(0, hairNames.length > 2 ? 1 : 2);
+    for (const [ni, n] of names.entries()) {
+      const nums = (hairList.find(([x]) => x === n) || [, []])[1].slice(0, names.length > 2 ? 1 : 2);
       if (!nums.length) continue;
-      (await sign('lookbook', nums.map((x) => `hair/IMG_${x}.jpg`))).filter(Boolean).forEach((u) => picks.push([isHM ? `${ni + 1}순위 · ${n}` : n, u, (rep.hair_why_map || {})[n] || ((rep.hair_pick || [])[ni] === n ? (rep.hair_why || [])[ni] : '')]));
+      (await sign('lookbook', nums.map((x) => `hair/IMG_${x}.jpg`))).filter(Boolean).forEach((u) => picks.push([names.length > 1 ? `${ni + 1}순위 · ${n}` : n, u, (rep.hair_why_map || {})[n] || ((rep.hair_pick || [])[ni] === n ? (rep.hair_why || [])[ni] : '')]));
     }
     if (!picks.length) return;
     const g = el('div', 'grid opt ' + (picks.length > 2 ? 'g3' : 'g4')); picks.forEach(([n, u, why]) => { const f = img(u, n, 'ph'); f.append(el('figcaption', null, n)); if (why) f.append(el('figcaption', 'small', why)); g.append(f); }); p.append(g);
@@ -430,7 +430,7 @@ if (PDF_MODE) {
   };
   const styleName = hairNames[0] || rep.hair_style;
   const hairRefs = async (p) => { // 합성 사진이 있을 때: 실제 스타일 참고 사진을 순위마다 한 장씩 (설명은 위 합성 사진에 있으니 이름만)
-    const names = [].concat((rep.hair_pick || []).length ? rep.hair_pick : (rep.pre_hair || [])).filter(Boolean).slice(0, 3);
+    const names = [].concat(isHM && (H.pick || []).length ? H.pick : (rep.hair_pick || []).length ? rep.hair_pick : (rep.pre_hair || [])).filter(Boolean).slice(0, 3);
     const rows = names.map((n) => [n, (hairList.find(([x]) => x === n) || [, []])[1][0]]).filter(([, x]) => x);
     if (!rows.length) return;
     const us = await sign('lookbook', rows.map(([, x]) => `hair/IMG_${x}.jpg`));
@@ -440,22 +440,30 @@ if (PDF_MODE) {
 
   // "1. … 2. … 3. …"을 한 줄씩 나눠 보여 줌
   const lines = (v) => el('div', 'pftext', String(v).replace(/[ \t]+(?=[1-9][.)] ?[^0-9 ])/g, '\n'));
-  // 집에서 유지하는 법 (올인원 최종 리포트만): 저장한 글 → 없으면 기본 문구, 일부러 비웠으면 안 나감
-  const keep = (k) => PRE ? '' : rep[k] ?? (R.KEEP || {})[k];
-  if (isHM) {
-    const p7 = page(); head(p7, '06 헤어스타일');
-    const diag = [['진단', rep.hair_diag], ['가르마', H.part || rep.hair_part], ['앞머리', H.cover || rep.hair_cover]].filter(([, v]) => v);
-    if (diag.length) { hd(p7, '헤어 진단'); table(p7, diag); }
-    await hairSynth(p7);
-    if (hairNames.length) { hd(p7, '추천 헤어스타일 (1~3순위)'); await hairPhotos(p7); } else warns.push('06 헤어: 추천 헤어스타일(1~3순위)을 안 골라서 사진이 안 나가요.');
-    if (!rep.hair_home && !(H.items || rep.hair_items)) warns.push('06 헤어: 손질법 · 추천 손질 아이템이 비어 있어요.');
-    if (rep.hair_request) { hd(p7, '요청법'); table(p7, [['미용실에서 이렇게 말해 보세요', rep.hair_request]]); }
-    const p7b = page(); head(p7b, '06 헤어스타일');
-    const care = [['손질법', rep.hair_home && lines(rep.hair_home)], ['추천 손질 아이템', H.items || rep.hair_items], ['다음 커트 · 펌', keep('hair_next')]].filter(([, v]) => v);
-    if (care.length) { hd(p7b, PRE ? '손질법 · 추천 손질 아이템' : '집에서 유지하는 법'); table(p7b, care); }
-    await beforeAfter(p7b, 'hair', '헤어 BEFORE · AFTER');
+  let hairSyn = false;
+  { // 공통 (에센셜 · 시그니처 · 올인원 모두 같은 장)
+    const p7 = page(); head(p7, SHOW_PF && rep.pf_text ? '06 헤어스타일 · 향수' : '06 헤어스타일');
+    if (rep.hair_diag) { hd(p7, '헤어 진단'); table(p7, [['진단', rep.hair_diag]]); }
+    hairSyn = await hairSynth(p7);
+    if (hairSyn) await hairRefs(p7); else if (hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7, hairNames.slice(0, 1)); }
+    const rows = [['추천 헤어스타일', styleName], ['미용실 요청법', rep.hair_request], ['집에서 손질법', isHM ? '' : rep.hair_home]].filter(([, v]) => v);
+    if (rows.length) table(p7, rows);
+    perfume(p7);
+  }
+  if (isHM) { // 올인원 추가본: A = 사전 리포트, B = 최종 리포트 (B에만 손질 아이템 · BEFORE AFTER가 더 나감)
+    const add = (t) => { const p = page(); p.dataset.sec = 'add'; head(p, t); return p; };
+    const ph = add('07 올인원 헤어');
+    if (!hairSyn && hairNames.length > 1) { hd(ph, '추천 헤어스타일 (1~3순위)'); await hairPhotos(ph, hairNames); }
+    if (!hairSyn && !hairNames.length) warns.push('06 헤어: 추천 헤어스타일(1~3순위)을 안 골라서 사진이 안 나가요.');
+    const part = [['가르마', H.part || rep.hair_part], ['앞머리', H.cover || rep.hair_cover]].filter(([, v]) => v);
+    if (part.length) { hd(ph, '가르마 · 앞머리'); table(ph, part); }
+    const items = PRE ? '' : H.items || rep.hair_items;
+    const care = [['손질법', rep.hair_home && lines(rep.hair_home)], ['추천 손질 아이템', items]].filter(([, v]) => v);
+    if (care.length) { hd(ph, items ? '손질법 · 추천 손질 아이템' : '손질법'); table(ph, care); }
+    else warns.push('07 올인원 헤어: 손질법 · 추천 손질 아이템이 비어 있어요.');
+    if (!PRE) await beforeAfter(ph, 'hair', '헤어 BEFORE · AFTER');
 
-    const pm = page(); head(pm, '07 메이크업');
+    const pm = add('08 올인원 메이크업');
     const brow = M.brow_shape || rep.mk_brow_shape;
     if (brow || rep.mk_brow_shop) {
       hd(pm, brow ? '어울리는 눈썹 모양' : '눈썹'); if (brow) pm.append(chips(R.BROW_SHAPES || [], brow));
@@ -463,19 +471,9 @@ if (PDF_MODE) {
     }
     const cos = [['베이스', M.base || rep.mk_base], ['컨실러', M.concealer || rep.mk_concealer], ['립 제품', M.lip]].filter(([, v]) => v);
     if (cos.length) { hd(pm, '화장품 추천'); table(pm, cos); }
-    const mkKeep = [['메이크업 순서', rep.mk_steps && lines(rep.mk_steps)], ['눈썹 관리', keep('mk_brow_home')], ['기초 피부 관리', keep('mk_skin')], ['물어보신 내용', keep('care_extra')]].filter(([, v]) => v);
-    if (mkKeep.length) { hd(pm, PRE ? '맞춤 메이크업 순서' : '집에서 유지하는 법'); table(pm, mkKeep); }
-    if (!brow && !cos.length && !rep.mk_steps) warns.push('07 메이크업: 눈썹 모양 · 화장품 · 메이크업 순서가 비어 있어요.');
-    await beforeAfter(pm, 'makeup', '메이크업 BEFORE · AFTER');
-    if (SHOW_PF && rep.pf_text) { const pp = page(); head(pp, '08 향수'); perfume(pp); }
-  } else {
-    const p7 = page(); head(p7, SHOW_PF && rep.pf_text ? '06 헤어스타일 · 향수' : '06 헤어스타일');
-    if (rep.hair_diag) { hd(p7, '헤어 진단'); table(p7, [['진단', rep.hair_diag]]); }
-    const syn = await hairSynth(p7);
-    if (syn) await hairRefs(p7); else if (hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7); }
-    const rows = [['추천 헤어스타일', styleName], ['미용실 요청법', rep.hair_request], ['집에서 손질법', rep.hair_home]].filter(([, v]) => v);
-    if (rows.length) table(p7, rows);
-    perfume(p7);
+    if (rep.mk_steps) { hd(pm, '맞춤 메이크업 순서'); table(pm, [['순서', lines(rep.mk_steps)]]); }
+    if (!brow && !cos.length && !rep.mk_steps) warns.push('08 올인원 메이크업: 눈썹 모양 · 화장품 · 메이크업 순서가 비어 있어요.');
+    if (!PRE) await beforeAfter(pm, 'makeup', '메이크업 BEFORE · AFTER');
   }
 
   { // ---- 한눈에 보기 ----
@@ -520,7 +518,7 @@ if (PDF_MODE) {
   }
   // ---- 동행쇼핑 ---- (사전 리포트에는 없음)
   if (!PRE) {
-  const shopTitle = (isHM ? (SHOW_PF && rep.pf_text ? '09' : '08') : '07') + ' 동행쇼핑';
+  const shopTitle = (isHM ? '09' : '07') + ' 동행쇼핑';
   const p8 = page(); head(p8, shopTitle);
   const p8tail = []; const mark = (fn) => { const n0 = p8.childNodes.length; fn(); p8tail.push(...[...p8.childNodes].slice(n0)); }; // A4를 넘치면 다음 장으로 옮길 부분 (공식 · TIP)
   if (uShop.length && uShop.length <= 6) { const g = el('div', 'grid g3'); uShop.forEach((u, i) => g.append(img(u, '동행쇼핑 ' + (i + 1), 'ph'))); p8.append(g); }
@@ -550,7 +548,7 @@ if (PDF_MODE) {
       const byPid = Object.fromEntries(buys.filter((b) => b.pid).map((b) => [b.pid, b]));
       const paths = [...new Set(outfits.flatMap((o) => (o.items || []).map((k) => byPid[k]?.photo).filter(Boolean)))];
       const us = await sign('survey-photos', paths); const urlOf = Object.fromEntries(paths.map((p, i) => [p, us[i]]));
-      const num = isHM ? (SHOW_PF && rep.pf_text ? '10' : '09') : '08';
+      const num = isHM ? '10' : '08';
       const cat = (t) => /코트|자켓|재킷|블루종|점퍼|패딩|아우터|카디건|가디건|무스탕|베스트|트러커/.test(t) ? 0 : /팬츠|바지|슬랙스|치노|트라우저|쇼츠|데님|진/.test(t) ? 2 : /슈즈|신발|부츠|스니커즈|로퍼|더비|첼시|샌들|구두/.test(t) ? 3 : 1;
       { // 확인할 것: 안 쓴 옷 · 거의 같은 코디 · 피하라는 색 대비 · 공식과 다른 코디
         const used = new Set(outfits.flatMap((x) => x.items || []));
@@ -651,7 +649,7 @@ if (PDF_MODE) {
   }
   if ((warns.length || (!PRE && /당일|확인하겠|확인할게요/.test(out.innerText))) && !PDF_MODE) {
     const w = el('div', 'warn noprint'); if (!PRE) { const left = [...out.querySelectorAll('.page')].flatMap((p) => p.innerText.match(/[^.!?\n]*(당일|확인하겠|확인할게요)[^.!?\n]*/g) || []); left.forEach((x) => warns.push(`컨설팅 전 문구가 남아 있어요: "${x.trim().slice(0, 60)}"`)); }
-    const list = [...new Set(warns)].map((x) => x.replace(/(^|[ ,])(0[1-7])(?= ?(체형|골격|얼굴|컬러|이미지|상의|하의|아우터|스타일|헤어|메이크업|에서))/g, (m, a, no) => a + (newNo[no] || no)));
+    const list = [...new Set(warns)].map((x) => x.replace(/(^|[ ,])(0[1-8])(?= ?(올인원|체형|골격|얼굴|컬러|이미지|상의|하의|아우터|스타일|헤어|메이크업|에서))/g, (m, a, no) => a + (newNo[no] || no)));
     w.append(el('b', null, `⚠️ 보내기 전에 확인할 것 ${list.length}개 (이 노란 상자는 PDF·인쇄에 안 나가요)`)); const ul = el('ul'); list.forEach((x) => ul.append(el('li', null, x))); w.append(ul); out.prepend(w);
   }
   window.NK_READY = true;
