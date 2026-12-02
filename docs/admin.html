@@ -238,7 +238,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=19"></script>
+<script src="nk-report.js?v=20"></script>
 <script>
 (() => {
   const cfg = window.NK_CONFIG;
@@ -1294,7 +1294,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const fBox = el('div', 'repbox'), shopBox = el('div', 'repbox'); fBox.style.marginTop = shopBox.style.marginTop = '0';
     { // 사전 리포트 쇼핑 계획: 비워 두면 AI 계획서에서 자동으로 만든 줄이 나감
       const auto = window.NK_SHOP_LINES(p?.plan);
-      const ta = txt(shopBox, 'pre_shop', '쇼핑 계획 (한 줄에 하나씩: 아이템 | 예산 | 브랜드)', auto.length ? '비워 두면 이렇게 나가요:\n' + auto.join('\n') : '예) 니트 · 바지 | 약 10만 원 | 유니클로', true); ta.rows = Math.max(4, auto.length + 1);
+      const ta = txt(shopBox, 'pre_shop', '쇼핑 계획 (한 줄에 하나씩: 아이템 | 예산 | 브랜드)', auto.length ? '비워 두면 이렇게 나가요:\n' + auto.join('\n') : '예) 니트 · 바지 | 약 10만 원 | 유니클로', true); ta.rows = Math.max(4, auto.length + 1, Math.min(40, ta.value.split('\n').length + 1));
+      shopBox.append(el('p', 'cap', '매장별로 적으려면: "# 매장 | 층 | 시간 | 구매 또는 피팅 | 할 일" 줄 아래에 "종류 | 아이템 | 색 | 가격 | 이유"를 한 줄씩 적으세요. 종류는 신발 · 바지 · 상의 · 아우터예요. "> "로 시작하면 갖고 있는 옷 활용 글이 돼요.'));
       if (auto.length) { const b = el('button', 'btn', '자동 내용 불러와서 고치기'); b.type = 'button'; b.style.alignSelf = 'flex-start'; b.onclick = () => { if (ta.value.trim() && !confirm('지금 적은 쇼핑 계획을 자동 내용으로 바꿀까요?')) return; ta.value = auto.join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); }; shopBox.append(b); }
     }
     txt(fBox, 'final_summary', '최종 리포트 맨 앞 글', '비워 두면 사전 리포트의 요약에서 "당일 확인" 문장만 빼고 나가요. 실제로 달라진 점을 쓰면 더 좋아요.', true);
@@ -1411,8 +1412,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // ② 쇼핑 계획 보기 · 진단 확정
     const sPlan = step(14, '오늘 쇼핑 계획'); const dayPlan = el('ol', 'shopview'); sPlan.append(dayPlan);
     const paintPlan = () => {
+      const SP = window.NK_SHOP_PLAN(shopBox.querySelector('[data-rtxt="pre_shop"]')?.value);
+      if (SP) dayPlan.replaceChildren(...SP.stops.map((x) => { const li = el('li'); li.append(el('b', null, x.store), el('span', 'cap', ' ' + [x.floor, x.time, x.fit ? '피팅 위주' : '구매 위주'].filter(Boolean).join(' · '))); x.items.forEach((y) => li.append(el('div', null, `${y.kind} · ${[y.name, y.color].filter(Boolean).join(' ')}${y.price ? ` (${y.price})` : ''}`))); return li; }), ...SP.notes.map((n) => el('p', 'cap', n)));
       const own = (shopBox.querySelector('[data-rtxt="pre_shop"]')?.value || '').split('\n').filter((x) => x.trim()); const L = own.length ? own : window.NK_SHOP_LINES(p?.plan);
-      dayPlan.replaceChildren(...L.map((x) => { const [a, ...r] = x.split('|').map((y) => y.trim()); const li = el('li'); li.append(el('b', null, a)); if (r.filter(Boolean).length) li.append(el('div', 'cap', r.filter(Boolean).join(' · '))); return li; }));
+      if (!SP) dayPlan.replaceChildren(...L.map((x) => { const [a, ...r] = x.split('|').map((y) => y.trim()); const li = el('li'); li.append(el('b', null, a)); if (r.filter(Boolean).length) li.append(el('div', 'cap', r.filter(Boolean).join(' · '))); return li; }));
       if (!L.length) dayPlan.append(el('p', 'cap', '쇼핑 계획이 없어요. "컨설팅 전"에서 적을 수 있어요.'));
       const bud = s.budget ? (s.budget.match(/\((.+)\)/) || [, s.budget])[1].replace(/총 예산 : /, '') : '';
       root.querySelector('[data-f="dayinfo"]').textContent = [prodName(s), s.consult_time, s.shop_area || '장소 미정', bud && `의류 예산 ${bud}`].filter(Boolean).join(' · ');
