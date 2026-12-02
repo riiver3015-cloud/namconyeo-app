@@ -184,6 +184,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" data-act="reanalyze">AI 계획서 다시 만들기</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="open-pre">사전 리포트 보기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
     <p class="cap" data-f="premsg" style="margin:8px 0 0"></p>
     <p class="cap" data-f="repkind" style="margin:4px 0 0;white-space:pre-line"></p>
+    <div data-f="linkbox" class="conf" style="margin-top:12px"></div>
     <div data-f="delbox" hidden style="margin-top:10px"></div>
   </div>
   <nav class="tabs" data-f="toc" aria-label="목록" role="tablist"></nav>
@@ -313,7 +314,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     window.scrollTo({ top: 0 });
   };
   // ---------- 데이터 백업 (표 전체를 파일 하나로 내려받기. 사진 파일은 경로만) ----------
-  const BACKUP_TABLES = ['bookings', 'surveys', 'plans', 'onsite', 'lookbook', 'settings', 'stylist_links', 'stylist_uploads', 'stylist_staff', 'stylist_comments', 'stylist_picks'];
+  const BACKUP_TABLES = ['bookings', 'surveys', 'plans', 'onsite', 'lookbook', 'settings', 'stylist_links', 'stylist_uploads', 'stylist_staff', 'stylist_comments', 'stylist_picks', 'report_links'];
   function addBackup() {
     const b = el('button', 'btn', '데이터 백업'); b.type = 'button';
     const m = el('span');
@@ -1553,6 +1554,38 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         if (error) { alert('저장하지 못했어요: ' + error.message); return; }
         sv.report_sent_at = v; paint(); renderList();
       };
+    }
+    { // 고객에게 보내는 링크: 주소는 하나, 사전 · 최종은 대표님이 고른 대로 보임
+      const box = detail.querySelector('[data-f="linkbox"]'); let L = null;
+      const NAME = { pre: '사전리포트', final: '최종리포트', off: '닫힘' };
+      const url = () => `${location.origin}/report?k=${L.token}`;
+      const say = (m) => { box.querySelector('[data-lmsg]').textContent = m; };
+      const paint = () => {
+        const h = el('div', 'confrow'); h.append(el('b', null, '고객에게 보내는 링크'), el('span', 'pill' + (L && L.mode !== 'off' ? ' ok' : ''), L ? (L.mode === 'off' ? '닫혀 있음' : `지금 ${NAME[L.mode]}로 보여요`) : '아직 없음'));
+        const seg = el('div', 'phases'); for (const m of ['pre', 'final', 'off']) { const b = el('button', null, { pre: '사전리포트로', final: '최종리포트로', off: '잠깐 닫기' }[m]); b.type = 'button'; b.setAttribute('aria-selected', String(L?.mode === m)); if (m === 'off' && !L) b.disabled = true; b.onclick = () => set(m); seg.append(b); }
+        const row = el('div', 'confrow');
+        if (L) { const c = el('button', 'btn primary', '링크 복사'), v = el('a', 'btn', '고객 화면 열기'); c.type = 'button'; c.onclick = async () => { try { await navigator.clipboard.writeText(url()); say('복사했어요. 카카오톡에 붙여 넣어 보내세요.'); } catch { prompt('아래 주소를 복사하세요.', url()); } }; v.href = url(); v.target = '_blank'; v.rel = 'noopener'; v.style.textDecoration = 'none'; row.append(c, v); }
+        const msg = el('span', 'cap', L ? '' : '사전리포트로 또는 최종리포트로를 누르면 링크가 만들어져요.'); msg.dataset.lmsg = '1'; row.append(msg);
+        box.replaceChildren(h, seg, row, el('p', 'cap', '주소는 바뀌지 않아요. 현장 기록을 고치면 고객 화면에도 바로 반영돼요. 링크를 아는 사람은 누구나 볼 수 있으니 고객에게만 보내세요.'));
+        box.lastChild.style.margin = '0';
+      };
+      const set = async (m) => {
+        if (L?.mode === m) return;
+        const left = m === 'final' ? missing() : [], cur = collect().report, warn = [];
+        if (m === 'pre' && !cur.pre_at) warn.push('⚠ 아직 "사전 리포트 만들기"를 안 해서 내용이 많이 비어 있을 수 있어요.');
+        if (left.length) warn.push(`⚠ 당일에 확정하지 않은 항목이 있어요: ${left.join(', ')}. 사전 예상이 그대로 보여요.`);
+        if (m === 'final' && !(cur.purchases || []).length) warn.push('⚠ 구매 리스트가 비어 있어요.');
+        if (!confirm([m === 'off' ? '고객이 링크를 열어도 리포트가 안 보이게 닫을까요? 다시 열 수 있어요.' : L ? `고객 화면을 ${NAME[m]}로 바꿀까요? 주소는 그대로예요.` : `${NAME[m]}로 보이는 고객 링크를 만들까요?`, ...warn].join('\n\n'))) return;
+        box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        if (m !== 'off' && !(await saveOnsite())) { paint(); say('⚠ 현장 기록이 저장되지 않아서 바꾸지 않았어요.'); return; }
+        const now = new Date().toISOString();
+        const token = L?.token || btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        const q = L ? sb.from('report_links').update({ mode: m, updated_at: now }).eq('survey_id', id) : sb.from('report_links').insert({ survey_id: id, token, mode: m });
+        const { data, error } = await q.select().maybeSingle();
+        if (error || !data) { paint(); say('⚠ 바꾸지 못했어요: ' + (error?.message || '다시 눌러 주세요.')); return; }
+        const made = !L; L = data; paint(); say(m === 'off' ? '닫았어요.' : made ? '링크를 만들었어요. "링크 복사"를 눌러 보내세요.' : `이제 같은 링크에서 ${NAME[m]}가 보여요.`);
+      };
+      (async () => { const { data, error } = await sb.from('report_links').select('*').eq('survey_id', id).maybeSingle(); if (error) { box.replaceChildren(el('p', 'cap', '⚠ 고객 링크를 불러오지 못했어요. 새로고침해 주세요.')); return; } L = data; paint(); })();
     }
     $('#detail [data-act="open-report"]').onclick = async () => {
       const w = window.open('', '_blank'); // 팝업 차단을 피하려고 클릭 순간 먼저 엶
