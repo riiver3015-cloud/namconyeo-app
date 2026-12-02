@@ -98,7 +98,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=18"></script>
+<script src="nk-report.js?v=19"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -458,7 +458,7 @@ if (PDF_MODE) {
       row('th', ['순서', '볼 아이템', '예상 예산', '볼 브랜드']);
       ls.forEach((c, i) => { const tr = row('', [String(i + 1), c[0], c[1] || '', c[2] || '당일 안내']); tr.firstChild.style.textAlign = 'center'; });
       ps.append(t);
-      ps.append(el('p', 'note', `모두 사는 목록이 아니에요. ${s.budget ? `의류 구매 예산(${s.budget.replace(/총 예산 : /, '')}) 안에서 ` : '예산 안에서 '}꼭 필요한 것부터 입어 보고 골라요. 매장 상황과 핏에 따라 아이템과 브랜드는 당일에 바뀔 수 있어요.`));
+      ps.append(el('p', 'note', `모두 사는 목록이 아니에요. ${s.budget ? `의류 구매 예산(${(s.budget.match(/\((.+)\)/) || [, s.budget])[1].replace(/총 예산 : /, '')}) 안에서 ` : '예산 안에서 '}꼭 필요한 것부터 입어 보고 골라요. 매장 상황과 핏에 따라 아이템과 브랜드는 당일에 바뀔 수 있어요.`));
     } else warns.push('쇼핑 계획: AI 계획서에 쇼핑 목록이 없어서 이 장이 안 나가요.');
   }
   if (isHM) { // 올인원 추가본: A = 사전 리포트, B = 최종 리포트 (B에만 손질 아이템 · BEFORE AFTER가 더 나감)
@@ -628,7 +628,7 @@ if (PDF_MODE) {
     const ps = [...out.querySelectorAll('.page')]; let at = pSum;
     if (!PRE) ps.filter((p) => /동행쇼핑|구매한 옷으로/.test(first(p))).forEach((p) => { p.dataset.sec = 'result'; if ([...p.children].some((x) => x.tagName !== 'H2' && !x.classList.contains('noprint'))) { at.after(p); at = p; } });
     const seen = {}; let n = 0;
-    out.querySelectorAll('.page h2').forEach((h) => { const m = titleOf(h).match(/^([0-9]{2}) (.+)$/); if (!m) return; if (!seen[m[2]]) { seen[m[2]] = String(++n).padStart(2, '0'); if (!/동행쇼핑|구매한 옷으로/.test(m[2])) newNo[m[1]] = seen[m[2]]; } h.firstChild.textContent = `${seen[m[2]]} ${m[2]}`; });
+    out.querySelectorAll('.page h2').forEach((h) => { const m = titleOf(h).match(/^([0-9]{2}) (.+)$/); if (!m || [...h.closest('.page').children].every((x) => x.tagName === 'H2' || x.classList.contains('noprint'))) return; if (!seen[m[2]]) { seen[m[2]] = String(++n).padStart(2, '0'); if (!/동행쇼핑|구매한 옷으로/.test(m[2])) newNo[m[1]] = seen[m[2]]; } h.firstChild.textContent = `${seen[m[2]]} ${m[2]}`; });
   }
   // 빈 장 빼고, 앞 장 남는 자리에 다음 장이 통째로 들어가면 합침 (같은 제목이면 제목 한 번만)
   if (innerWidth > 640) {
