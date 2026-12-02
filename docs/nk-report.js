@@ -182,3 +182,20 @@ window.NK_SHOP_LINES = (plan) => {
   }
   return out.slice(0, 7);
 };
+
+// 매장별로 적은 쇼핑 계획 (대표님 방식, 2026-12-03). "#"으로 시작하는 매장 줄이 있을 때만 이 모양으로 읽음. 없으면 null (예전 모양: 아이템 | 예산 | 브랜드)
+//   # 매장 | 층 | 시간 | 구매 또는 피팅 | 여기서 할 일
+//   종류 | 아이템 | 색 | 예상 가격 | 나에게 맞는 이유
+//   > 갖고 계신 옷 활용 글
+window.NK_SHOP_PLAN = (text) => {
+  const L = String(text || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  if (!L.some((x) => x[0] === '#')) return null;
+  const stops = [], notes = [];
+  for (const x of L) {
+    const c = x.replace(/^[#>]\s*/, '').split('|').map((y) => y.trim());
+    if (x[0] === '#') stops.push({ store: c[0], floor: c[1] || '', time: c[2] || '', fit: /피팅/.test(c[3] || ''), goal: c[4] || '', items: [] });
+    else if (x[0] === '>') notes.push(c.join(' | '));
+    else if (stops.length) stops[stops.length - 1].items.push({ kind: c[0], name: c[1] || c[0], color: c[2] || '', price: c[3] || '', why: c[4] || '' });
+  }
+  return { stops, notes };
+};
