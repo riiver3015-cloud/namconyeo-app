@@ -82,9 +82,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 .msg { max-width:640px; margin:15vh auto; background:#fff; padding:24px; border-radius:12px; }
 /* 헤어 가이드 */
 .hglead { margin:2px 0; font-size:.98rem; line-height:1.75; word-break:keep-all; } .hgtext { margin:0 0 8px; font-size:.92rem; line-height:1.7; word-break:keep-all; }
-.hgcut { background:var(--ink); color:#fff; border-radius:10px; padding:20px 22px; margin-top:8px; } .hgcut h3 { margin:0 0 2px; font-size:1.2rem; } .hgcut > p { margin:0 0 10px; font-size:.85rem; opacity:.8; }
 .hgsteps { list-style:none; margin:0; padding:0; counter-reset:n; } .hgsteps li { counter-increment:n; position:relative; padding:9px 0 9px 38px; border-top:1px solid var(--line); word-break:keep-all; } .hgsteps li:first-child { border-top:0; } .hgsteps li::before { content:counter(n); position:absolute; left:2px; top:10px; width:24px; height:24px; border-radius:50%; background:var(--brown); color:#fff; font-size:.8rem; font-weight:700; display:flex; align-items:center; justify-content:center; } .hgsteps b { display:block; } .hgsteps span { display:block; font-size:.86rem; color:var(--muted); line-height:1.6; }
-.hgcut .hgsteps li { border-color:rgba(255,255,255,.18); } .hgcut .hgsteps span { color:rgba(255,255,255,.75); }
 .hgname { display:flex; align-items:center; gap:10px; } .hgname b { font-size:1.3rem; } .hgtag { background:var(--brown); color:#fff; border-radius:999px; padding:2px 12px; font-size:.8rem; font-weight:700; letter-spacing:.04em; white-space:nowrap; } .hgname.bad .hgtag { background:var(--ink); }
 .hgtop { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:18px; align-items:center; }
 .hgcard { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:18px; border:1.5px solid var(--brown); border-radius:10px; padding:14px; align-items:center; } .hgrefs { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-content:start; } .hgquote { margin:0 0 10px; font-weight:500; line-height:1.65; word-break:keep-all; } .hgcard td { padding:5px 8px; font-size:.86rem; }
@@ -527,7 +525,7 @@ if (PDF_MODE) {
     { // 1장: 진단 + 커트 가이드
       const p = page(); head(p, T); hd(p, '내 얼굴에 맞는 헤어 방향'); p.append(el('p', 'hglead', HG.lead));
       if ((HG.facts || []).length) table(p, HG.facts);
-      const g = el('div', 'hgcut'); g.append(el('h3', null, '커트 가이드'), el('p', null, '어떤 헤어를 하든 미용실에서 이 네 가지는 꼭 지켜 주세요.'), steps(HG.cut || [])); p.append(g);
+      if ((HG.cut || []).length) { hd(p, '커트 가이드'); p.append(el('p', 'hglead', '어떤 헤어를 하든 미용실에서 꼭 지켜 주세요.'), steps(HG.cut)); }
     }
     { // 2장: BEST 1
       const b = HG.best[0], p = page(); head(p, T, '가장 추천하는 헤어'); p.append(tag(0, 0, b.name));
