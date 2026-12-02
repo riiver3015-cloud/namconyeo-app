@@ -508,10 +508,11 @@ if (PDF_MODE) {
       const items = Object.entries(PI.outfit || {}).filter(([, pth]) => pth).slice(0, 3);
       if (items.length) {
         const us = await sign('survey-photos', items.map(([, pth]) => pth));
-        hd(pd, '컨설팅 후의 모습 미리 보기'); pd.append(el('p', 'note', `${PI.outfit_hair ? `1순위 헤어(${PI.outfit_hair})에 ` : ''}${s.name} 님께 잘 어울리는 코디 ${items.length}가지를 입혀 본 모습이에요.`));
-        const g = el('div', 'grid g3 synth');
+        let pv = pd; if (isHM) { pv = page(); head(pv, '컨설팅 당일 안내'); pv.dataset.keep = '1'; } // 올인원은 순서가 길어서 사진을 다음 장에
+        hd(pv, '컨설팅 후의 모습 미리 보기'); pv.append(el('p', 'note', `${PI.outfit_hair ? `1순위 헤어(${PI.outfit_hair})에 ` : ''}${s.name} 님께 잘 어울리는 코디 ${items.length}가지를 입혀 본 모습이에요.`));
+        const g = el('div', 'grid g3 synth fit');
         items.forEach(([k], i) => { if (!us[i]) return; const r = (lbAll || []).find((x) => x.key === k); const f = img(us[i], '베스트 착장 ' + (i + 1), 'ph'); const cap = el('figcaption'); cap.append(el('span', 'rank', `코디 ${i + 1}`)); f.prepend(cap); if (r) f.append(el('figcaption', 'small', itemsOf(r))); g.append(f); });
-        pd.append(g, el('p', 'note', 'AI로 합성한 예상 이미지예요. 실제 옷과 핏은 당일 입어 보면서 맞춰 드려요.'));
+        pv.append(g, el('p', 'note', 'AI로 합성한 예상 이미지예요. 실제 옷과 핏은 당일 입어 보면서 맞춰 드려요.'));
       }
     }
     if (R.PRE_PREP) { hd(pd, '준비해 주세요'); pd.append(el('p', 'pftext', R.PRE_PREP)); }
