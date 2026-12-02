@@ -1305,7 +1305,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       dayPlan.replaceChildren(...L.map((x) => { const [a, ...r] = x.split('|').map((y) => y.trim()); const li = el('li'); li.append(el('b', null, a)); if (r.filter(Boolean).length) li.append(el('div', 'cap', r.filter(Boolean).join(' · '))); return li; }));
       if (!L.length) dayPlan.append(el('p', 'cap', '쇼핑 계획이 없어요. "컨설팅 전"에서 적을 수 있어요.'));
       const bud = s.budget ? (s.budget.match(/\((.+)\)/) || [, s.budget])[1].replace(/총 예산 : /, '') : '';
-      f('dayinfo').textContent = [prodName(s), s.consult_time, s.shop_area || '장소 미정', bud && `의류 예산 ${bud}`].filter(Boolean).join(' · ');
+      root.querySelector('[data-f="dayinfo"]').textContent = [prodName(s), s.consult_time, s.shop_area || '장소 미정', bud && `의류 예산 ${bud}`].filter(Boolean).join(' · ');
     };
     const sConf = step(15, '진단 확정', '사전 예상이 맞으면 "맞아요"만 누르세요. 다르면 "바꿀래요"를 누르고 다시 고르세요.');
     const opened = new Set();
