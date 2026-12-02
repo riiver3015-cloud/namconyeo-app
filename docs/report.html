@@ -192,6 +192,10 @@ if (PDF_MODE) {
   ]);
 
   const warns = []; // 리포트 내기 전에 확인할 것 (화면에만 보이고 PDF·인쇄에는 안 나감)
+  if (!PRE && !(s.consult_date && s.consult_date < '2026-12-02')) { // 당일 "진단 확정"을 안 누른 항목 (확정 버튼이 생긴 뒤 컨설팅만)
+    const left = [['body', '체형'], ['bone', '골격'], ['color', '퍼스널컬러'], ['image', '이미지'], ['style', '스타일 방향성']].filter(([k]) => !(rep.confirmed || {})[k]).map((x) => x[1]);
+    if (left.length) warns.push(`당일에 확정하지 않아 사전 예상이 그대로 나가요: ${left.join(', ')}. 현장 기록 "당일"의 진단 확정에서 눌러 주세요.`);
+  }
   const page = () => { const p = el('section', 'page'); out.append(p); return p; };
   const head = (p, t, small) => { const h = el('h2', null, t); if (small) h.append(el('small', null, small)); p.append(h); };
   const hd = (p, t) => p.append(el('div', 'hd', t));
