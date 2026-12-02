@@ -1212,7 +1212,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         { rep.hair_why_map = { ...(rep.hair_why_map || {}) }; (d.hair_pick || []).slice(0, 3).forEach((nm, i) => { if (d.hair_why?.[i] && !rep.hair_why_map[nm]) rep.hair_why_map[nm] = d.hair_why[i]; }); }
         for (const k of ['hair_request', 'hair_diag', 'hair_home', 'mk_steps']) { const i = root.querySelector(`[data-rtxt="${k}"]`); if (i && !i.value.trim() && d[k]) { i.value = d[k]; n++; } }
         if (!onlyHm) for (const k of ['top_neck', 'top_fit', 'top_fabric', 'top_detail', 'bottom_width', 'bottom_shape', 'outer_length', 'outer_shoulder', 'outer_fabric']) fill(k, d[k]);
-        rep.ai_notes = onlyHm ? { ...rep.ai_notes, hair: d.hair_reason } : { image: d.image_reason, glasses: d.glasses_reason, hair: d.hair_reason, style: d.style_reason };
+        rep.ai_notes = onlyHm ? { ...rep.ai_notes, hair: d.hair_reason } : { shop: rep.ai_notes?.shop, image: d.image_reason, glasses: d.glasses_reason, hair: d.hair_reason, style: d.style_reason };
         showNotes();
         aiMsg.textContent = n ? `AI가 ${n}칸을 채웠어요. 틀린 것만 눌러서 고치세요.` : '비어 있는 칸이 없어서 바꾼 게 없어요. (이유 메모만 붙였어요)';
         saveOnsite();
