@@ -153,8 +153,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   <div class="listbar" id="listbar" hidden><button class="btn" type="button" id="toggleList" aria-controls="app" aria-expanded="true">◀ 고객 목록 숨기기</button></div>
   <div id="app" class="layout" hidden>
     <nav class="card" aria-label="고객 목록">
-      <div class="top"><h2 style="margin:0">고객</h2><select id="filter" style="width:auto"><option value="upcoming">다가오는 컨설팅</option><option value="new">일정 미정</option><option value="unsent">리포트 전달 전</option><option value="sent">리포트 전달 완료</option><option value="all">전체</option></select></div>
+      <div class="top"><h2 style="margin:0">고객</h2><select id="filter" style="width:auto"><option value="upcoming">다가오는 컨설팅</option><option value="wait">설문 대기</option><option value="new">일정 미정</option><option value="unsent">리포트 전달 전</option><option value="sent">리포트 전달 완료</option><option value="all">전체</option></select></div>
       <input id="nameq" type="search" placeholder="이름·C0123·R0123으로 찾기" autocomplete="off" style="font:inherit;font-size:.9rem;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);width:100%">
+      <p class="cap" id="syncline" style="margin:0"></p>
       <div class="list" id="list"></div>
     </nav>
 
@@ -170,11 +171,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     <div class="form">
       <label class="field">컨설팅 날짜<input type="date" data-in="consult_date"></label>
       <label class="field">시간<input type="text" data-in="consult_time" placeholder="14:00"></label>
-      <label class="field">서비스<select data-in="service"><option value="">선택</option><option>오프라인</option><option>오프라인+헤메</option><option>오프라인+헤메+촬영</option><option>온라인 컨설팅</option></select></label>
+      <label class="field">서비스<select data-in="service"><option value="">선택</option><option>오프라인</option><option>오프라인+헤메</option><option>오프라인+헤메+촬영</option><option>오프라인+촬영</option><option>온라인 컨설팅</option></select></label>
       <label class="field">쇼핑 지역 (예약 시트 T열)<select data-in="shop_area"><option value="">미정</option><option>잠실</option><option>여의도</option></select></label>
       <label class="field">시트 고객번호<input type="text" data-in="sheet_customer_no" placeholder="C0123" autocomplete="off"></label>
       <label class="field">시트 예약번호<input type="text" data-in="sheet_booking_no" placeholder="R0123" autocomplete="off"></label>
     </div>
+    <p class="cap" data-f="sheetnote" hidden style="margin:0 0 8px"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" data-act="reanalyze">AI 계획서 다시 만들기</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="open-pre">사전 리포트 보기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
     <p class="cap" data-f="premsg" style="margin:8px 0 0"></p>
     <div data-f="delbox" hidden style="margin-top:10px"></div>
@@ -228,7 +230,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     ['color_temp', '온도', ['웜', '쿨', '뉴트럴']],
     ['style', '스타일', ['캐쥬얼', '댄디', '포멀', '스트리트', '아메카지']],
   ];
-  const state = { surveys: [], plans: {}, onsite: {}, current: null, checks: [], local: {}, seen: {} };
+  const state = { bookings: {}, sync: null, linked: false, surveys: [], plans: {}, onsite: {}, current: null, checks: [], local: {}, seen: {} };
   // 마지막으로 만지거나 입력한 시각 (새 소식이 와도 입력 중이면 화면을 그대로 둠)
   ['input', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { window.__nkTouch = Date.now(); }, true));
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -268,7 +270,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const { data: adm } = await sb.from('admins').select('user_id').eq('user_id', session.user.id);
     if (!adm || !adm.length) { $('#noadmin').hidden = false; return; }
     $('#app').hidden = false; $('#listbar').hidden = false;
-    addBackup();
+    addBackup(); addSheetLink();
+    setInterval(() => { if (!document.hidden) loadAll(true); }, 10 * 60000); // 시트 예약이 바뀐 것을 목록에 반영
     let hide = false; try { hide = localStorage.getItem('nk-list-hidden') === '1'; } catch {}
     setList(hide);
     await loadAll();
@@ -291,7 +294,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     window.scrollTo({ top: 0 });
   };
   // ---------- 데이터 백업 (표 전체를 파일 하나로 내려받기. 사진 파일은 경로만) ----------
-  const BACKUP_TABLES = ['surveys', 'plans', 'onsite', 'lookbook', 'settings', 'stylist_links', 'stylist_uploads', 'stylist_staff', 'stylist_comments', 'stylist_picks'];
+  const BACKUP_TABLES = ['bookings', 'surveys', 'plans', 'onsite', 'lookbook', 'settings', 'stylist_links', 'stylist_uploads', 'stylist_staff', 'stylist_comments', 'stylist_picks'];
   function addBackup() {
     const b = el('button', 'btn', '데이터 백업'); b.type = 'button';
     const m = el('span');
@@ -350,12 +353,18 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 
   // ---------- 데이터 ----------
   async function loadAll(soft) {
-    const [s, p, o, al] = await Promise.all([
+    const [s, p, o, al, bk, sy] = await Promise.all([
       sb.from('surveys').select('*').order('created_at', { ascending: false }),
       sb.from('plans').select('*'),
       sb.from('onsite').select('*'),
       sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(),
+      sb.from('bookings').select('*'),
+      sb.from('settings').select('key,value').in('key', ['sheet_sync_hash', 'sheet_sync_state']),
     ]);
+    state.bookings = Object.fromEntries((bk.data || []).map((r) => [r.booking_no, r]));
+    state.linked = (sy.data || []).some((r) => r.key === 'sheet_sync_hash');
+    try { state.sync = JSON.parse((sy.data || []).find((r) => r.key === 'sheet_sync_state')?.value || 'null'); } catch (e) { state.sync = null; }
+    drawSync();
     try { state.alias = JSON.parse(al?.data?.value || '{}') || {}; } catch (e) { state.alias = {}; }
     { // 코디 페이지에서 묶을 때 남긴 원래 이름(orig)도 이름표로 씀
       const nz = (x) => String(x || '').toLowerCase().replace(/[\s·\-_/,.()]+/g, '');
@@ -395,6 +404,84 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     d.prepend(bar);
   }
 
+  // ---------- 시트 예약 자동 반영 ----------
+  // 시트 예약 탭이 원본. 시트 안의 작은 프로그램이 10분마다 bookings 표로 보내고, 연결된 고객의 일정이 따라 바뀜
+  function drawSync() {
+    const n = $('#syncline'); n.className = 'cap'; n.style.color = '';
+    if (!state.linked) { n.textContent = '시트 예약: 아직 연결 안 됨'; return; }
+    const st = state.sync; if (!st) { n.textContent = '시트 예약: 코드를 만들었고, 첫 반영을 기다리는 중'; return; }
+    const min = Math.max(0, Math.round((Date.now() - Date.parse(st.at)) / 60000));
+    const ago = min < 60 ? `${min}분 전` : min < 1440 ? `${Math.floor(min / 60)}시간 전` : `${Math.floor(min / 1440)}일 전`;
+    const bad = !st.ok || min > 60;
+    n.textContent = !st.ok ? `⚠ 시트 반영 실패 (${ago}): ${st.msg}` : min > 60 ? `⚠ 시트 예약 반영이 ${ago}에 멈췄어요` : `시트 예약 반영: ${ago}`;
+    if (bad) n.style.color = 'var(--bad)';
+  }
+  const waiting = () => { // 예약은 있는데 설문이 아직 없는 고객 (오늘 이후, 취소 제외)
+    const used = new Set(state.surveys.map((s) => s.sheet_booking_no).filter(Boolean)), t = today();
+    return Object.values(state.bookings).filter((b) => b.consult_date && b.consult_date >= t && b.status !== '취소' && !used.has(b.booking_no));
+  };
+  function waitItem(b) {
+    const n = el('button', 'item'); n.type = 'button'; n.setAttribute('aria-pressed', String(state.current === null && state.waitNo === b.booking_no));
+    const r = el('div', 'row'); r.append(el('b', null, b.name || '이름 없음'), el('span', 'pill warn', b.survey_done === '작성 완료' ? '네이버폼 답변 있음' : '설문 대기'));
+    n.append(r, el('span', 'cap', `${b.consult_date.slice(5).replace('-', '/')} ${b.consult_time || '시간 미정'} · ${b.service || '서비스 미정'} · ${b.shop_area || '장소 미정'}`));
+    n.onclick = async () => { if (window.__nkFlush) await window.__nkFlush(); state.current = null; state.waitNo = b.booking_no; renderList(); showWaiting(b); };
+    return n;
+  }
+  function showWaiting(b) {
+    const d = $('#detail'), c = el('div', 'card');
+    c.append(el('h2', null, `${b.name || '이름 없음'} · ${b.survey_done === '작성 완료' ? '네이버폼 답변 있음' : '설문 대기'}`),
+      el('p', 'cap', `${b.consult_date} ${b.consult_time || '시간 미정'} · ${b.service || '서비스 미정'} · ${b.shop_area || '장소 미정'} · 예약 ${b.booking_no} · 고객 ${b.customer_no || '-'}`),
+      el('p', null, b.survey_done === '작성 완료' ? '예전 네이버폼에는 답변이 있지만, 이 페이지에는 아직 설문이 없어요.' : '예약은 있는데 사전질문지가 아직 안 들어왔어요. 고객이 예약자 이름과 똑같이 적어 내면 자동으로 이어져요.'));
+    const row = el('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+    const msg = el('span', 'cap');
+    const cp = el('button', 'btn', '사전질문지 주소 복사'); cp.type = 'button';
+    cp.onclick = async () => { try { await navigator.clipboard.writeText('https://namconyeo.com'); msg.textContent = '복사했어요.'; } catch (e) { msg.textContent = '주소: https://namconyeo.com'; } };
+    const free = state.surveys.filter((s) => !s.sheet_booking_no);
+    const sel = el('select'); sel.style.width = 'auto'; sel.setAttribute('aria-label', '이미 들어온 설문'); sel.append(new Option('이미 들어온 설문에서 고르기', ''));
+    free.forEach((s) => sel.append(new Option(`${s.name} (제출 ${new Date(s.created_at).toLocaleDateString('ko-KR')})`, s.id)));
+    const go = el('button', 'btn', '이 설문과 연결'); go.type = 'button';
+    go.onclick = async () => {
+      const s = free.find((x) => x.id === sel.value); if (!s) { msg.textContent = '먼저 설문을 골라 주세요.'; return; }
+      if (!confirm(`${s.name}님 설문을 ${b.name}님 예약(${b.booking_no})과 연결할까요? 날짜·시간·서비스·지역이 예약 내용으로 바뀌어요.`)) return;
+      const upd = { sheet_booking_no: b.booking_no, sheet_customer_no: b.customer_no, consult_date: b.consult_date, consult_time: b.consult_time };
+      if (b.service) upd.service = b.service; if (b.shop_area) upd.shop_area = b.shop_area;
+      const { error } = await sb.from('surveys').update(upd).eq('id', s.id);
+      if (error) { msg.textContent = '연결 실패: ' + error.message; return; }
+      Object.assign(s, upd); state.current = s.id; renderList(); renderDetail(s.id);
+    };
+    row.append(cp); if (free.length) row.append(sel, go); row.append(msg); c.append(row); d.replaceChildren(c);
+  }
+  function addSheetLink() {
+    const b = el('button', 'btn', '시트 연결'); b.type = 'button';
+    b.onclick = async () => {
+      if (window.__nkFlush) await window.__nkFlush(); state.current = null; state.waitNo = null; renderList();
+      const c = el('div', 'card'), msg = el('p', 'cap'), box = el('div'); box.hidden = true;
+      c.append(el('h2', null, '대시보드 시트 연결'), el('p', null, '시트 예약 탭의 날짜·시간·서비스·진행 장소·진행 상태가 10분마다 여기로 들어와요. 시트 내용은 읽기만 하고 바꾸지 않아요.'));
+      const ol = el('ol'); ['아래 "연결 코드 만들기"를 누르고 "코드 복사"를 누르세요.', '대시보드 시트에서 위쪽 메뉴 확장 프로그램 → Apps Script를 누르세요.', '파일 옆 + → 스크립트를 눌러 새 파일을 만들고, 안에 있는 글자를 모두 지운 뒤 붙여 넣고 저장(Ctrl+S)하세요. 원래 있던 파일은 지우지 마세요.', '위쪽 함수 목록에서 nkSetup을 고르고 "실행"을 누르세요. 구글이 권한을 물으면 허용해 주세요.', '시트 오른쪽 아래에 "반영 완료"가 뜨면 끝이에요. 여기를 새로고침하면 왼쪽 목록 위에 "시트 예약 반영"이 보여요.'].forEach((x) => ol.append(el('li', null, x)));
+      const mk = el('button', 'btn primary', state.linked ? '연결 코드 새로 만들기' : '연결 코드 만들기'); mk.type = 'button';
+      const ta = el('textarea'); ta.readOnly = true; ta.rows = 8; ta.style.width = '100%'; ta.setAttribute('aria-label', '시트에 붙여 넣을 코드');
+      const cp = el('button', 'btn primary', '코드 복사'); cp.type = 'button';
+      cp.onclick = async () => { try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand('copy'); } msg.textContent = '복사했어요. 이제 시트의 Apps Script에 붙여 넣으세요.'; };
+      box.append(ta, cp, el('p', 'cap', '이 코드에는 비밀번호가 들어 있어요. 시트에만 붙여 넣고 다른 사람에게 보내지 마세요. 이 화면을 닫으면 다시 볼 수 없고, 필요하면 새로 만들면 돼요.'));
+      mk.onclick = async () => {
+        if (state.linked && !confirm('새 코드를 만들면 지금 시트에 들어 있는 코드는 멈춰요. 새 코드를 시트에 다시 붙여 넣어야 해요. 만들까요?')) return;
+        mk.disabled = true; msg.textContent = '만드는 중…';
+        try {
+          const tpl = await fetch('sheet-sync.txt?v=' + Date.now()).then((r) => { if (!r.ok) throw new Error('코드 파일을 못 읽었어요'); return r.text(); });
+          const hex = (u) => [...u].map((x) => x.toString(16).padStart(2, '0')).join('');
+          const secret = hex(crypto.getRandomValues(new Uint8Array(32)));
+          const hash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))));
+          const { error } = await sb.from('settings').upsert({ key: 'sheet_sync_hash', value: hash, updated_at: new Date().toISOString() }); if (error) throw error;
+          ta.value = tpl.replace('__URL__', window.NK_CONFIG.SUPABASE_URL).replace('__KEY__', window.NK_CONFIG.SUPABASE_ANON_KEY).replace('__SECRET__', secret);
+          box.hidden = false; state.linked = true; drawSync(); msg.textContent = '만들었어요. "코드 복사"를 누르세요.'; mk.textContent = '연결 코드 새로 만들기';
+        } catch (e) { msg.textContent = '실패: ' + e.message; }
+        mk.disabled = false;
+      };
+      c.append(ol, mk, box, msg); $('#detail').replaceChildren(c);
+    };
+    $('#who').append(' ', b);
+  }
+
   // ---------- 목록 ----------
   $('#filter').onchange = renderList;
   $('#nameq').oninput = renderList;
@@ -408,23 +495,30 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // 리포트 전달: 대표님이 직접 표시 (지난 컨설팅 중 아직 표시 안 한 고객 = 전달 전)
     const unsent = (s) => !s.report_sent_at && s.consult_date && s.consult_date < t;
     { const o1 = $('#filter option[value="unsent"]'); if (o1) o1.textContent = `리포트 전달 전 (${state.surveys.filter(unsent).length})`; const o2 = $('#filter option[value="sent"]'); if (o2) o2.textContent = `리포트 전달 완료 (${state.surveys.filter((s) => s.report_sent_at).length})`; }
-    if (nq) rows = rows.filter((s) => (s.name || '').replace(/\s+/g, '').toLowerCase().includes(nq) || [s.sheet_customer_no, s.sheet_booking_no].some((n) => n && n.toLowerCase() === nq));
+    const wait = waiting(); { const o3 = $('#filter option[value="wait"]'); if (o3) o3.textContent = `설문 대기 (${wait.length})`; }
+    let wrows = nq ? wait.filter((b) => (b.name || '').replace(/ /g, '').toLowerCase().includes(nq) || [b.customer_no, b.booking_no].some((n) => n && n.toLowerCase() === nq)) : f === 'upcoming' || f === 'wait' || f === 'all' ? wait : [];
+    if (!nq && f === 'wait') rows = [];
+    else if (nq) rows = rows.filter((s) => (s.name || '').replace(/\s+/g, '').toLowerCase().includes(nq) || [s.sheet_customer_no, s.sheet_booking_no].some((n) => n && n.toLowerCase() === nq));
     else if (f === 'upcoming') rows = rows.filter((s) => s.consult_date && s.consult_date >= t);
     else if (f === 'new') rows = rows.filter((s) => !s.consult_date);
     else if (f === 'unsent') rows = rows.filter(unsent);
     else if (f === 'sent') rows = rows.filter((s) => s.report_sent_at);
     const list = $('#list'); list.replaceChildren();
-    if (!rows.length) list.append(el('p', 'cap', nq ? '그 이름의 고객이 없어요.' : f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : '아직 설문이 없어요.'));
+    if (!rows.length && !wrows.length) list.append(el('p', 'cap', f === 'wait' && !nq ? '설문을 기다리는 예약이 없어요.' : nq ? '그 이름의 고객이 없어요.' : f === 'upcoming' ? '일정이 잡힌 고객이 없어요. "일정 미정"에서 고객을 골라 날짜를 넣어 주세요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : '아직 설문이 없어요.'));
+    wrows = wrows.sort((a, b) => key(b).localeCompare(key(a)));
     rows.forEach((s) => {
+      while (wrows.length && s.consult_date && key(wrows[0]) > key(s)) list.append(waitItem(wrows.shift())); // 날짜 순서대로 사이에 끼움
       const b = el('button', 'item'); b.type = 'button'; b.setAttribute('aria-pressed', String(state.current === s.id));
       const r1 = el('div', 'row'); r1.append(el('b', null, s.name), statusPill(state.plans[s.id]));
       const when = s.consult_date ? `${s.consult_date.slice(5).replace('-', '/')} ${s.consult_time || ''}` : '일정 미정';
       b.append(r1, el('span', 'cap', `${when} · ${s.service || '서비스 미정'} · ${s.height_weight || ''}`));
       if (s.report_sent_at) r1.append(el('span', 'pill ok', '리포트 전달'));
       else if (unsent(s)) r1.append(el('span', 'pill warn', '전달 전'));
+      if (state.bookings[s.sheet_booking_no]?.status === '취소') { b.style.opacity = '.5'; r1.append(el('span', 'pill', '예약 취소')); }
       b.onclick = () => { try { sessionStorage.removeItem('nk_tab'); } catch (e) {} state.current = s.id; renderList(); renderDetail(s.id); };
       list.append(b);
     });
+    wrows.forEach((w) => list.append(waitItem(w)));
   }
 
   // ---------- 상세 ----------
@@ -441,6 +535,14 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     f('sub').textContent = `${s.phone} · 제출 ${new Date(s.created_at).toLocaleString('ko-KR')}`;
     f('status').append(statusPill(p));
     node.querySelectorAll('[data-in]').forEach((i) => { i.value = s[i.dataset.in] || ''; });
+    { const bk = state.bookings[s.sheet_booking_no];
+      if (bk) {
+        const off = bk.status !== '취소'; const has = [];
+        [['consult_date', '날짜'], ['consult_time', '시간'], ['service', '서비스'], ['shop_area', '지역']].forEach(([k, nm]) => { if (off && bk[k]) node.querySelector(`[data-in="${k}"]`).disabled = true; else if (off) has.push(nm); });
+        f('sheetnote').hidden = false;
+        f('sheetnote').textContent = `시트 예약(${bk.booking_no})과 이어져 있어요 · 진행 상태: ${bk.status || '없음'}. ` + (off ? '흐린 칸은 예약 시트에서 고치면 10분 안에 바뀌어요.' + (has.length ? ` 시트에 비어 있는 칸: ${has.join(', ')}` : '') : '취소된 예약이라 일정이 자동으로 바뀌지 않아요.');
+        if (p?.plan && off && bk.shop_area && (p.plan.area || '미정') !== bk.shop_area && s.consult_date >= today()) f('sheetnote').textContent += ` ⚠ 계획서 동선은 "${p.plan.area || '미정'}" 기준이에요. "AI 계획서 다시 만들기"를 눌러야 바뀌어요 (1회 약 500~800원).`;
+      } }
 
     // 사전설문 (답변 수정 가능: 목록형 칸은 쉼표로 구분)
     const FACTS = [['name', '이름'], ['phone', '연락처'], ['age', '나이', 'num'], ['job', '직업'], ['region', '거주'], ['height_weight', '키 / 몸무게'], ['sizes', '사이즈'], ['body_concerns', '보완하고 싶은 점', 'arr'], ['budget', '의류 예산'], ['fashion_level', '패션 이해도'], ['expectation', '기대하는 점', 'long'], ['prior_services', '받아본 진단', 'arr'], ['prior_result', '이전 진단 결과', 'long'], ['shoes', '보유 신발', 'long'], ['pants', '보유 바지', 'long'], ['hair_thick', '모질 (본인 선택)'], ['hair_amount', '숱 (본인 선택)'], ['hair_curl', '곱슬 (본인 선택)'], ['hair_care', '머리 손질 시간'], ['hair_loss', 'M자 탈모 고민'], ['hair_history', '헤어 경험', 'long'], ['bone_check', '골격 자가진단', 'long']];
@@ -1231,7 +1333,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     window.onbeforeunload = () => (timer || conflict ? '아직 저장되지 않은 현장 기록이 있어요.' : undefined);
 
     $('#detail [data-act="save-meta"]').onclick = async () => {
-      const upd = {}; detail.querySelectorAll('[data-in]').forEach((i) => { upd[i.dataset.in] = i.value || null; });
+      const upd = {}; detail.querySelectorAll('[data-in]').forEach((i) => { if (!i.disabled) upd[i.dataset.in] = i.value || null; });
       // 시트 번호: 소문자·빈칸은 고쳐 주고, 모양이 다르거나 다른 고객이 쓰는 예약번호면 저장하지 않음
       const say = (m) => { $('#detail [data-f="metamsg"]').textContent = m; };
       for (const [k, L, nm] of [['sheet_customer_no', 'C', '고객번호'], ['sheet_booking_no', 'R', '예약번호']]) {
@@ -1245,7 +1347,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const { error } = await sb.from('surveys').update(upd).eq('id', id);
       $('#detail [data-f="metamsg"]').textContent = error ? '저장 실패: ' + error.message : '저장했어요.';
       if (!error) { Object.assign(s, upd); renderList(); hmCard.hidden = !/헤메/.test(s.service || ''); }
-      if (!error && p?.plan && (p.plan.area || '미정') !== (upd.shop_area || '미정')) $('#detail [data-f="metamsg"]').textContent = '저장했어요. 쇼핑 지역이 계획서와 달라요 — "AI 계획서 다시 만들기"를 눌러야 동선이 바뀌어요 (1회 약 500~800원).';
+      if (!error && p?.plan && (p.plan.area || '미정') !== (s.shop_area || '미정')) $('#detail [data-f="metamsg"]').textContent = '저장했어요. 쇼핑 지역이 계획서와 달라요 — "AI 계획서 다시 만들기"를 눌러야 동선이 바뀌어요 (1회 약 500~800원).';
     };
     // 사전설문 답변 수정
     const editBtn = $('#detail [data-act="edit-facts"]'), factsMsg = $('#detail [data-f="factsmsg"]');
