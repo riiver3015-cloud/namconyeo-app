@@ -98,7 +98,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=15"></script>
+<script src="nk-report.js?v=16"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -438,6 +438,10 @@ if (PDF_MODE) {
   };
   const hairSynth = (p) => { const names = [].concat((isHM && (H.pick || []).length ? H.pick : null) || ((rep.hair_pick || []).length ? rep.hair_pick : rep.pre_hair) || []).filter(Boolean).slice(0, 3); return synth(p, 'hair', names, names.map((n) => (rep.hair_why_map || {})[n] || ''), '내 얼굴로 미리 보는 추천 헤어'); };
 
+  // "1. … 2. … 3. …"을 한 줄씩 나눠 보여 줌
+  const lines = (v) => el('div', 'pftext', String(v).replace(/[ \t]+(?=[1-9][.)] ?[^0-9 ])/g, '\n'));
+  // 집에서 유지하는 법 (올인원 최종 리포트만): 저장한 글 → 없으면 기본 문구, 일부러 비웠으면 안 나감
+  const keep = (k) => PRE ? '' : rep[k] ?? (R.KEEP || {})[k];
   if (isHM) {
     const p7 = page(); head(p7, '06 헤어스타일');
     const diag = [['진단', rep.hair_diag], ['가르마', H.part || rep.hair_part], ['앞머리', H.cover || rep.hair_cover]].filter(([, v]) => v);
@@ -447,8 +451,8 @@ if (PDF_MODE) {
     if (!rep.hair_home && !(H.items || rep.hair_items)) warns.push('06 헤어: 손질법 · 추천 손질 아이템이 비어 있어요.');
     if (rep.hair_request) { hd(p7, '요청법'); table(p7, [['미용실에서 이렇게 말해 보세요', rep.hair_request]]); }
     const p7b = page(); head(p7b, '06 헤어스타일');
-    const care = [['손질법', rep.hair_home], ['추천 손질 아이템', H.items || rep.hair_items]].filter(([, v]) => v);
-    if (care.length) { hd(p7b, '손질법 · 추천 손질 아이템'); table(p7b, care); }
+    const care = [['손질법', rep.hair_home && lines(rep.hair_home)], ['추천 손질 아이템', H.items || rep.hair_items], ['다음 커트 · 펌', keep('hair_next')]].filter(([, v]) => v);
+    if (care.length) { hd(p7b, PRE ? '손질법 · 추천 손질 아이템' : '집에서 유지하는 법'); table(p7b, care); }
     await beforeAfter(p7b, 'hair', '헤어 BEFORE · AFTER');
 
     const pm = page(); head(pm, '07 메이크업');
@@ -459,7 +463,8 @@ if (PDF_MODE) {
     }
     const cos = [['베이스', M.base || rep.mk_base], ['컨실러', M.concealer || rep.mk_concealer], ['립 제품', M.lip]].filter(([, v]) => v);
     if (cos.length) { hd(pm, '화장품 추천'); table(pm, cos); }
-    if (rep.mk_steps) { hd(pm, '맞춤 메이크업 순서'); table(pm, [['순서', rep.mk_steps]]); }
+    const mkKeep = [['메이크업 순서', rep.mk_steps && lines(rep.mk_steps)], ['눈썹 관리', keep('mk_brow_home')], ['기초 피부 관리', keep('mk_skin')], ['물어보신 내용', keep('care_extra')]].filter(([, v]) => v);
+    if (mkKeep.length) { hd(pm, PRE ? '맞춤 메이크업 순서' : '집에서 유지하는 법'); table(pm, mkKeep); }
     if (!brow && !cos.length && !rep.mk_steps) warns.push('07 메이크업: 눈썹 모양 · 화장품 · 메이크업 순서가 비어 있어요.');
     await beforeAfter(pm, 'makeup', '메이크업 BEFORE · AFTER');
     if (SHOW_PF && rep.pf_text) { const pp = page(); head(pp, '08 향수'); perfume(pp); }
