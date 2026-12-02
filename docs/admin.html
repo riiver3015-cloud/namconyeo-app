@@ -302,9 +302,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const look = async () => {
       if (document.hidden || Date.now() - last < 60000 || $('#nkNew')) return; last = Date.now();
       try {
-        const r = await fetch('admin.html?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const x = (await r.text()).replace(/
-/g, '
-');
+        const r = await fetch('admin.html?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const x = (await r.text()).split(String.fromCharCode(13)).join('');
         if (!/id="nkReload"/.test(x) || x.includes(mine)) return;
         const bar = el('div'); bar.id = 'nkNew'; bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;background:#7a5a43;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap';
         const b = el('button', 'btn', '새로고침'); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await window.__nkBeforeReload?.(); } catch (e) {} location.reload(); };
