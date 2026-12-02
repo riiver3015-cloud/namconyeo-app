@@ -359,11 +359,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       sb.from('onsite').select('*'),
       sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(),
       sb.from('bookings').select('*'),
-      sb.from('settings').select('key,value').in('key', ['sheet_sync_hash', 'sheet_sync_state']),
+      sb.from('settings').select('key,value').in('key', ['sheet_sync_hash', 'sheet_sync_state', 'sheet_push_state']),
     ]);
     state.bookings = Object.fromEntries((bk.data || []).map((r) => [r.booking_no, r]));
     state.linked = (sy.data || []).some((r) => r.key === 'sheet_sync_hash');
     try { state.sync = JSON.parse((sy.data || []).find((r) => r.key === 'sheet_sync_state')?.value || 'null'); } catch (e) { state.sync = null; }
+    try { state.push = JSON.parse((sy.data || []).find((r) => r.key === 'sheet_push_state')?.value || 'null'); } catch (e) { state.push = null; }
     drawSync();
     try { state.alias = JSON.parse(al?.data?.value || '{}') || {}; } catch (e) { state.alias = {}; }
     { // 코디 페이지에서 묶을 때 남긴 원래 이름(orig)도 이름표로 씀
@@ -413,7 +414,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const min = Math.max(0, Math.round((Date.now() - Date.parse(st.at)) / 60000));
     const ago = min < 60 ? `${min}분 전` : min < 1440 ? `${Math.floor(min / 60)}시간 전` : `${Math.floor(min / 1440)}일 전`;
     const bad = !st.ok || min > 60;
-    n.textContent = !st.ok ? `⚠ 시트 반영 실패 (${ago}): ${st.msg}` : min > 60 ? `⚠ 시트 예약 반영이 ${ago}에 멈췄어요` : `시트 예약 반영: ${ago}`;
+    n.textContent = !st.ok ? `⚠ 시트 반영 실패 (${ago}): ${st.msg}` : min > 60 ? `⚠ 시트 예약 반영이 ${ago}에 멈췄어요` : `시트 예약 반영: ${ago}` + (state.push ? ' · 페이지 결과도 시트에 적는 중' : ' · 시트에 적기는 아직 꺼짐');
     if (bad) n.style.color = 'var(--bad)';
   }
   const waiting = () => { // 예약은 있는데 설문이 아직 없는 고객 (오늘 이후, 취소 제외)
@@ -456,8 +457,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     b.onclick = async () => {
       if (window.__nkFlush) await window.__nkFlush(); state.current = null; state.waitNo = null; renderList();
       const c = el('div', 'card'), msg = el('p', 'cap'), box = el('div'); box.hidden = true;
-      c.append(el('h2', null, '대시보드 시트 연결'), el('p', null, '시트 예약 탭의 날짜·시간·서비스·진행 장소·진행 상태가 10분마다 여기로 들어와요. 시트 내용은 읽기만 하고 바꾸지 않아요.'));
-      const ol = el('ol'); ['아래 "연결 코드 만들기"를 누르고 "코드 복사"를 누르세요.', '대시보드 시트에서 위쪽 메뉴 확장 프로그램 → Apps Script를 누르세요.', '파일 옆 + → 스크립트를 눌러 새 파일을 만들고, 안에 있는 글자를 모두 지운 뒤 붙여 넣고 저장(Ctrl+S)하세요. 원래 있던 파일은 지우지 마세요.', '위쪽 함수 목록에서 nkSetup을 고르고 "실행"을 누르세요. 구글이 권한을 물으면 허용해 주세요.', '시트 오른쪽 아래에 "반영 완료"가 뜨면 끝이에요. 여기를 새로고침하면 왼쪽 목록 위에 "시트 예약 반영"이 보여요.'].forEach((x) => ol.append(el('li', null, x)));
+      c.append(el('h2', null, '대시보드 시트 연결'), el('p', null, '시트 예약 탭의 날짜·시간·서비스·진행 장소·진행 상태가 10분마다 여기로 들어와요.'), el('p', null, '그리고 여기서 생긴 결과가 시트 예약 탭의 네 칸(사전질문지 작성, 리포트 전달, 구매한 아이템, 쇼핑 결제액)에 적혀요. 대표님이 직접 적은 구매한 아이템과 쇼핑 결제액은 바꾸지 않아요.'));
+      const ol = el('ol'); ['아래 "연결 코드 만들기"를 누르고 "코드 복사"를 누르세요.', '대시보드 시트에서 위쪽 메뉴 확장 프로그램 → Apps Script를 누르세요.', state.linked ? '왼쪽에서 지난번에 코드를 붙여 넣은 파일(클로드코드 연동.gs)을 누르세요. 코드 안을 한 번 누르고 Ctrl+A로 모두 고른 뒤, 새 코드를 붙여 넣고(Ctrl+V) 저장(Ctrl+S)하세요. 새 파일을 또 만들지 마세요.' : '파일 옆 + → 스크립트를 눌러 새 파일을 만들고, 안에 있는 글자를 모두 지운 뒤 붙여 넣고 저장(Ctrl+S)하세요. 원래 있던 파일은 지우지 마세요.', '위쪽 함수 목록에서 nkSetup을 고르고 "실행"을 누르세요. 구글이 권한을 물으면 허용해 주세요.', '시트 오른쪽 아래에 "반영 완료"가 뜨면 끝이에요. 여기를 새로고침하면 왼쪽 목록 위에 "시트 예약 반영"이 보여요.'].forEach((x) => ol.append(el('li', null, x)));
       const mk = el('button', 'btn primary', state.linked ? '연결 코드 새로 만들기' : '연결 코드 만들기'); mk.type = 'button';
       const ta = el('textarea'); ta.readOnly = true; ta.rows = 8; ta.style.width = '100%'; ta.setAttribute('aria-label', '시트에 붙여 넣을 코드');
       const cp = el('button', 'btn primary', '코드 복사'); cp.type = 'button';
