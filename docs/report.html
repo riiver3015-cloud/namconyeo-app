@@ -82,7 +82,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 .msg { max-width:640px; margin:15vh auto; background:#fff; padding:24px; border-radius:12px; }
 /* 헤어 가이드 */
 .hgwin { overflow:hidden; border-radius:6px; aspect-ratio:1/1; background:#f1ede7; } .hgwin img { width:100%; height:100%; object-fit:cover; object-position:50% 20%; border-radius:0; }
-.hgba { display:grid; gap:14px; } .hgba.n2 { grid-template-columns:1fr 1fr; } .hgba.n3 { grid-template-columns:repeat(3, minmax(0,1fr)); } .hgbapair { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .hgba.n1 { width:74%; margin:0 auto; } .hgba.n3 .hgbapair { grid-template-columns:1fr; } .hgsteps .hgprod { color:var(--brown); font-weight:700; }
+.hgba { display:grid; gap:14px; } .hgba.n2 { grid-template-columns:1fr 1fr; } .hgba.n3 { grid-template-columns:repeat(3, minmax(0,1fr)); } .hgbapair { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .hgba.n1 { width:74%; margin:0 auto; } .hgba.n3 .hgbapair { grid-template-columns:1fr; } .hgba.n3 .hgwin { aspect-ratio:6/5; } .hgsteps .hgprod { color:var(--brown); font-weight:700; }
 @media (max-width:640px) { .hgba.n1, .hgba.n2, .hgba.n3 { grid-template-columns:minmax(0,1fr); width:100%; } .hgba.n3 .hgbapair { grid-template-columns:1fr 1fr; } }
 .hglead { margin:2px 0; font-size:.98rem; line-height:1.75; word-break:keep-all; } .hgtext { margin:0 0 8px; font-size:.92rem; line-height:1.7; word-break:keep-all; }
 .hgsteps { list-style:none; margin:0; padding:0; counter-reset:n; } .hgsteps li { counter-increment:n; position:relative; padding:9px 0 9px 38px; border-top:1px solid var(--line); word-break:keep-all; } .hgsteps li:first-child { border-top:0; } .hgsteps li::before { content:counter(n); position:absolute; left:2px; top:10px; width:24px; height:24px; border-radius:50%; background:var(--brown); color:#fff; font-size:.8rem; font-weight:700; display:flex; align-items:center; justify-content:center; } .hgsteps b { display:block; } .hgsteps span { display:block; font-size:.86rem; color:var(--muted); line-height:1.6; }
@@ -584,7 +584,7 @@ if (PDF_MODE) {
     if (!HG && part.length) { hd(ph, '가르마 · 앞머리'); table(ph, part); }
     const items = PRE ? '' : H.items || rep.hair_items;
     if (HG && HG.today && !PRE) { // 최종: 당일 한 스타일링
-      hd(ph, '당일 이렇게 바꿨어요'); ph.append(el('p', 'hglead', HG.today.lead)); await hgPairs(ph, 'hair', HG.today.pairs); ph.append(hgSteps(HG.today.points || []));
+      hd(ph, '컨설팅 날 이렇게 바꿨어요'); ph.append(el('p', 'hglead', HG.today.lead)); await hgPairs(ph, 'hair', HG.today.pairs); ph.append(hgSteps(HG.today.points || []));
       hd(ph, '계속 유지하려면'); table(ph, [...(HG.today.keep || []), ...(items ? [['추천 손질 제품', items]] : [])]);
       if (!items) warns.push('올인원 헤어: 헤어 선생님의 추천 손질 제품이 비어 있어요. 적으면 "계속 유지하려면"에 나가요.');
     } else {
@@ -596,7 +596,7 @@ if (PDF_MODE) {
 
     const pm = add('08 올인원 메이크업');
     if (MG) { // 메이크업 가이드 (시안, 2026-12-02): 달라진 점 → 눈썹 → 평소 / 중요한 날 / 지우기
-      hd(pm, PRE ? '이 방향으로 해 드려요' : '당일 이렇게 바꿨어요'); pm.append(el('p', 'hglead', MG.lead));
+      hd(pm, PRE ? '이 방향으로 해 드려요' : '컨설팅 날 이렇게 바꿨어요'); pm.append(el('p', 'hglead', MG.lead));
       if (!PRE) { await hgPairs(pm, 'makeup', MG.pairs); if ((MG.points || []).length) pm.append(hgSteps(MG.points)); }
       hd(pm, '내 눈썹 관리'); table(pm, [...(MG.brow || []), ...(rep.mk_brow_shop ? [['눈썹 정리 매장 추천', rep.mk_brow_shop]] : [])]);
       const p2 = add('08 올인원 메이크업'); p2.querySelector('h2').append(el('small', null, '집에서 따라 하기'));
