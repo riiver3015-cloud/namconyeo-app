@@ -675,7 +675,7 @@ if (PDF_MODE) {
     if (PRE) pSum.append(el('p', 'note', '"당일 확정" 표시는 사진으로 미리 본 예상이에요. 컨설팅 당일 옷을 입어 보면서 확정해 드려요.'));
   }
   if (PRE) { // ---- 컨설팅 당일 안내 ----
-    const pd = page(); head(pd, '컨설팅 당일 안내'); pd.dataset.keep = '1';
+    const pd = page(); head(pd, '컨설팅 당일 안내'); pd.dataset.keep = '1'; pd.dataset.grow = '1';
     const when = [s.consult_date ? s.consult_date.replace(/-/g, '.') : '', s.consult_time || ''].filter(Boolean).join(' ');
     const HOURS = isHM ? '' : { '에센셜': '1시간', '시그니처': '2시간' }[s.course] || ''; // 에센셜 1시간 / 시그니처 2시간
     const info = [['일정', when], ['장소', s.shop_area || ''], ['의류 구매 예산', s.budget || ''], ['상품', isHM ? '올인원 (헤어 · 메이크업 + 동행쇼핑 + 프로필 촬영)' : HOURS ? `${s.course} (${HOURS})` : '']].filter(([, v]) => v);
