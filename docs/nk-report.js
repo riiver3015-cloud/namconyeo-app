@@ -147,3 +147,36 @@ window.NK_REPORT = {
     '계절이 바뀌어 새로운 옷이 필요하거나, 스타일에 다시 도움이 필요할 때 언제든 편하게 연락주세요 :)',
   ],
 };
+// 사전 리포트 "쇼핑 계획": AI 계획서의 쇼핑 목록(대표님용)에서 아이템 종류 · 예산 · 브랜드만 골라 "아이템 | 예산 | 브랜드" 줄로 만듦
+// 정확한 제품명, 매장 층, 대표님 메모는 고객에게 보여 주지 않음. 안 사는 줄(제외 · 입어만 보기)은 뺌
+window.NK_SHOP_LINES = (plan) => {
+  const BR = [['유니클로'], ['무신사 스탠다드', '무탠다드', '무신사스탠다드'], ['쿠에른'], ['인사일런스'], ['마인드브릿지'], ['마시모두띠', '마시모 두띠'], ['코스', 'COS'], ['폴로'], ['솔리드옴므'], ['노이스'], ['쿠어'], ['세터'], ['자라'], ['아디다스'], ['나이키'], ['닥터마틴'], ['드로우핏'], ['벨리에'], ['버윅']];
+  const KIND = [
+    ['코트', /코트/], ['데님 자켓', /트러커|데님 ?(자켓|재킷|아우터)|청자켓/], ['블루종', /블루종/], ['패딩', /패딩/], ['자켓', /블레이저|(네이비|울|테일러드|수트) ?(자켓|재킷)/], ['가디건', /가디건|카디건/],
+    ['니트', /니트(?! ?(타이|백))|스웨터/], ['맨투맨', /맨투맨|스웨트/], ['셔츠', /(^|[^티])셔츠(?!.{0,3}스웨트)/], ['티셔츠', /티셔츠|(크루넥|흰|무지|화이트) ?티(?![가-힣])/],
+    ['데님 팬츠', /데님(?! ?(자켓|재킷|아우터|셔츠|트러커))|청바지|[가-힣] 진(?![가-힣])|배럴진/], ['슬랙스', /슬랙스/], ['바지', /치노|바지|팬츠/],
+    ['더비슈즈', /더비/], ['첼시부츠', /첼시/], ['로퍼', /로퍼/], ['구두', /구두/], ['운동화', /운동화|스니커즈|삼바/],
+  ];
+  const drop = /대안|[23]안|이미 |보유|입어만|입어보기만|피팅만|신겨만|다음에|건너|제외|빼기|가지 않|없으면|테스트용|확인만/;
+  const out = [];
+  for (const r of plan?.shopping || []) {
+    const pr = String(r.priority ?? ''), it = String(r.item ?? ''), bg = String(r.budget ?? '');
+    if (/제외|빼기|합계|총예산/.test(pr + ' ' + it.slice(0, 12)) || /^\s*(약 ?)?0원/.test(bg) || /피팅만|입어보기만/.test(it + bg)) continue;
+    const parts = it.replace(/\([^)]*\)/g, ' ').split(/(?<=[.。])\s|\n|→|—|;/).filter((x) => x.trim() && !drop.test(x));
+    const txt = parts.join(' ') || it;
+    let kinds = KIND.filter(([, re]) => re.test(txt)).map(([n]) => n);
+    if (!kinds.length) kinds = KIND.filter(([, re]) => re.test(it)).map(([n]) => n);
+    if (kinds.some((k) => /데님 팬츠|슬랙스/.test(k))) kinds = kinds.filter((k) => k !== '바지');
+    if (kinds.some((k) => /더비|첼시|로퍼/.test(k))) kinds = kinds.filter((k) => k !== '구두');
+    if (!kinds.length) continue;
+    const bsrc = String(r.brands ?? '').split(/→|제외/)[0].replace(/\([^)]*\)/g, ' ');
+    const find = (t) => BR.filter((ns) => ns.some((n) => t.includes(n))).map((ns) => ns[0]);
+    const brands = (find(bsrc).length ? find(bsrc) : find(pr + ' ' + it)).slice(0, 2);
+    const m = bg.match(/([0-9]+)(?:\.[0-9]+)?\s*(?:만\s*(?:원)?)?\s*[~∼–-]\s*([0-9]+)(?:\.[0-9]+)?\s*만/) , m1 = bg.match(/([0-9]+(?:\.[0-9]+)?)\s*만/), m2 = bg.match(/([0-9]{1,3}(?:,[0-9]{3})+)/);
+    const loose = /이상|이하일|조건/.test(bg) || (m && m[1] === '0') || (!m && m1 && Number(m1[1]) >= 100); // "200만 원 이상일 때만" 같은 조건은 가격이 아님
+    const price = loose ? '남은 예산 안에서' : m ? `약 ${m[1]}~${m[2]}만 원` : m1 ? `약 ${Math.round(Number(m1[1]))}만 원` : m2 ? `약 ${Math.round(Number(m2[1].replace(/,/g, '')) / 10000)}만 원` : /남/.test(bg) ? '남은 예산 안에서' : '예산에 맞춰';
+    const extra = loose || /못 정|때만|여유|남을 때|남으면|남은|선택|옵션/.test(pr + ' ' + bg + ' ' + it.slice(0, 20)) || /못 정했을 때|예산이? 남을 때만/.test(it);
+    out.push(`${kinds.slice(0, 4).join(' · ')}${extra ? ' (예산이 남으면)' : ''} | ${price} | ${brands.join(', ')}`);
+  }
+  return out.slice(0, 7);
+};
