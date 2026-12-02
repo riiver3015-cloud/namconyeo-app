@@ -1226,7 +1226,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       preState();
       preBtn.onclick = async () => {
         const again = !!rep.pre_at;
-        if (!confirm((again ? '사전 리포트를 다시 만들까요? 이미 채운 칸과 이미 만든 합성 사진은 그대로 두고, 빠진 것만 채워요.\n' : '') + 'AI가 진단 초안을 채우고, 추천 헤어 3장 · 안경 3장 · 베스트 착장 3장을 고객 사진에 합성해요.\n헤어 가이드' + (isHM ? ' · 메이크업 가이드' : '') + '도 같이 써요.\n6~9분 걸리고 AI 사용료가 약 3,000~5,000원 들어요. 만들까요?')) return;
+        if (!confirm((again ? '사전 리포트를 다시 만들까요? 이미 채운 칸과 이미 만든 합성 사진은 그대로 두고, 빠진 것만 채워요.\n' : '') + 'AI가 진단 초안을 채우고, 추천 헤어 3장 · 안경 3장 · 베스트 착장 3장을 고객 사진에 합성해요.\n헤어 가이드' + (isHM ? ' · 메이크업 가이드' : '') + '와 쇼핑 계획(동선 · 아이템)도 같이 써요.\n7~10분 걸리고 AI 사용료가 약 3,000~5,000원 들어요. 만들까요?')) return;
         preBtn.disabled = true;
         try {
           // 골격 · 퍼스널컬러: 계획서의 임시 판단을 비어 있는 칸에만 넣음 (현장에서 확정)
@@ -1255,6 +1255,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
           preMsg.textContent = jobs.length ? `합성 사진 만드는 중… 0/${jobs.length} (한 장에 30초~1분)` : '합성 사진은 이미 다 있어요.';
           for (let i = 0; i < jobs.length; i += 2) await Promise.all(jobs.slice(i, i + 2).map(one));
           { preMsg.textContent = gName + ' 쓰는 중… (1분 정도)'; await saveOnsite(); try { await doGuide(false); } catch (e) { errs.push(gName + ': ' + e.message); } }
+          preMsg.textContent = '쇼핑 계획 쓰는 중… (30초~1분)'; try { await doShop(false); } catch (e) { errs.push('쇼핑 계획: ' + e.message); }
           rep.pre_at = new Date().toISOString(); await saveOnsite();
           preMsg.textContent = errs.length ? `⚠ 일부만 만들었어요 (${errs.join(' / ')}). 다시 누르면 빠진 것만 만들어요.` : '✓ 사전 리포트 완성! 아래 "고객에게 보내는 링크"에서 "고객 화면 열기"로 확인하고, 틀린 곳은 현장 기록에서 고치세요.';
         } catch (e) { preMsg.textContent = '⚠ ' + e.message; }
@@ -1291,12 +1292,21 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     }
 
     // 공식 (리포트 마무리)
+    let paintThink = () => {};
     const fBox = el('div', 'repbox'), shopBox = el('div', 'repbox'); fBox.style.marginTop = shopBox.style.marginTop = '0';
     { // 사전 리포트 쇼핑 계획: 비워 두면 AI 계획서에서 자동으로 만든 줄이 나감
       const auto = window.NK_SHOP_LINES(p?.plan);
-      const ta = txt(shopBox, 'pre_shop', '쇼핑 계획 (한 줄에 하나씩: 아이템 | 예산 | 브랜드)', auto.length ? '비워 두면 이렇게 나가요:\n' + auto.join('\n') : '예) 니트 · 바지 | 약 10만 원 | 유니클로', true); ta.rows = Math.max(4, auto.length + 1, Math.min(40, ta.value.split('\n').length + 1));
-      shopBox.append(el('p', 'cap', '매장별로 적으려면: "# 매장 | 층 | 시간 | 구매 또는 피팅 | 할 일" 줄 아래에 "종류 | 아이템 | 색 | 가격 | 이유"를 한 줄씩 적으세요. 종류는 신발 · 바지 · 상의 · 아우터예요. "> "로 시작하면 갖고 있는 옷 활용 글이 돼요.'));
-      if (auto.length) { const b = el('button', 'btn', '자동 내용 불러와서 고치기'); b.type = 'button'; b.style.alignSelf = 'flex-start'; b.onclick = () => { if (ta.value.trim() && !confirm('지금 적은 쇼핑 계획을 자동 내용으로 바꿀까요?')) return; ta.value = auto.join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); }; shopBox.append(b); }
+      const ta = txt(shopBox, 'pre_shop', '쇼핑 계획', '비어 있어요. "사전 리포트 만들기"를 누르면 AI가 대표님 방식으로 매장별 계획을 써요.' + (auto.length ? '\n비워 두면 예전 모양의 짧은 표가 나가요.' : ''), true); ta.rows = Math.max(4, auto.length + 1, Math.min(40, ta.value.split('\n').length + 1));
+      shopBox.append(el('p', 'cap', '매장별로 적으려면: "# 매장 | 층 | 시간 | 구매 또는 피팅 | 할 일" 줄 아래에 "종류 | 아이템 | 색 | 가격 | 이유"를 한 줄씩 적으세요. 종류는 신발 · 바지 · 상의 · 아우터 · 소품이에요. "> "로 시작하면 갖고 있는 옷 활용 글이 돼요.'));
+      const think = el('details'), thinkP = el('p', 'cap'); thinkP.style.whiteSpace = 'pre-line'; think.append(el('summary', 'cap', 'AI가 이렇게 생각했어요 (대표님만 보여요)'), thinkP); think.firstChild.style.cursor = 'pointer';
+      paintThink = () => { thinkP.textContent = rep.ai_notes?.shop || ''; think.hidden = !thinkP.textContent; }; paintThink();
+      const sb1 = el('button', 'btn', '✨ 쇼핑 계획 AI로 쓰기'), sm1 = el('span', 'cap'), sr1 = el('div', 'confrow'); sb1.type = 'button'; sr1.append(sb1, sm1); shopBox.append(think, sr1);
+      sb1.onclick = async () => {
+        if (!confirm((ta.value.trim() ? '지금 적힌 쇼핑 계획이 새 글로 바뀌어요.\n' : '') + '30초~1분 걸리고 AI 사용료가 약 500원 들어요. 쓸까요?')) return;
+        sb1.disabled = true; sm1.textContent = '쓰는 중… 이 화면을 닫지 마세요.';
+        try { await saveOnsite(); await doShop(true); await saveOnsite(); sm1.textContent = '✓ 다 썼어요. 고객 화면에 바로 반영돼요. 틀린 곳은 위에서 고치세요.'; } catch (e) { sm1.textContent = '⚠ ' + e.message; }
+        sb1.disabled = false;
+      };
     }
     txt(fBox, 'final_summary', '최종 리포트 맨 앞 글', '비워 두면 사전 리포트의 요약에서 "당일 확인" 문장만 빼고 나가요. 실제로 달라진 점을 쓰면 더 좋아요.', true);
     const fIns = [0, 1, 2].map((i) => { const t = txt(fBox, 'formula' + i, `공식 ${i + 1}`, '', true); t.value = (rep.formulas || [])[i] || ''; return t; });
@@ -1328,6 +1338,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const need = rep.hair_guide.best.map((x) => x.name).filter((n) => !rep.pre_imgs.hair[n]); let bad = 0;
       if (need.length) { say(`글은 다 썼어요. 추천 헤어 합성 사진 ${need.length}장 만드는 중… (1분 정도)`); await Promise.all(need.map(async (n) => { try { rep.pre_imgs.hair[n] = (await callAI('pre_image', { kind: 'hair', name: n })).path; } catch (e) { bad++; } })); }
       paintGuide(); return gName + (bad ? ` (합성 사진 ${bad}장은 못 만듦)` : '');
+    };
+    const doShop = async (force) => { // 쇼핑 계획 (대표님 생각 순서대로 매장별). 이미 적은 글은 force일 때만 바꿈
+      const ta = root.querySelector('[data-rtxt="pre_shop"]'); if (!force && ta.value.trim()) return false;
+      const j = await callAI('shop_plan'); if (!j.text) throw new Error('빈 답이 왔어요');
+      ta.value = j.text; ta.rows = Math.min(40, j.text.split('\n').length + 1); rep.ai_notes.shop = j.thoughts || ''; paintThink(); ta.dispatchEvent(new Event('input', { bubbles: true })); return true;
     };
     const doPerfume = async (force) => { const j = await callAI('perfume'); return aiPut('pf_text', root.querySelector('[data-rtxt="pf_text"]'), (j.text || '').trim(), force) ? '향수 문구' : '향수(고친 문구라 그대로 둠)'; };
     const finMsg = root.querySelector('[data-f="finishmsg"]');
