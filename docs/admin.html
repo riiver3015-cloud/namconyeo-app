@@ -22,6 +22,12 @@ p { margin:0; }
 .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
 .layout { display:grid; grid-template-columns:minmax(230px, 300px) minmax(0, 1fr); gap:20px; align-items:start; }
 @media (max-width:820px) { .layout { grid-template-columns:minmax(0,1fr); } }
+.todo-h { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font:inherit; color:var(--fg); background:none; border:0; padding:0; cursor:pointer; text-align:left; width:100%; } .todo-h h2 { margin:0; }
+.todo-g { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap:8px 28px; align-items:start; }
+.todo-r { display:grid; grid-template-columns:74px minmax(0,1fr); gap:4px 12px; padding:9px 0; border-top:1px solid var(--line); align-items:center; }
+.todo-d { font-size:.8rem; font-weight:700; white-space:nowrap; } .todo-c { display:flex; flex-wrap:wrap; gap:6px; align-items:center; grid-column:2; }
+.todo-n { font:inherit; color:var(--fg); background:none; border:0; padding:0; cursor:pointer; text-align:left; min-width:0; } .todo-n b { text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
+.todo-c button { font:inherit; font-size:.84rem; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; min-height:36px; } .todo-c button.done { color:var(--ok); border-color:currentColor; }
 .list { display:flex; flex-direction:column; gap:6px; max-height:75vh; overflow:auto; }
 .item { text-align:left; width:100%; font:inherit; color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
 .item[aria-pressed="true"] { border-color:var(--fg); box-shadow:inset 3px 0 0 var(--fg); }
@@ -153,6 +159,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     <p class="cap" id="pwmsg"></p>
   </section>
 
+  <section class="card" id="todo" aria-label="할 일" hidden></section>
   <div class="listbar" id="listbar" hidden><button class="btn" type="button" id="toggleList" aria-controls="app" aria-expanded="true">◀ 고객 목록 숨기기</button></div>
   <div id="app" class="layout" hidden>
     <nav class="card" aria-label="고객 목록">
@@ -181,7 +188,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <label class="field">시트 예약번호<input type="text" data-in="sheet_booking_no" placeholder="R0123" autocomplete="off"></label>
     </div>
     <p class="cap" data-f="sheetnote" hidden style="margin:0 0 8px"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><button class="btn" type="button" data-act="mark-photo" hidden>보정본 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
     <p class="cap" data-f="premsg" style="margin:8px 0 0"></p>
     <p class="cap" data-f="repkind" style="margin:4px 0 0;white-space:pre-line"></p>
     <div data-f="linkbox" class="conf" style="margin-top:12px"></div>
@@ -385,14 +392,16 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 
   // ---------- 데이터 ----------
   async function loadAll(soft) {
-    const [s, p, o, al, bk, sy] = await Promise.all([
+    const [s, p, o, al, bk, sy, lk] = await Promise.all([
       sb.from('surveys').select('*').order('created_at', { ascending: false }),
       sb.from('plans').select('*'),
       sb.from('onsite').select('*'),
       sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(),
       sb.from('bookings').select('*'),
       sb.from('settings').select('key,value').in('key', ['sheet_sync_hash', 'sheet_sync_state', 'sheet_push_state']),
+      sb.from('report_links').select('survey_id,mode'),
     ]);
+    if (!lk.error) state.links = Object.fromEntries((lk.data || []).map((r) => [r.survey_id, r.mode]));
     state.bookings = Object.fromEntries((bk.data || []).map((r) => [r.booking_no, r]));
     state.linked = (sy.data || []).some((r) => r.key === 'sheet_sync_hash');
     try { state.sync = JSON.parse((sy.data || []).find((r) => r.key === 'sheet_sync_state')?.value || 'null'); } catch (e) { state.sync = null; }
@@ -489,7 +498,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     b.onclick = async () => {
       if (window.__nkFlush) await window.__nkFlush(); state.current = null; state.waitNo = null; renderList();
       const c = el('div', 'card'), msg = el('p', 'cap'), box = el('div'); box.hidden = true;
-      c.append(el('h2', null, '대시보드 시트 연결'), el('p', null, '시트 예약 탭의 날짜·시간·서비스·진행 장소·진행 상태가 10분마다 여기로 들어와요.'), el('p', null, '그리고 여기서 생긴 결과가 시트 예약 탭의 네 칸(사전질문지 작성, 리포트 전달, 구매한 아이템, 쇼핑 결제액)에 적혀요. 대표님이 직접 적은 구매한 아이템과 쇼핑 결제액은 바꾸지 않아요.'));
+      c.append(el('h2', null, '대시보드 시트 연결'), el('p', null, '시트 예약 탭의 날짜·시간·서비스·진행 장소·진행 상태가 10분마다 여기로 들어와요.'), el('p', null, '그리고 여기서 생긴 결과가 시트 예약 탭의 다섯 칸(사전질문지 작성, 리포트 전달, 보정본 전달, 구매한 아이템, 쇼핑 결제액)에 적혀요. 대표님이 직접 적은 구매한 아이템과 쇼핑 결제액은 바꾸지 않아요.'));
       const ol = el('ol'); ['아래 "연결 코드 만들기"를 누르고 "코드 복사"를 누르세요.', '대시보드 시트에서 위쪽 메뉴 확장 프로그램 → Apps Script를 누르세요.', state.linked ? '왼쪽에서 지난번에 코드를 붙여 넣은 파일(클로드코드 연동.gs)을 누르세요. 코드 안을 한 번 누르고 Ctrl+A로 모두 고른 뒤, 새 코드를 붙여 넣고(Ctrl+V) 저장(Ctrl+S)하세요. 새 파일을 또 만들지 마세요.' : '파일 옆 + → 스크립트를 눌러 새 파일을 만들고, 안에 있는 글자를 모두 지운 뒤 붙여 넣고 저장(Ctrl+S)하세요. 원래 있던 파일은 지우지 마세요.', '위쪽 함수 목록에서 nkSetup을 고르고 "실행"을 누르세요. 구글이 권한을 물으면 허용해 주세요.', '시트 오른쪽 아래에 "반영 완료"가 뜨면 끝이에요. 여기를 새로고침하면 왼쪽 목록 위에 "시트 예약 반영"이 보여요.'].forEach((x) => ol.append(el('li', null, x)));
       const mk = el('button', 'btn primary', state.linked ? '연결 코드 새로 만들기' : '연결 코드 만들기'); mk.type = 'button';
       const ta = el('textarea'); ta.readOnly = true; ta.rows = 8; ta.style.width = '100%'; ta.setAttribute('aria-label', '시트에 붙여 넣을 코드');
@@ -552,6 +561,70 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       list.append(b);
     });
     wrows.forEach((w) => list.append(waitItem(w)));
+    renderTodo();
+  }
+
+  // ---------- 할 일 (시트 운영 탭의 "리포트·보정본 작업 필요" 목록을 옮긴 것 + 컨설팅 전 준비. 대표 결정, 2026-12-02) ----------
+  // 컨설팅 뒤: 리포트 · 보정본, 마감 = 컨설팅 7일 뒤. 컨설팅 전: 7일 안에 있는 예약 중 빠진 준비
+  const DONE = { report: ['report_sent_at', '리포트 전달'], photo: ['photo_sent_at', '보정본 전달'] };
+  async function markDone(s, k, on) { // 시트 예약 탭에는 10분 안에 적힘
+    const col = DONE[k][0], v = on ? new Date().toISOString() : null;
+    const { error } = await sb.from('surveys').update({ [col]: v }).eq('id', s.id);
+    if (error) { alert('저장하지 못했어요: ' + error.message); return false; }
+    s[col] = v; return true;
+  }
+  const just = new Set(); // 방금 누른 것은 새로고침 전까지 줄을 남겨서 바로 취소할 수 있게 함
+  function renderTodo() {
+    const box = $('#todo'), t = today(), week = today(7); if (!state.links) state.links = {};
+    const plus7 = (d) => new Date(Date.parse(d + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
+    const gap = (d) => Math.round((Date.parse(d) - Date.parse(t)) / 864e5), md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+    const after = [], before = [];
+    for (const s of state.surveys) {
+      if (!s.consult_date || !/^오프라인/.test(s.service || '') || state.bookings[s.sheet_booking_no]?.status === '취소') continue;
+      const go = async () => { if (window.__nkFlush) await window.__nkFlush(); try { sessionStorage.removeItem('nk_tab'); } catch (e) {} state.current = s.id; renderList(); await renderDetail(s.id); $('#detail').scrollIntoView({ block: 'start' }); };
+      const row = { name: s.name, date: s.consult_date, time: s.consult_time, prod: prodName(s), go, chips: [] };
+      if (s.consult_date < t) {
+        for (const k of ['report', 'photo']) if ((k === 'report' || /촬영/.test(s.service)) && (!s[DONE[k][0]] || just.has(s.id + k))) row.chips.push({ s, k });
+        if (row.chips.length) after.push({ ...row, due: plus7(s.consult_date) });
+      } else if (s.consult_date <= week) {
+        if (!s.shop_area) row.chips.push({ t: '진행 장소 정하기', go });
+        if (!state.onsite[s.id]?.report?.pre_at) row.chips.push({ t: '사전리포트 만들기', go });
+        else if (!state.links[s.id]) row.chips.push({ t: '사전리포트 링크 보내기', go });
+        if (row.chips.length) before.push({ ...row, due: s.consult_date });
+      }
+    }
+    for (const b of waiting()) if (b.consult_date <= week && /^오프라인/.test(b.service || '오프라인')) {
+      const go = async () => { if (window.__nkFlush) await window.__nkFlush(); state.current = null; state.waitNo = b.booking_no; renderList(); showWaiting(b); $('#detail').scrollIntoView({ block: 'start' }); };
+      before.push({ name: b.name || '이름 없음', date: b.consult_date, time: b.consult_time, prod: prodName(b), due: b.consult_date, go, chips: [{ t: b.survey_done === '작성 완료' ? '설문을 페이지에 연결하기' : '사전질문지 받기', go }, ...(b.shop_area ? [] : [{ t: '진행 장소 정하기', go }])] });
+    }
+    const sort = (L) => L.sort((x, y) => (x.due + (x.time || '99')).localeCompare(y.due + (y.time || '99')));
+    sort(after); sort(before);
+    const open = (r) => r.chips.some((c) => !c.k || !c.s[DONE[c.k][0]]), A = after.filter(open), n = A.length + before.length;
+    const late = A.filter((r) => r.due < t).length, now = A.filter((r) => r.due === t).length;
+    let fold = false; try { fold = localStorage.getItem('nk-todo-fold') === '1'; } catch (e) {}
+    const h = el('button', 'todo-h'); h.type = 'button'; h.setAttribute('aria-expanded', String(!fold));
+    h.append(el('h2', null, `할 일 ${n}명`)); if (late) h.append(el('span', 'pill bad', `마감 지남 ${late}명`)); if (now) h.append(el('span', 'pill bad', `오늘 마감 ${now}명`)); h.append(el('span', 'cap', fold ? '펼치기 ▾' : '접기 ▴'));
+    h.onclick = () => { try { localStorage.setItem('nk-todo-fold', fold ? '0' : '1'); } catch (e) {} renderTodo(); };
+    box.replaceChildren(h); box.hidden = false; if (fold) return;
+    const line = (r, isAfter) => {
+      const g = gap(r.due), w = el('div', 'todo-r');
+      const d = el('span', 'todo-d ' + (!open(r) ? 'ok' : g <= 0 ? 'bad' : g <= 2 ? 'warn' : 'muted'), !open(r) ? '완료' : isAfter ? (g < 0 ? `${-g}일 지남` : g === 0 ? '오늘까지' : g === 1 ? '내일까지' : `${md(r.due)}까지`) : g === 0 ? '오늘' : g === 1 ? '내일' : `${g}일 뒤`);
+      const nm = el('button', 'todo-n'); nm.type = 'button'; nm.append(el('b', null, r.name), el('span', 'cap', ` ${md(r.date)} ${r.time || ''} · ${r.prod}`)); nm.onclick = r.go;
+      const c = el('div', 'todo-c');
+      r.chips.forEach((x) => {
+        const b = el('button'); b.type = 'button'; c.append(b);
+        if (!x.k) { b.textContent = x.t + ' →'; b.onclick = x.go; return; }
+        const on = !!x.s[DONE[x.k][0]]; b.textContent = on ? `✓ ${DONE[x.k][1]}함 · 취소` : `☐ ${DONE[x.k][1]}`; if (on) b.className = 'done';
+        b.setAttribute('aria-label', `${r.name} ${DONE[x.k][1]} ${on ? '취소' : '완료로 표시'}`);
+        b.onclick = async () => { b.disabled = true; if (await markDone(x.s, x.k, !on)) { just.add(x.s.id + x.k); renderList(); if (state.current === x.s.id) document.dispatchEvent(new Event('nk-done')); } else b.disabled = false; };
+      });
+      w.append(d, nm, c); return w;
+    };
+    const G = el('div', 'todo-g');
+    const col = (title, note, L, isAfter, none) => { const c = el('div'); c.append(el('h3', null, title), el('p', 'cap', note)); c.lastChild.style.marginBottom = '8px'; if (!L.length) c.append(el('p', 'cap', none)); L.forEach((r) => c.append(line(r, isAfter))); G.append(c); };
+    col(`컨설팅 뒤에 보낼 것 ${A.length}명`, '마감은 컨설팅 7일 뒤예요. 보냈으면 눌러서 완료로 바꾸세요.', after, true, '모두 보냈어요.');
+    col(`컨설팅 전에 준비할 것 ${before.length}명`, '7일 안에 있는 예약만 보여요. 준비가 끝나면 저절로 사라져요.', before, false, '준비가 모두 끝났어요.');
+    box.append(G);
   }
 
   // 시트의 서비스 이름 → 상품 이름
@@ -1587,16 +1660,14 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       $('#detail [data-f="metamsg"]').textContent = r.ok ? '요청했어요. 1~3분 뒤 자동으로 바뀌어요.' : '요청 실패 (' + r.status + ')';
     };
     $('#detail [data-act="save-onsite"]').onclick = saveOnsite;
-    { // 리포트 전달 여부 표시 (대표님이 직접 누름)
-      const sv = state.surveys.find((x) => x.id === id), mb = $('#detail [data-act="mark-sent"]');
-      const paint = () => { const d = sv.report_sent_at; mb.textContent = d ? `✓ 리포트 전달함 (${new Date(d).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}) · 취소` : '리포트 전달 완료로 표시'; mb.classList.toggle('primary', false); };
-      paint();
+    for (const [k, act] of [['report', 'mark-sent'], ['photo', 'mark-photo']]) { // 리포트 · 보정본 전달 여부 표시 (대표님이 직접 누름)
+      const cur = () => state.surveys.find((x) => x.id === id), mb = detail.querySelector(`[data-act="${act}"]`), col = DONE[k][0];
+      const paint = () => { const d = cur()?.[col]; mb.hidden = k === 'photo' && !/촬영/.test(cur()?.service || ''); mb.textContent = d ? `✓ ${DONE[k][1]}함${k === 'report' ? ` (${new Date(d).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })})` : ''} · 취소` : `${DONE[k][1]} 완료로 표시`; };
+      paint(); document.addEventListener('nk-done', function f() { if (!mb.isConnected) document.removeEventListener('nk-done', f); else paint(); });
       mb.onclick = async () => {
-        if (sv.report_sent_at && !confirm('전달 완료 표시를 취소할까요?')) return;
-        const v = sv.report_sent_at ? null : new Date().toISOString();
-        mb.disabled = true; const { error } = await sb.from('surveys').update({ report_sent_at: v }).eq('id', id); mb.disabled = false;
-        if (error) { alert('저장하지 못했어요: ' + error.message); return; }
-        sv.report_sent_at = v; paint(); renderList();
+        if (cur()[col] && !confirm('전달 완료 표시를 취소할까요?')) return;
+        mb.disabled = true; const ok = await markDone(cur(), k, !cur()[col]); mb.disabled = false;
+        if (ok) { paint(); renderList(); }
       };
     }
     { // 고객에게 보내는 링크: 주소는 하나, 사전 · 최종은 대표님이 고른 대로 보임
@@ -1641,7 +1712,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         const q = L ? sb.from('report_links').update({ mode: m, updated_at: now }).eq('survey_id', id) : sb.from('report_links').insert({ survey_id: id, token, mode: m });
         const { data, error } = await q.select().maybeSingle();
         if (error || !data) { paint(); say('⚠ 바꾸지 못했어요: ' + (error?.message || '다시 눌러 주세요.')); return; }
-        const made = !L; L = data; paint(); say(wrote + (m === 'off' ? '닫았어요.' : made ? '링크를 만들었어요. "링크 복사"를 눌러 보내세요.' : `이제 같은 링크에서 ${NAME[m]}가 보여요.`));
+        const made = !L; L = data; state.links[id] = data.mode; renderTodo(); paint(); say(wrote + (m === 'off' ? '닫았어요.' : made ? '링크를 만들었어요. "링크 복사"를 눌러 보내세요.' : `이제 같은 링크에서 ${NAME[m]}가 보여요.`));
       };
       (async () => { const { data, error } = await sb.from('report_links').select('*').eq('survey_id', id).maybeSingle(); if (error) { box.replaceChildren(el('p', 'cap', '⚠ 고객 링크를 불러오지 못했어요. 새로고침해 주세요.')); return; } L = data; paint(); })();
     }
