@@ -289,12 +289,29 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const { data: adm } = await sb.from('admins').select('user_id').eq('user_id', session.user.id);
     if (!adm || !adm.length) { $('#noadmin').hidden = false; return; }
     $('#app').hidden = false; $('#listbar').hidden = false;
-    addBackup(); addSheetLink();
+    addBackup(); addSheetLink(); watchVersion();
     setInterval(() => { if (!document.hidden) loadAll(true); }, 10 * 60000); // 시트 예약이 바뀐 것을 목록에 반영
     let hide = false; try { hide = localStorage.getItem('nk-list-hidden') === '1'; } catch {}
     setList(hide);
     await loadAll();
     subscribe();
+  }
+  // 사이트가 새로 바뀌었는데 예전 화면을 계속 쓰고 있으면 위에 알림을 띄움 (예전 화면이 새 내용을 지우는 일을 막으려고, 2026-12-02)
+  function watchVersion() {
+    const mine = [...document.scripts].filter((x) => !x.src).map((x) => x.textContent.trim()).sort((a, b) => b.length - a.length)[0]; let last = Date.now();
+    const look = async () => {
+      if (document.hidden || Date.now() - last < 60000 || $('#nkNew')) return; last = Date.now();
+      try {
+        const r = await fetch('admin.html?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const x = (await r.text()).replace(/
+/g, '
+');
+        if (!/id="nkReload"/.test(x) || x.includes(mine)) return;
+        const bar = el('div'); bar.id = 'nkNew'; bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;background:#7a5a43;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap';
+        const b = el('button', 'btn', '새로고침'); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await window.__nkBeforeReload?.(); } catch (e) {} location.reload(); };
+        bar.append(el('span', null, '관리자 화면이 새로 바뀌었어요. 새로고침하고 써 주세요.'), b); document.body.append(bar);
+      } catch (e) {}
+    };
+    setInterval(look, 3 * 60000); document.addEventListener('visibilitychange', look);
   }
   // 고객 목록 숨기기/보이기 (이 기기에서 기억)
   function setList(hide) {
@@ -1397,7 +1414,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       root.querySelectorAll('[data-on]').forEach((i) => { row[i.dataset.on] = i.value === '' ? null : (i.type === 'number' ? parseFloat(i.value) : i.value); });
       root.querySelectorAll('[data-pick]').forEach((r) => { row[r.dataset.pick] = r.querySelector('.chip[aria-pressed="true"]')?.textContent || null; });
       row.color = ['color_chroma', 'color_value', 'color_clarity', 'color_temp'].map((k) => row[k]).filter(Boolean).join(' · ') || null;
-      const out = { face: rep.face, body_photo: rep.body_photo, glass_photos: rep.glass_photos, tag_photos: rep.tag_photos, shop_photos: rep.shop_photos, ai_notes: rep.ai_notes, hm_brief: rep.hm_brief, ai_last: rep.ai_last, glasses_rec: rep.glasses_rec || [], glasses_rec_why: rep.glasses_rec_why || [], glasses_when: rep.glasses_when || null, pre_imgs: rep.pre_imgs || {}, pre_hair: rep.pre_hair || [], hair_guide: rep.hair_guide || undefined, mk_guide: rep.mk_guide || undefined, guide_edited: rep.guide_edited || undefined, hair_rank: (rep.hair_rank || []).length ? rep.hair_rank : undefined, pre_at: rep.pre_at || null, face_shape_note: rep.face_shape_note || '', face_ratio_note: rep.face_ratio_note || '', image_why: rep.image_why || '', top_why: rep.top_why || '', bottom_why: rep.bottom_why || '', outer_why: rep.outer_why || '', pre_summary: rep.pre_summary || '', confirmed: rep.confirmed, pre_pick: rep.pre_pick, outfits: (rep.outfits || []).filter((o) => o.title || o.own || o.note || (o.items || []).length) };
+      const out = { ...rep, face: rep.face, body_photo: rep.body_photo, glass_photos: rep.glass_photos, tag_photos: rep.tag_photos, shop_photos: rep.shop_photos, ai_notes: rep.ai_notes, hm_brief: rep.hm_brief, ai_last: rep.ai_last, glasses_rec: rep.glasses_rec || [], glasses_rec_why: rep.glasses_rec_why || [], glasses_when: rep.glasses_when || null, pre_imgs: rep.pre_imgs || {}, pre_hair: rep.pre_hair || [], hair_guide: rep.hair_guide || undefined, mk_guide: rep.mk_guide || undefined, guide_edited: rep.guide_edited || undefined, hair_rank: (rep.hair_rank || []).length ? rep.hair_rank : undefined, pre_at: rep.pre_at || null, face_shape_note: rep.face_shape_note || '', face_ratio_note: rep.face_ratio_note || '', image_why: rep.image_why || '', top_why: rep.top_why || '', bottom_why: rep.bottom_why || '', outer_why: rep.outer_why || '', pre_summary: rep.pre_summary || '', confirmed: rep.confirmed, pre_pick: rep.pre_pick, outfits: (rep.outfits || []).filter((o) => o.title || o.own || o.note || (o.items || []).length) };
       root.querySelectorAll('[data-rkey]').forEach((r) => { const v = [...r.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.textContent); out[r.dataset.rkey] = r.dataset.multi ? v : (v[0] || null); });
       out.glasses = {}; R.GLASSES.forEach(([k]) => { out.glasses[k] = out['g_' + k]; delete out['g_' + k]; });
       root.querySelectorAll('[data-rtxt]').forEach((i) => { out[i.dataset.rtxt] = i.value.trim(); });
