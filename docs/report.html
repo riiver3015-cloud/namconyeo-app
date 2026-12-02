@@ -818,7 +818,7 @@ if (PDF_MODE) {
   if (FIT) {
     const mm = el('div'); mm.style.height = '297mm'; document.body.append(mm); const A4 = mm.getBoundingClientRect().height; mm.remove();
     out.querySelectorAll('.page[data-grow]').forEach((p) => {
-      const free = () => { const L = [...p.children].filter((x) => x.offsetHeight && !x.classList.contains('noprint')); return p.getBoundingClientRect().top + A4 - parseFloat(getComputedStyle(p).paddingBottom) - L[L.length - 1].getBoundingClientRect().bottom - 2; };
+      const free = () => { const L = [...p.children].filter((x) => x.offsetHeight && !x.classList.contains('noprint')); return p.getBoundingClientRect().top + A4 - parseFloat(getComputedStyle(p).paddingBottom) - L[L.length - 1].getBoundingClientRect().bottom - parseFloat(getComputedStyle(L[L.length - 1]).marginBottom) - 2; };
       p.querySelectorAll('.growimg').forEach((g) => { const ims = [...g.querySelectorAll('img')]; if (!ims.length) return; if (g.classList.contains('pair4')) g.style.width = '100%'; const nr = new Set(ims.map((x) => Math.round(x.getBoundingClientRect().top / 8))).size, h = ims[0].clientHeight, f = free(); if (f >= 0 && f < 8) return; const nh = Math.max(h * .7, h + Math.min(f / nr, h * .3)); ims.forEach((x) => { x.style.aspectRatio = 'auto'; x.style.height = Math.floor(nh) + 'px'; }); for (let k = 0; k < 40 && free() < 0; k++) ims.forEach((x) => { x.style.height = parseFloat(x.style.height) - 2 + 'px'; }); });
       const rs = [...p.querySelectorAll('table tr:not(.th), .hgsteps > li')].filter((x) => !x.closest('.hgcard')), f = free(); if (rs.length && f > 8) {
         const ex = Math.min(f / rs.length, 80); const hs = rs.map((x) => x.getBoundingClientRect().height);
