@@ -839,7 +839,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       pickRow.dataset.order = [].concat(rep.hair_pick || []).join('|');
       pickRow.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; setTimeout(() => { const on = [...pickRow.querySelectorAll('.chip[aria-pressed="true"]')].map((x) => x.textContent); const old = (pickRow.dataset.order || '').split('|').filter((x) => on.includes(x)); pickRow.dataset.order = [...old, ...on.filter((x) => !old.includes(x))].join('|'); }, 0); });
     } else s8.append(el('p', 'cap', '추천 헤어스타일 · 추천 손질 아이템은 헤어 선생님이, 베이스 · 컨실러 · 립 제품은 메이크업 선생님이 고정 링크에서 골라요. "헤어·메이크업 결과" 칸에서 볼 수 있어요.'));
-    s8.append(el('p', 'cap', '어울리는 이유 · 요청법' + (isHM ? ' · 손질법' : '') + '은 "끝난 뒤"의 "✨ 최종 리포트 완성하기"가 써요. 고쳐 쓴 칸은 그대로 둬요.'));
+    s8.append(el('p', 'cap', '어울리는 이유 · 요청법' + (isHM ? ' · 손질법' : '') + '은 "컨설팅 후반"의 "✨ 최종 리포트 완성하기"가 써요. 고쳐 쓴 칸은 그대로 둬요.'));
     txt(s8, 'hair_request', '요청법 — 미용실에서 이렇게 말하기 (리포트에 나가요)', '예) 옆머리 볼륨 살려주세요', true);
     if (isHM) {
       s8.append(el('p', 'sub', '올인원 추가 — 헤어 (사전 A · 최종 B)'));
@@ -849,13 +849,13 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       txt(s8, 'mk_steps', '맞춤 메이크업 순서', '예) 1. 스킨·로션  2. 쿠션 얇게  3. 컨실러 톡톡  4. 눈썹 빈 곳  5. 립밤', true);
     }
     // 향수 (코디·올인원 공통, 리포트에 그대로 나감) — "✨ 리포트 완성하기"가 대표님 향수 기준으로 씀
-    const pfBox = el('div', 'repbox'); pfBox.append(el('p', 'sub', '향수'), el('p', 'cap', '"끝난 뒤"의 "✨ 최종 리포트 완성하기"가 향수 3개를 리포트 문구로 써요. 고쳐 쓴 그대로 리포트에 나가요.'));
+    const pfBox = el('div', 'repbox'); pfBox.append(el('p', 'sub', '향수'), el('p', 'cap', '"컨설팅 후반"의 "✨ 최종 리포트 완성하기"가 향수 3개를 리포트 문구로 써요. 고쳐 쓴 그대로 리포트에 나가요.'));
     { const ta = txt(pfBox, 'pf_text', '향수 추천 문구 (리포트용)', '', true); ta.rows = 12; }
     // 9. 스타일 방향성
     const s9s = step(9, '스타일 방향성 (상의 · 하의 · 아우터)', '여러 개 골라도 돼요.');
     R.STYLE.forEach(([group, rows]) => { s9s.append(el('p', 'sub', group)); rows.forEach(([k, l, opts]) => chipRow(s9s, k, l, opts, true, rep[k])); });
     // 10. 구매한 옷
-    const sTag = step(17, '산 옷 택 사진 찍기', '글로 옮기는 건 끝난 뒤에 AI가 해요. 지금은 찍기만 하세요.');
+    const sTag = step(17, '산 옷 택 사진 찍기', '매장에서는 찍기만 하세요. 글로 옮기는 건 아래 "택 읽기"를 누르면 AI가 해요.');
     gallery(sTag, rep.tag_photos, 'tag', '택 사진');
     const s9 = step(10, '구매 리스트 · 옷 사진 · 코디');
     txt(sTag, 'tag_memo', '택 사진 없는 옷 메모', '예) 쿠에른 런던 7번 첼시부츠 260 29.8만', true);
@@ -866,7 +866,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     s9.append(el('p', 'sub', '구매 리스트 (리포트에 나가는 목록)'), el('p', 'cap', '택 사진·메모를 넣고 "택 읽기"를 누르면 AI가 아래에 덧붙여요. 이미 있는 줄은 그대로 두고 새 옷만 추가해요. 틀린 칸은 직접 고치세요. 팁을 적으면 아이템별 TIP으로 나가요.'));
     const buyBox = el('div'); buyBox.style.cssText = 'display:flex;flex-direction:column;gap:8px'; s9.append(buyBox);
     let redrawBoard = () => {}; // 아래 코디 보드가 만들어지면 바뀜
-    // 착장 사진에서 옷 부분만 잘라 구매한 옷 사진으로 쓰기 (당일에 찍은 착장 사진 또는 휴대폰 사진)
+    // 착장 사진에서 옷 부분만 잘라 구매한 옷 사진으로 쓰기 (착장 사진 또는 휴대폰 사진)
     const cropPick = () => new Promise((done) => {
       const bg = el('div'); bg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px';
       const box = el('div'); box.style.cssText = 'background:var(--panel);color:var(--fg);border-radius:12px;padding:14px;width:100%;max-width:620px;max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:10px';
@@ -894,7 +894,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       };
       oi.onchange = () => { if (oi.files[0]) show(oi.files[0]); };
       signed(rep.shop_photos).then((urls) => {
-        if (!rep.shop_photos.length) { strip.append(el('span', 'cap', '당일에 찍은 착장 사진이 없어요. "다른 사진 고르기"로 휴대폰 사진을 골라 주세요.')); return; }
+        if (!rep.shop_photos.length) { strip.append(el('span', 'cap', '올린 착장 사진이 없어요. "다른 사진 고르기"로 휴대폰 사진을 골라 주세요.')); return; }
         rep.shop_photos.forEach((p, i) => { const b = el('button'); b.type = 'button'; b.style.cssText = 'flex:none;padding:0;border:2px solid var(--line);border-radius:6px;background:none;cursor:pointer;line-height:0';
           const im = el('img'); im.src = urls[p] || ''; im.alt = `코디 사진 ${i + 1}`; im.style.cssText = 'width:56px;height:72px;object-fit:cover;border-radius:4px'; b.append(im);
           b.onclick = () => { strip.querySelectorAll('button').forEach((x) => { x.style.borderColor = x === b ? 'var(--accent)' : 'var(--line)'; }); show(urls[p]); }; strip.append(b); });
@@ -1172,7 +1172,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     };
     if (isHM) {
       const box = f('hmbrief'); box.replaceChildren();
-      box.append(el('p', 'cap', '선생님이 고정 링크에서 고른 것과 코멘트가 여기 보여요. 고른 것은 리포트에 그대로 나가요. 리포트는 현장 기록 "끝난 뒤"의 "✨ 최종 리포트 완성하기"로 만들어요.'));
+      box.append(el('p', 'cap', '선생님이 고정 링크에서 고른 것과 코멘트가 여기 보여요. 고른 것은 리포트에 그대로 나가요. 리포트는 현장 기록 "컨설팅 후반"의 "✨ 최종 리포트 완성하기"로 만들어요.'));
       const pickBox = el('div'); const cmtBox = el('div'); box.append(pickBox, cmtBox); cmtBoxes.push(cmtBox);
       (async () => {
         const { data } = await sb.from('stylist_picks').select('*').eq('survey_id', id);
@@ -1269,7 +1269,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       return r.t;
     };
 
-    // ===== 세 묶음으로 나누기: ① 컨설팅 전 ② 당일 ③ 끝난 뒤 (칸은 하나씩만 있고 자리만 옮김 — 저장 방식은 그대로) =====
+    // ===== 세 묶음으로 나누기: ① 컨설팅 전 ② 컨설팅 초반 ③ 컨설팅 후반 (칸은 하나씩만 있고 자리만 옮김 — 저장 방식은 그대로) =====
     rep.confirmed = rep.confirmed || {}; // 당일 확정한 시각 (body · bone · color · image · style)
     rep.pre_pick = rep.pre_pick || {}; // 당일에 처음 손대기 직전의 값 = 사전 예상 (나중에 "사전과 달라진 점"에 씀)
     const wrap = (li) => { const d = el('div', 'cbody'); [...li.children].slice(1).filter((c) => !c.classList.contains('ainote')).forEach((c) => d.append(c)); li.append(d); return d; };
@@ -1287,7 +1287,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const missing = () => (legacy() ? [] : CONF.filter((c) => !rep.confirmed[c.k]).map((c) => c.label));
     let phase = (state.phase || (state.phase = {}))[id] || (!s.consult_date || s.consult_date > today() ? 1 : s.consult_date === today() ? 2 : 3);
     // ① 추천 안경 · 쇼핑 계획
-    const sRec = step(12, '추천 안경 (사전 리포트)', '고객이 쓴 실제 사진은 당일에 찍어요. 순위가 다르면 "위로"를 누르세요.'); const recBox = el('div', 'repbox'); recBox.style.marginTop = '0'; sRec.append(recBox);
+    const sRec = step(12, '추천 안경 (사전 리포트)', '순위가 다르면 "위로"를 누르세요.'); const recBox = el('div', 'repbox'); recBox.style.marginTop = '0'; sRec.append(recBox);
     const paintRec = () => {
       recBox.replaceChildren(); const L = rep.glasses_rec || [];
       if (!L.length) { recBox.append(el('p', 'cap', '아직 없어요. "사전 리포트 만들기"를 누르면 AI가 순위와 이유를 채워요.')); return; }
@@ -1297,7 +1297,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         recBox.append(r); if ((rep.glasses_rec_why || [])[i]) recBox.append(el('p', 'cap', rep.glasses_rec_why[i]));
       });
     };
-    const sShop = step(13, '쇼핑 계획 (사전 리포트)', '볼 순서 · 예산 · 브랜드예요. 당일 화면 맨 위에도 보여요.'); sShop.append(shopBox);
+    const sShop = step(13, '쇼핑 계획 (사전 리포트)', '볼 순서 · 예산 · 브랜드예요. "컨설팅 초반" 맨 위에도 보여요.'); sShop.append(shopBox);
     // ② 쇼핑 계획 보기 · 진단 확정
     const sPlan = step(14, '오늘 쇼핑 계획'); const dayPlan = el('ol', 'shopview'); sPlan.append(dayPlan);
     const paintPlan = () => {
@@ -1346,7 +1346,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // ③ 리포트 글
     const sText = step(16, '리포트 글', '비워 두면 아래 "최종 리포트 완성하기"가 공식과 향수를 써요.'); sText.append(fBox, pfBox);
     // 스타일 방향성은 ①에 안 보임: 칸은 숨은 자리에 두고 ②의 진단 확정에서만 봄. 올인원 헤어 · 메이크업 글은 ③ 맨 아래에 접어 둠
-    const PH = { 1: [s2, s3, s5, s6, sRec, ...(isHM ? [] : [s8]), sShop], 2: [s1, sConf, s7, sTag, s10], 3: [s9, sText] };
+    // 안경 씌워 찍기(s7)는 안 씀 (대표 결정, 2026-12-02): 예전에 올린 사진 · 순위가 지워지지 않게 숨은 자리에만 둠
+    const PH = { 1: [s2, s3, s5, s6, sRec, ...(isHM ? [] : [s8]), sShop], 2: [s1, sConf], 3: [sTag, s10, s9, sText] };
     f('ph1').append(aiLi, ...PH[1]); f('ph2').append(sPlan, ...PH[2], s4); f('ph3').append(...PH[3]);
     if (isHM) { const d = el('details'), b = wrap(s8); d.append(el('summary', 'cap', '리포트에 나가는 요청법 · 손질법 · 메이크업 순서를 고칠 때만 펼치세요'), b); d.firstChild.style.cursor = 'pointer'; s8.append(d); s8.querySelector('.num').remove(); f('ph3').append(s8); }
     for (const L of Object.values(PH)) L.forEach((li, i) => { li.querySelector('.num').textContent = String(i + 1); });
@@ -1356,7 +1357,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       phase = state.phase[id] = n; for (const [k, b] of Object.entries(phBtn)) b.setAttribute('aria-selected', String(+k === n));
       root.querySelectorAll('[data-ph]').forEach((x) => { x.hidden = +x.dataset.ph !== n; }); paintPlan(); paintConf();
     };
-    [[1, '① 컨설팅 전'], [2, '② 당일'], [3, '③ 끝난 뒤']].forEach(([n, label]) => { const b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.append(el('span', null, label), el('small')); b.onclick = () => { setPhase(n); progress(collect()); }; phBtn[n] = b; f('phases').append(b); });
+    [[1, '① 컨설팅 전'], [2, '② 컨설팅 초반'], [3, '③ 컨설팅 후반']].forEach(([n, label]) => { const b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.append(el('span', null, label), el('small')); b.onclick = () => { setPhase(n); progress(collect()); }; phBtn[n] = b; f('phases').append(b); });
 
     // 모으기 + 진행 표시 + 자동 저장
     const collect = () => {
@@ -1382,11 +1383,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       return row;
     };
     const progress = (row) => {
-      const r = row.report, any = (a) => Object.values(a || {}).some(Boolean);
+      const r = row.report;
       const ok = new Map([
         [s2, !!row.body_type], [s3, !!row.bone], [s5, !!row.color_temp], [s6, (r.image || []).length > 0], [sRec, (rep.glasses_rec || []).length > 0],
         [s8, R.HAIR.some(([k]) => r[k]) || !!r.hair_style], [s9s, R.STYLE.some(([, rows]) => rows.some(([k]) => (r[k] || []).length))], [sShop, !!r.pre_shop || window.NK_SHOP_LINES(p?.plan).length > 0],
-        [s1, row.shoulder != null && row.waist != null && row.hip != null], [sConf, !missing().length], [s7, any(r.glasses)], [sTag, r.tag_photos.length > 0 || !!r.tag_memo || (r.purchases || []).length > 0], [s10, r.shop_photos.length > 0],
+        [s1, row.shoulder != null && row.waist != null && row.hip != null], [sConf, !missing().length], [sTag, r.tag_photos.length > 0 || !!r.tag_memo || (r.purchases || []).length > 0], [s10, r.shop_photos.length > 0],
         [s9, (r.purchases || []).length > 0], [sText, (r.formulas || []).length > 0],
       ]);
       for (const [k, L] of Object.entries(PH)) {
