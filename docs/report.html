@@ -89,6 +89,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 /* 착장 콜라주: 빈칸 없이 */
 .collage { display:flex; flex-direction:column; gap:3px; } .collage > div { display:flex; gap:3px; } .collage figure { flex:1 1 0; min-width:0; } .collage figure img, body.web .collage figure img { width:100%; height:100%; object-fit:cover; object-position:50% 25%; border-radius:0; }
 table.buy td.pic { width:1%; text-align:center; } table.buy td.pic img { width:44px; height:44px; object-fit:contain; display:block; margin:0 auto; background:#fff; }
+table.route td, table.pick td { padding:7px 10px; vertical-align:middle; } table.route td.no { width:38px; text-align:center; font-weight:700; color:var(--brown); } table.route tr.th td, table.pick tr.th td { background:#f3ede6; font-weight:700; font-size:.88rem; padding:5px 10px; } table.route .st { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; } table.route .st small, table.pick small { color:var(--muted); font-size:.8rem; } table.route .goal { font-size:.88rem; margin-top:2px; } table.route .its { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; } table.route .its span { background:#f3ede6; border-radius:6px; padding:1px 8px; font-size:.8rem; } .tag-fit { border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:0 8px; font-size:.72rem; } .tag-buy { background:var(--brown); color:#fff; border-radius:999px; padding:1px 8px; font-size:.72rem; } table.pick .why2 { font-size:.82rem; color:var(--muted); margin-top:1px; } table.pick td.wh { width:30%; text-align:right; font-size:.84rem; } table.pick td.wh small { display:block; }
 table.tips td { padding:6px 10px; } table.tips td.k { width:31%; word-break:keep-all; }
 /* 헤어 가이드 */
 .hgwin { overflow:hidden; border-radius:6px; aspect-ratio:1/1; background:#f1ede7; } .hgwin img { width:100%; height:100%; object-fit:cover; object-position:50% 20%; border-radius:0; }
@@ -140,7 +141,7 @@ body.web .synth.pair4, body.web .facepair, body.web .grid.one { width:100%; } bo
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=19"></script>
+<script src="nk-report.js?v=20"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -570,7 +571,27 @@ if (PDF_MODE) {
     if (rows.length) table(p7, rows);
     perfume(p7);
   }
-  if (PRE) { // 쇼핑 계획 (공통, 사전 리포트만): 대표님이 고친 글 → 없으면 AI 계획서에서 골라 만든 줄
+  const SP = PRE && window.NK_SHOP_PLAN(rep.pre_shop);
+  if (SP) { // 쇼핑 계획: 매장별로 적은 것 → 동선 장 + 아이템별 장 (대표님 방식, 2026-12-03)
+    const bud = s.budget ? (s.budget.match(/\((.+)\)/) || [, s.budget])[1].replace(/총 예산 : /, '') : '';
+    const p1 = page(); head(p1, '쇼핑 계획', '오늘의 동선'); p1.dataset.grow = '1'; p1.dataset.keep = '1';
+    const t1 = el('table', 'route'); let fl = null; const span = (t, v) => { const tr = el('tr', 'th'), td = el('td', null, v); td.colSpan = 2; tr.append(td); t.append(tr); };
+    SP.stops.forEach((x, i) => {
+      if (x.floor && x.floor !== fl) { fl = x.floor; span(t1, fl); }
+      const tr = el('tr'), td = el('td'), st = el('div', 'st'); st.append(el('b', null, x.store), el('span', x.fit ? 'tag-fit' : 'tag-buy', x.fit ? '입어 보기 위주' : '구매 위주')); if (x.time) st.append(el('small', null, x.time)); td.append(st);
+      if (x.goal) td.append(el('div', 'goal', x.goal));
+      const its = el('div', 'its'); x.items.forEach((y) => its.append(el('span', null, y.name))); td.append(its); tr.append(el('td', 'no', String(i + 1)), td); t1.append(tr);
+    });
+    p1.append(t1, el('p', 'note', '매장 상황에 따라 순서와 시간은 당일에 조금 바뀔 수 있어요.'));
+    const p2 = page(); head(p2, '쇼핑 계획', '아이템별로 보기'); p2.dataset.grow = '1'; p2.dataset.keep = '1';
+    const t2 = el('table', 'pick'), all = SP.stops.flatMap((x) => x.items.map((y) => ({ ...y, x })));
+    [...new Set(['신발', '바지', '상의', '아우터', ...all.map((y) => y.kind)])].forEach((k) => {
+      const L = all.filter((y) => y.kind === k); if (!L.length) return; span(t2, k);
+      L.forEach((y) => { const tr = el('tr'), a = el('td'), b = el('td', 'wh'); a.append(el('b', null, y.name)); if (y.color) a.append(' ', el('small', null, y.color)); if (y.why) a.append(el('div', 'why2', y.why)); b.append(el('span', null, y.x.store + (y.x.fit ? ' (입어 보기)' : ''))); if (y.price) b.append(el('small', null, y.price)); tr.append(a, b); t2.append(tr); });
+    });
+    p2.append(t2); if (SP.notes.length) { hd(p2, '갖고 계신 옷은 이렇게 써요'); p2.append(el('p', 'pftext', SP.notes.join('\n'))); }
+    p2.append(el('p', 'note', `모두 사는 목록이 아니라 입어 볼 후보예요. ${bud ? `의류 구매 예산(${bud}) 안에서 ` : '예산 안에서 '}가장 잘 맞는 것부터 골라요. 가격은 예상이고, 재고와 핏에 따라 바뀔 수 있어요.`));
+  } else if (PRE) { // 쇼핑 계획 (공통, 사전 리포트만): 대표님이 고친 글 → 없으면 AI 계획서에서 골라 만든 줄
     const ls = (String(rep.pre_shop || '').trim() ? rep.pre_shop.split('\n') : window.NK_SHOP_LINES(P)).map((l) => l.split('|').map((x) => x.trim())).filter((c) => c[0]);
     if (ls.length) {
       const ps = page(); head(ps, '쇼핑 계획'); ps.dataset.grow = '1'; hd(ps, '이 순서로 함께 볼 거예요');
