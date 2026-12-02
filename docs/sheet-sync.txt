@@ -1,6 +1,8 @@
 /**
- * 남코녀 예약 자동 반영: 이 시트의 "예약" 탭을 10분마다 namconyeo.com 관리자 화면으로 보냅니다.
- * 시트 내용은 읽기만 하고 바꾸지 않습니다.
+ * 남코녀 시트 ↔ 관리자 화면 자동 반영 (10분마다)
+ * 시트 → 페이지: 예약 탭의 날짜, 시간, 서비스, 진행 장소, 진행 상태
+ * 페이지 → 시트: 예약 탭의 사전질문지 작성, 리포트 전달, 구매한 아이템, 쇼핑 결제액 (이 네 칸만)
+ * 대표님이 직접 적은 구매한 아이템·쇼핑 결제액은 바꾸지 않습니다. 빈칸이거나 이 프로그램이 적은 칸만 적습니다.
  * 처음 한 번만: 위쪽 함수 목록에서 nkSetup 을 고르고 "실행"을 누르세요.
  * @OnlyCurrentDoc
  */
@@ -40,38 +42,54 @@ function nkSync() {
       return '반영 실패: ' + (e.message || e);
     }
     if (!res.ok) return '반영 멈춤: ' + res.msg;
-    return '반영 완료: 예약 ' + res.rows + '건 확인, 고객 ' + res.updated + '명 일정 바뀜';
+    var wrote;
+    try {
+      wrote = nkWrite(res.push || []);
+      nkSend({ p_secret: NK_SECRET, p_count: wrote.length, p_names: wrote.slice(0, 20).join(', ') }, 'sheet_pushed');
+    } catch (e) {
+      try { nkSend({ p_secret: NK_SECRET, p_rows: [], p_error: '시트에 적지 못했어요: ' + String(e.message || e) }); } catch (e2) {}
+      return '예약은 반영했지만 시트에 적지 못했어요: ' + (e.message || e);
+    }
+    return '반영 완료: 예약 ' + res.rows + '건 확인, 고객 ' + res.updated + '명 일정 바뀜, 시트 ' + wrote.length + '칸 적음';
   } finally {
     lock.releaseLock();
   }
 }
 
-function nkSend(body) {
-  var r = UrlFetchApp.fetch(NK_URL + '/rest/v1/rpc/sheet_sync', {
+function nkSend(body, fn) {
+  var r = UrlFetchApp.fetch(NK_URL + '/rest/v1/rpc/' + (fn || 'sheet_sync'), {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { apikey: NK_KEY, Authorization: 'Bearer ' + NK_KEY }, payload: JSON.stringify(body)
   });
   var code = r.getResponseCode();
   if (code === 401 || code === 403) throw new Error('연결 코드가 맞지 않아요. 관리자 화면에서 코드를 다시 만들어 붙여 넣어 주세요.');
   if (code >= 300) throw new Error('페이지가 받지 못했어요 (' + code + ') ' + r.getContentText().slice(0, 150));
-  return JSON.parse(r.getContentText());
+  var t = r.getContentText();
+  return t ? JSON.parse(t) : null;
 }
 
-function nkRows() {
-  var ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
-  var sh = ss.getSheetByName('예약');
+// 예약 탭에서 칸 이름으로 위치를 찾음 (칸 순서를 바꿔도 됨)
+function nkFind(need) {
+  var sh = SpreadsheetApp.getActive().getSheetByName('예약');
   if (!sh) throw new Error('"예약" 탭을 찾지 못했어요.');
-  var range = sh.getDataRange(), vals = range.getValues(), disp = range.getDisplayValues();
-  var clean = function (x) { return String(x == null ? '' : x).replace(/\s+/g, ''); };
+  var range = sh.getDataRange(), disp = range.getDisplayValues();
   var head = -1;
-  for (var i = 0; i < Math.min(10, disp.length); i++) if (disp[i].some(function (c) { return clean(c) === '예약번호'; })) { head = i; break; }
+  for (var i = 0; i < Math.min(10, disp.length); i++) if (disp[i].some(function (c) { return nkClean(c) === '예약번호'; })) { head = i; break; }
   if (head < 0) throw new Error('예약 탭에서 "예약번호" 칸을 찾지 못했어요.');
-  var names = disp[head].map(clean), col = {};
-  var need = { no: '예약번호', cno: '고객번호', name: '고객명', date: '코디날짜', time: '코디시간', service: '서비스', status: '진행상태', confirm: '일정확정', done: '사전질문지작성', area: '진행장소' };
+  var names = disp[head].map(nkClean), col = {};
   Object.keys(need).forEach(function (k) {
     col[k] = names.indexOf(need[k]);
     if (col[k] < 0) throw new Error('예약 탭에서 "' + need[k] + '" 칸을 찾지 못했어요. 칸 이름이 바뀌었는지 봐 주세요.');
   });
+  return { sh: sh, range: range, disp: disp, head: head, col: col };
+}
+
+function nkClean(x) { return String(x == null ? '' : x).replace(/\s+/g, ''); }
+
+function nkRows() {
+  var tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), clean = nkClean;
+  var need = { no: '예약번호', cno: '고객번호', name: '고객명', date: '코디날짜', time: '코디시간', service: '서비스', status: '진행상태', confirm: '일정확정', done: '사전질문지작성', area: '진행장소' };
+  var t = nkFind(need), disp = t.disp, col = t.col, head = t.head, vals = t.range.getValues();
   var out = [];
   for (var r = head + 1; r < disp.length; r++) {
     var d = disp[r], no = clean(d[col.no]).toUpperCase();
@@ -90,6 +108,69 @@ function nkRows() {
     });
   }
   return out;
+}
+
+// 페이지 결과를 예약 탭에 적음. 적은 칸의 목록을 돌려줌
+function nkWrite(push) {
+  var wrote = [];
+  if (!push.length) return wrote;
+  var t = nkFind({ no: '예약번호', done: '사전질문지작성', report: '리포트전달', items: '구매한아이템', paid: '쇼핑결제액' });
+  var vals = t.range.getValues(), props = PropertiesService.getDocumentProperties(), mem = props.getProperties();
+  var at = {};
+  for (var r = t.head + 1; r < t.disp.length; r++) { var n = nkClean(t.disp[r][t.col.no]).toUpperCase(); if (n) at[n] = r; }
+  push.forEach(function (x) {
+    var r = at[x.no]; if (r == null) return;
+    var key = 'nk_' + x.no, m = {}; try { m = JSON.parse(mem[key] || '{}'); } catch (e) {}
+    var before = JSON.stringify(m), d = t.disp[r];
+    var cell = function (k) { // 그사이 줄이 밀렸으면 적지 않음
+      if (nkClean(t.sh.getRange(r + 1, t.col.no + 1).getDisplayValue()).toUpperCase() !== x.no) return null;
+      return t.sh.getRange(r + 1, t.col[k] + 1);
+    };
+    var set = function (k, v, label) { var c = cell(k); if (!c) return false; c.setValue(v); wrote.push(x.no + ' ' + label); return true; };
+    // 상태 칸: 원래 들어 있던 수식을 기억해 두고 값을 적음
+    var mark = function (k, v, label) { var c = cell(k); if (!c) return; m[k] = c.getFormulaR1C1() || '-' + d[t.col[k]]; c.setValue(v); wrote.push(x.no + ' ' + label); };
+
+    if (x.done && nkClean(d[t.col.done]) === '작성전') mark('done', '작성 완료', '질문지');
+    var rep = nkClean(d[t.col.report]);
+    if (x.report && ['', '작성필요', '컨설팅전', '일정미정'].indexOf(rep) >= 0) mark('report', '전달 완료', '리포트');
+    else if (!x.report && m.report && rep === '전달완료') { // 페이지에서 전달 표시를 취소함 → 원래대로
+      var c = cell('report');
+      if (c) { if (m.report.charAt(0) === '=') c.setFormulaR1C1(m.report); else c.setValue(m.report.slice(1)); delete m.report; wrote.push(x.no + ' 리포트 취소'); }
+    }
+
+    // 구매한 아이템·쇼핑 결제액: 빈칸이거나 지난번에 이 프로그램이 적은 그대로일 때만
+    var text = nkItems(x.buys || []), cur = String(vals[r][t.col.items] == null ? '' : vals[r][t.col.items]);
+    var mine = m.items && nkHash(cur) === m.items;
+    if (text !== cur && ((text && !cur.trim()) || mine) && set('items', text, '아이템')) { if (text) m.items = nkHash(text); else delete m.items; }
+    var sum = nkSum(x.buys || []), pv = vals[r][t.col.paid], blank = String(pv == null ? '' : pv).trim() === '';
+    if (sum !== (blank ? 0 : Number(pv)) && ((sum && blank) || (m.paid && !blank && Number(pv) === m.paid)) && set('paid', sum || '', '결제액')) { if (sum) m.paid = sum; else delete m.paid; }
+
+    if (JSON.stringify(m) !== before) props.setProperty(key, JSON.stringify(m));
+  });
+  return wrote;
+}
+
+// "브랜드 : 제품명(사이즈) 7.9만 원, …" 브랜드마다 한 줄
+function nkItems(buys) {
+  var order = [], by = {};
+  buys.forEach(function (p) {
+    var b = String(p.b || '').trim() || '브랜드 미확인', won = Number(p.p) || 0;
+    if (!by[b]) { by[b] = []; order.push(b); }
+    var price = !won ? '' : won >= 10000 && won % 1000 === 0 ? ' ' + (won / 10000).toFixed(1) + '만 원' : ' ' + String(won).replace(/([0-9])(?=([0-9]{3})+$)/g, '$1,') + '원';
+    by[b].push((String(p.i || '').trim() || '제품명 미확인') + (p.s ? '(' + String(p.s).trim() + ')' : '') + price);
+  });
+  return order.map(function (b) { return b + ' : ' + by[b].join(', '); }).join('\n');
+}
+
+// 가격이 빠진 아이템이 하나라도 있으면 합계를 적지 않음 (틀린 합계를 막으려고)
+function nkSum(buys) {
+  var s = 0;
+  for (var i = 0; i < buys.length; i++) { var w = Number(buys[i].p) || 0; if (!w) return 0; s += w; }
+  return s;
+}
+
+function nkHash(s) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8));
 }
 
 function nkDate(v, text, tz) {
