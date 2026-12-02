@@ -847,12 +847,6 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const g4 = el('div', 'slots'); s4.append(g4);
     const sFace = (s.photos?.face || []); // 고객이 보낸 얼굴 사진 (정면을 먼저 올린 것으로 보고 배치 — 순서가 다르면 직접 찍은 사진으로 교체)
     for (const [k, l, fb] of [['left', '왼쪽', sFace[1]], ['front', '정면', sFace[0]], ['right', '오른쪽', sFace[2]]]) slot(g4, l, () => rep.face[k], (v) => { rep.face[k] = v; }, 'face_' + k, fb);
-    // AI 초안
-    const aiLi = el('li', 'step aistep'); stepsBox.append(aiLi);
-    aiLi.append(el('h4', null, '✨ AI 초안 채우기'), el('p', 'cap', '맨 위 "사전 리포트 만들기"가 이것까지 같이 해요. 합성 사진 없이 아래 빈칸만 채우고 싶을 때 누르세요. 이미 고른 칸은 그대로예요. 30초~1분 걸리고 누를 때마다 AI 사용료가 조금 들어요.'));
-    const aiRow = el('div'); aiRow.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
-    const aiBtn = el('button', 'btn primary', 'AI 초안 채우기'); aiBtn.type = 'button'; const aiMsg = el('span', 'cap');
-    aiRow.append(aiBtn, aiMsg); aiLi.append(aiRow);
     // 예전 기록(5~8 번호로 저장된 AI 메모)을 이름으로 옮김
     rep.ai_notes = rep.ai_notes || {};
     if (rep.ai_notes[5] || rep.ai_notes[6] || rep.ai_notes[7] || rep.ai_notes[8]) rep.ai_notes = { image: rep.ai_notes[5], glasses: rep.ai_notes[6], hair: rep.ai_notes[7], style: rep.ai_notes[8] };
@@ -938,7 +932,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       if (HG.today) { one('컨설팅 날 헤어', HG.today, 'lead'); rows('달라진 점', HG.today, 'points'); rows('계속 유지하려면', HG.today, 'keep'); }
       if (MG) { one('메이크업 방향', MG, 'lead'); rows('메이크업으로 달라진 점', MG, 'points'); rows('눈썹 관리', MG, 'brow'); rows('평소 3분', MG, 'daily'); rows('중요한 날 10분', MG, 'full'); rows('지우는 법', MG, 'off'); }
     };
-    s8.append(el('p', 'cap', '모질 · 숱 · 곱슬기는 고객이 사전질문지에서 고른 값이 먼저 눌려 있어요. 다르면 바꾸세요. 앞머리 기장 · 요청법은 "AI 초안 채우기"가 미리 채워 둬요.'));
+    s8.append(el('p', 'cap', '모질 · 숱 · 곱슬기는 고객이 사전질문지에서 고른 값이 먼저 눌려 있어요. 다르면 바꾸세요. 앞머리 기장 · 요청법은 맨 위 "사전 리포트 만들기"가 미리 채워 둬요.'));
     R.HAIR.forEach(([k, l, opts]) => chipRow(s8, k, l, opts, false, rep[k] || s[k]));
     chipRow(s8, 'hair_head', '두상 · 헤어라인 (선택 — 해당하는 것만)', R.HAIR_HEAD || [], true, rep.hair_head);
     txt(s8, 'hair_diag', '헤어 진단 한 줄', '예) 상안부가 긴 편이고 옆머리가 뜨는 모질이에요', true);
@@ -1186,8 +1180,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       }
     };
     showNotes();
-    const aiBtn0 = aiBtn, aiMsg0 = aiMsg;
-    const runDraft = async (onlyHm = false, aiBtn = aiBtn0, aiMsg = aiMsg0) => {
+    const runDraft = async (onlyHm, aiBtn, aiMsg) => {
       aiBtn.disabled = true; aiMsg.textContent = '저장하고 AI에게 묻는 중… (30초~1분)';
       try {
         await saveOnsite();
@@ -1226,7 +1219,6 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       } catch (e) { aiMsg.textContent = '⚠ ' + e.message; }
       aiBtn.disabled = false;
     };
-    aiBtn.onclick = () => runDraft();
     // ===== 사전 리포트 만들기: AI 진단 초안 → 추천 헤어 3장 · 추천 안경 3장 합성 → 사전 리포트 =====
     {
       const preBtn = node.querySelector('[data-act="make-pre"]'), preMsg = node.querySelector('[data-f="premsg"]'); // 아직 화면에 붙기 전이라 node 에서 찾음
@@ -1466,7 +1458,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // 스타일 방향성은 ①에 안 보임: 칸은 숨은 자리에 두고 ②의 진단 확정에서만 봄. 올인원 헤어 · 메이크업 글은 ③ 맨 아래에 접어 둠
     // 안경 씌워 찍기(s7)는 안 씀 (대표 결정, 2026-12-02): 이미 찍은 사진이 있는 고객만 ② 맨 아래에 보이고, 나머지는 숨은 자리에 둠
     const PH = { 1: [s2, s3, s5, s6, sRec, ...(isHM ? [] : [s8]), sShop], 2: [s1, sConf], 3: [sTag, s10, s9, sText] };
-    f('ph1').append(aiLi, ...PH[1]); const oldGlass = Object.values(rep.glass_photos).some(Boolean); f('ph2').append(sPlan, ...PH[2], s4, ...(oldGlass ? [s7] : [])); f('ph3').append(...PH[3]);
+    f('ph1').append(...PH[1]); const oldGlass = Object.values(rep.glass_photos).some(Boolean); f('ph2').append(sPlan, ...PH[2], s4, ...(oldGlass ? [s7] : [])); f('ph3').append(...PH[3]);
     paintGuide();
     if (isHM) { const d = el('details'), b = wrap(s8); d.append(el('summary', 'cap', '리포트에 나가는 헤어 · 메이크업 가이드를 고칠 때만 펼치세요'), b); d.firstChild.style.cursor = 'pointer'; s8.append(d); s8.querySelector('.num').remove(); f('ph3').append(s8); }
     for (const L of Object.values(PH)) L.forEach((li, i) => { li.querySelector('.num').textContent = String(i + 1); });
