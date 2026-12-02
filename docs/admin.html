@@ -181,14 +181,13 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <label class="field">시트 예약번호<input type="text" data-in="sheet_booking_no" placeholder="R0123" autocomplete="off"></label>
     </div>
     <p class="cap" data-f="sheetnote" hidden style="margin:0 0 8px"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" data-act="reanalyze">AI 계획서 다시 만들기</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="open-pre">사전 리포트 보기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
     <p class="cap" data-f="premsg" style="margin:8px 0 0"></p>
     <p class="cap" data-f="repkind" style="margin:4px 0 0;white-space:pre-line"></p>
     <div data-f="linkbox" class="conf" style="margin-top:12px"></div>
     <div data-f="delbox" hidden style="margin-top:10px"></div>
   </div>
   <nav class="tabs" data-f="toc" aria-label="목록" role="tablist"></nav>
-  <div data-f="day" style="display:flex;flex-direction:column;gap:16px"></div>
   <div class="card"><details class="fold"><summary><h3>사전설문</h3><span class="cap"> 눌러서 펼치기</span></summary><div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:8px 0"><span class="cap" data-f="factsmsg"></span><button class="btn" type="button" data-act="edit-facts">답변 수정</button></div><dl class="facts" data-f="facts"></dl></details></div>
   <div class="card"><details class="fold" data-f="phfold"><summary><h3>설문 사진</h3><span class="cap"> 눌러서 펼치기</span></summary><div class="photos" data-f="photos" style="margin-top:8px"></div></details></div>
   <div class="card" data-f="hmcard">
@@ -205,7 +204,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><p class="cap" data-f="onmsg" style="margin:0">고르거나 입력하면 자동으로 저장돼요.</p><button class="btn" data-act="save-onsite" style="margin-left:auto">지금 저장</button></div>
     <ol class="steps" data-f="steps" hidden></ol>
     <div class="phase" data-ph="1">
-      <p class="cap" style="margin:0">AI가 미리 고른 값을 보고 틀린 것만 고치세요. 여기 값이 사전 리포트에 나가요. 다 봤으면 맨 위 "사전 리포트 보기"로 확인하세요.</p>
+      <p class="cap" style="margin:0">AI가 미리 고른 값을 보고 틀린 것만 고치세요. 여기 값이 사전 리포트에 나가요. 다 봤으면 맨 위 "고객에게 보내는 링크"의 "고객 화면 열기"로 확인하세요.</p>
       <ol class="steps" data-f="ph1"></ol>
       <details><summary class="cap" style="cursor:pointer">사진 위에 그리는 선 · 도형 (설명 모드용)</summary>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button class="btn" data-act="marks" style="align-self:flex-start">📐 사진 선·도형 다시 만들기</button>
@@ -567,7 +566,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         [['consult_date', '날짜'], ['consult_time', '시간'], ['service', '서비스'], ['shop_area', '지역']].forEach(([k, nm]) => { if (off && bk[k]) node.querySelector(`[data-in="${k}"]`).disabled = true; else if (off) has.push(nm); });
         f('sheetnote').hidden = false;
         f('sheetnote').textContent = `시트 예약(${bk.booking_no})과 이어져 있어요 · 진행 상태: ${bk.status || '없음'}. ` + (off ? '흐린 칸은 예약 시트에서 고치면 10분 안에 바뀌어요.' + (has.length ? ` 시트에 비어 있는 칸: ${has.join(', ')}` : '') : '취소된 예약이라 일정이 자동으로 바뀌지 않아요.');
-        if (p?.plan && off && bk.shop_area && (p.plan.area || '미정') !== bk.shop_area && s.consult_date >= today()) f('sheetnote').textContent += ` ⚠ 계획서 동선은 "${p.plan.area || '미정'}" 기준이에요. "AI 계획서 다시 만들기"를 눌러야 바뀌어요 (1회 약 500~800원).`;
+        if (p?.plan && off && bk.shop_area && (p.plan.area || '미정') !== bk.shop_area && s.consult_date >= today()) f('sheetnote').textContent += ` ⚠ 쇼핑 계획은 "${p.plan.area || '미정'}" 기준으로 만들었어요. 브랜드가 맞는지 현장 기록 "컨설팅 전"의 쇼핑 계획에서 확인하세요.`;
       } }
 
     // 사전설문 (답변 수정 가능: 목록형 칸은 쉼표로 구분)
@@ -632,12 +631,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const hmCard = f('hmcard');
     hmCard.hidden = !/헤메/.test(s.service || '');
     // 이 고객에게 나가는 리포트 종류 (에센셜 · 시그니처 = 공통, 진행 시간만 다름 / 올인원 = 공통 + A · 공통 + B)
-    const kindEls = { c: f('coursebox'), k: f('repkind'), pre: node.querySelector('[data-act="open-pre"]'), fin: node.querySelector('[data-act="open-report"]') };
+    const kindEls = { c: f('coursebox'), k: f('repkind'), fin: node.querySelector('[data-act="open-report"]') };
     const paintKind = () => {
       const hm = /헤메/.test(s.service || ''), nm = prodName(s); const off = !hm && /^오프라인/.test(s.service || '');
       kindEls.c.hidden = !off; const pf = hm ? '올인원 ' : off && s.course ? s.course + ' ' : '';
-      kindEls.pre.textContent = `${pf}사전 리포트 보기`; kindEls.fin.textContent = `${pf}최종 리포트 보기`;
-      kindEls.k.textContent = `상품: ${nm}\n` + (hm ? '사전 리포트 = 공통 사전 + A (헤어 · 메이크업)\n최종 리포트 = 공통 최종 + B (헤어 · 메이크업 결과)' : off && !s.course ? '⚠ 에센셜(1시간)인지 시그니처(2시간)인지 위에서 고르고 "일정 저장"을 눌러 주세요.' : off ? `사전 리포트 당일 안내에 ${COURSE[s.course]}으로 나가요. AI 계획서 시간표는 새로 만들 때부터 이 시간에 맞춰요.` : '');
+      kindEls.fin.textContent = `${pf}최종 리포트 보기`;
+      kindEls.k.textContent = `상품: ${nm}\n` + (hm ? '사전 리포트 = 공통 사전 + A (헤어 · 메이크업)\n최종 리포트 = 공통 최종 + B (헤어 · 메이크업 결과)' : off && !s.course ? '⚠ 에센셜(1시간)인지 시그니처(2시간)인지 위에서 고르고 "일정 저장"을 눌러 주세요.' : off ? `사전 리포트 당일 안내에 ${COURSE[s.course]}으로 나가요.` : '');
     };
     paintKind();
     await renderStylist(id, f('slink'), f('stylist'));
@@ -645,9 +644,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // 계획서
     const planBox = f('plan');
     if (!p || p.status !== 'done' || !p.plan) {
-      const msg = !p ? '아직 계획서 작업이 없어요. "AI 계획서 다시 만들기"를 눌러 주세요.' : p.status === 'error' ? 'AI 작성 중 오류가 났어요: ' + (p.error || '') : 'AI가 계획서를 쓰고 있어요. 1~3분 뒤 자동으로 나타나요.';
-      planBox.append(Object.assign(el('div', 'card'), { textContent: msg }));
-    } else renderPlan(planBox, p.plan, p.model, id, s);
+      const msg = !p ? '아직 AI 계획서가 없어요.' : p.status === 'error' ? 'AI 작성 중 오류가 났어요: ' + (p.error || '') : 'AI가 계획서를 쓰고 있어요. 1~3분 뒤 자동으로 나타나요.';
+      const c = Object.assign(el('div', 'card'), { textContent: msg }); planBox.append(c);
+      if (!p || p.status === 'error' || Date.now() - Date.parse(p.updated_at) > 15 * 60000) { const b = el('button', 'btn', 'AI 계획서 만들기'); b.type = 'button'; b.dataset.act = 'reanalyze'; b.style.cssText = 'margin-left:10px'; c.append(b); } // 없거나 실패했거나 15분 넘게 멈췄을 때만
+    }
 
     // ===== 현장 기록 (칸을 먼저 만들고, 아래 "세 묶음으로 나누기"에서 자리를 잡음) =====
     const R = window.NK_REPORT;
@@ -828,8 +828,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     }
     // 8. 헤어
     const isHM = /헤메/.test(s.service || '');
-    const s8 = step(8, isHM ? '헤어 · 메이크업 (고객용 초안 → 선생님 코멘트)' : '헤어');
-    const cmtBox8 = el('div'); if (isHM) s8.append(cmtBox8);
+    const s8 = step(8, isHM ? '헤어 · 메이크업 글 고치기' : '헤어');
     s8.append(el('p', 'cap', '모질 · 숱 · 곱슬기는 고객이 사전질문지에서 고른 값이 먼저 눌려 있어요. 다르면 바꾸세요. 앞머리 기장 · 요청법은 "AI 초안 채우기"가 미리 채워 둬요.'));
     R.HAIR.forEach(([k, l, opts]) => chipRow(s8, k, l, opts, false, rep[k] || s[k]));
     chipRow(s8, 'hair_head', '두상 · 헤어라인 (선택 — 해당하는 것만)', R.HAIR_HEAD || [], true, rep.hair_head);
@@ -1154,13 +1153,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
           preMsg.textContent = jobs.length ? `합성 사진 만드는 중… 0/${jobs.length} (한 장에 30초~1분)` : '합성 사진은 이미 다 있어요.';
           for (let i = 0; i < jobs.length; i += 2) await Promise.all(jobs.slice(i, i + 2).map(one));
           rep.pre_at = new Date().toISOString(); await saveOnsite();
-          preMsg.textContent = errs.length ? `⚠ 일부만 만들었어요 (${errs.join(' / ')}). 다시 누르면 빠진 것만 만들어요.` : '✓ 사전 리포트 완성! "사전 리포트 보기"로 확인하고, 틀린 곳은 현장 기록에서 고치세요.';
+          preMsg.textContent = errs.length ? `⚠ 일부만 만들었어요 (${errs.join(' / ')}). 다시 누르면 빠진 것만 만들어요.` : '✓ 사전 리포트 완성! 아래 "고객에게 보내는 링크"에서 "고객 화면 열기"로 확인하고, 틀린 곳은 현장 기록에서 고치세요.';
         } catch (e) { preMsg.textContent = '⚠ ' + e.message; }
         preBtn.disabled = false;
-      };
-      node.querySelector('[data-act="open-pre"]').onclick = async () => {
-        const w = window.open('', '_blank');
-        if (await saveOnsite()) { if (w) w.location = 'report.html?id=' + id + '&pre=1'; else location.href = 'report.html?id=' + id + '&pre=1'; } else if (w) w.close();
       };
     }
 
@@ -1178,7 +1173,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     if (isHM) {
       const box = f('hmbrief'); box.replaceChildren();
       box.append(el('p', 'cap', '선생님이 고정 링크에서 고른 것과 코멘트가 여기 보여요. 고른 것은 리포트에 그대로 나가요. 리포트는 현장 기록 "끝난 뒤"의 "✨ 최종 리포트 완성하기"로 만들어요.'));
-      const pickBox = el('div'); const cmtBox = el('div'); box.append(pickBox, cmtBox); cmtBoxes.push(cmtBox, cmtBox8);
+      const pickBox = el('div'); const cmtBox = el('div'); box.append(pickBox, cmtBox); cmtBoxes.push(cmtBox);
       (async () => {
         const { data } = await sb.from('stylist_picks').select('*').eq('survey_id', id);
         const H = (data || []).find((x) => x.role === 'hair'), M = (data || []).find((x) => x.role === 'makeup');
@@ -1337,7 +1332,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         if (c.body.parentNode !== home) home.append(c.body);
         c.body.hidden = phase === 2 && !op;
         c.card.classList.toggle('done', !!done && !op);
-        c.state.textContent = done && !op ? '✓ 확정' : op ? '고르는 중' : legacy() ? '예전 기록' : was != null && was !== v ? '아직 확정 전' : '사전 예상 · 확정 전';
+        c.state.textContent = done && !op ? '✓ 확정' : op ? '고르는 중' : legacy() ? '예전 기록' : was != null && was !== v ? '아직 확정 전' : c.k === 'style' ? 'AI 초안 · 확정 전' : '사전 예상 · 확정 전';
         c.val.textContent = v || '아직 고르지 않았어요.'; c.was.textContent = was && was !== v ? `사전 예상: ${was}` : ''; c.was.hidden = !c.was.textContent;
         const diff = c.k === 'body' && measured && v && measured !== v;
         if (diff && !op) { c.was.hidden = false; c.was.textContent = [`실측 결과: ${measured}`, c.was.textContent].filter(Boolean).join(' · '); }
@@ -1350,8 +1345,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     { const d = el('details'), b = wrap(s4); d.append(el('summary', 'cap', '고객이 보낸 사진을 쓰려면 그냥 두세요. 눌러서 펼치기'), b, bodyPhotos); d.firstChild.style.cursor = 'pointer'; s4.append(d); }
     // ③ 리포트 글
     const sText = step(16, '리포트 글', '비워 두면 아래 "최종 리포트 완성하기"가 공식과 향수를 써요.'); sText.append(fBox, pfBox);
-    const PH = { 1: [s2, s3, s5, s6, sRec, s8, s9s, sShop], 2: [s1, sConf, s7, sTag, s10], 3: [s9, sText] };
+    // 스타일 방향성은 ①에 안 보임: 칸은 숨은 자리에 두고 ②의 진단 확정에서만 봄. 올인원 헤어 · 메이크업 글은 ③ 맨 아래에 접어 둠
+    const PH = { 1: [s2, s3, s5, s6, sRec, ...(isHM ? [] : [s8]), sShop], 2: [s1, sConf, s7, sTag, s10], 3: [s9, sText] };
     f('ph1').append(aiLi, ...PH[1]); f('ph2').append(sPlan, ...PH[2], s4); f('ph3').append(...PH[3]);
+    if (isHM) { const d = el('details'), b = wrap(s8); d.append(el('summary', 'cap', '리포트에 나가는 요청법 · 손질법 · 메이크업 순서를 고칠 때만 펼치세요'), b); d.firstChild.style.cursor = 'pointer'; s8.append(d); s8.querySelector('.num').remove(); f('ph3').append(s8); }
     for (const L of Object.values(PH)) L.forEach((li, i) => { li.querySelector('.num').textContent = String(i + 1); });
     for (const li of [sPlan, s4]) li.querySelector('.num').remove();
     const phBtn = {};
@@ -1481,7 +1478,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const { error } = await sb.from('surveys').update(upd).eq('id', id);
       $('#detail [data-f="metamsg"]').textContent = error ? '저장 실패: ' + error.message : '저장했어요.';
       if (!error) { Object.assign(s, upd); renderList(); hmCard.hidden = !/헤메/.test(s.service || ''); paintKind(); }
-      if (!error && p?.plan && (p.plan.area || '미정') !== (s.shop_area || '미정')) $('#detail [data-f="metamsg"]').textContent = '저장했어요. 쇼핑 지역이 계획서와 달라요 — "AI 계획서 다시 만들기"를 눌러야 동선이 바뀌어요 (1회 약 500~800원).';
+      if (!error && p?.plan && (p.plan.area || '미정') !== (s.shop_area || '미정')) $('#detail [data-f="metamsg"]').textContent = '저장했어요. 쇼핑 계획은 다른 지역 기준으로 만든 것이라, 브랜드가 맞는지 현장 기록 "컨설팅 전"의 쇼핑 계획에서 확인하세요.';
     };
     // 사전설문 답변 수정
     const editBtn = $('#detail [data-act="edit-facts"]'), factsMsg = $('#detail [data-f="factsmsg"]');
@@ -1506,7 +1503,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       Object.assign(s, upd); cancelBtn.onclick(); renderList();
       $('#detail [data-f="title"]').textContent = `${s.name} · ${s.age || '?'}세`;
       $('#detail [data-f="sub"]').textContent = `${s.phone} · 제출 ${new Date(s.created_at).toLocaleString('ko-KR')}`;
-      factsMsg.textContent = '수정했어요. AI 계획서에 반영하려면 "AI 계획서 다시 만들기"를 눌러 주세요.';
+      factsMsg.textContent = '수정했어요.';
     };
     $('#detail [data-act="delete-customer"]').onclick = () => {
       const box = $('#detail [data-f="delbox"]'); if (!box.hidden) { box.hidden = true; return; }
@@ -1535,7 +1532,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       };
       inp.focus();
     };
-    $('#detail [data-act="reanalyze"]').onclick = async () => {
+    const reBtn = $('#detail [data-act="reanalyze"]');
+    if (reBtn) reBtn.onclick = async () => {
+      if (!confirm('AI 계획서를 만들까요? 1~3분 걸리고 AI 사용료가 약 500~800원 들어요.')) return;
       $('#detail [data-f="metamsg"]').textContent = 'AI에게 다시 요청하는 중…';
       const { error } = await sb.from('plans').upsert({ survey_id: id, status: 'queued', updated_at: new Date().toISOString() });
       if (error) { $('#detail [data-f="metamsg"]').textContent = '실패: ' + error.message; return; }
@@ -1676,70 +1675,6 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const notes = [...new Set(mine.map((r) => (r.note || '').trim()).filter(Boolean))];
       if (notes.length) { const n = el('p', 'hmnote'); n.textContent = notes.join('\n'); box.append(el('span', 'cap', '선생님 메모'), n); }
     }
-  }
-
-  function renderPlan(box, P, model, id, s) {
-    const card = (title, fold) => { const c = el('section', 'card'); box.append(c); if (!fold) { c.append(el('h3', null, title)); return c; } const d = el('details', 'fold'); const sm = el('summary'); sm.append(el('h3', null, title), el('span', 'cap', ' 눌러서 펼치기')); d.append(sm); c.append(d); return d; };
-    const sum = card('한 줄 요약', true); sum.append(el('p', null, P.summary), el('p', 'cap', `AI 초안 (${model || ''}) · 📏 대표님 기준 · 🔶 사진 추정 · ❓ 현장 확인`));
-    // 완성 코디마다 "입혀보기" (AI 예상 착장 사진)
-    const tryCard = card('완성 코디 · 예상 착장 사진', true);
-    const tryCtl = el('div'); tryCtl.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center';
-    const bodies = s?.photos?.body || [];
-    const baseSel = el('select'); baseSel.style.width = 'auto'; baseSel.setAttribute('aria-label', '기준 사진');
-    bodies.forEach((path, i) => { const op = el('option', null, `체형 전신 사진 ${i + 1}`); op.value = path; baseSel.append(op); });
-    const freeIn = el('input'); freeIn.placeholder = '직접 코디 적기 (예: 네이비 니트 + 베이지 와이드 슬랙스 + 흰 스니커즈)'; freeIn.style.flex = '1 1 260px';
-    const freeBtn = el('button', 'btn', '이 코디 입혀보기'); freeBtn.type = 'button';
-    const tryMsg = el('p', 'cap', bodies.length ? '버튼 하나에 1장씩 만들어요. 1~2분 걸리고, 1장마다 AI 사용료(약 50~200원)가 들어요.' : '설문에 전신사진이 없어서 만들 수 없어요.');
-    tryCtl.append(el('span', 'cap', '기준 사진'), baseSel, freeIn, freeBtn);
-    const tryGrid = el('div', 'looks figs');
-    tryCard.append(tryCtl, tryMsg, tryGrid);
-    const drawTry = () => {
-      const list = P.tryon || []; tryGrid.replaceChildren();
-      if (!list.length) { tryGrid.append(el('p', 'cap', '아직 만든 사진이 없어요.')); return; }
-      sb.storage.from('survey-photos').createSignedUrls(list.map((r) => r.path), 3600).then(({ data }) => {
-        list.slice().reverse().forEach((r) => {
-          const url = data?.find((d) => d.path === r.path)?.signedUrl;
-          const fig = el('figure', 'look'); if (url) { const a = el('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; const im = el('img'); im.src = url; im.alt = r.outfit; im.loading = 'lazy'; a.append(im); fig.append(a); }
-          fig.append(el('figcaption', null, r.outfit)); tryGrid.append(fig);
-        });
-      });
-    };
-    drawTry();
-    const clean = (t) => t.replace(/^\[[^\]]*\]\s*/, '').replace(/❓|\(사진상\)/g, '').replace(/(신규|보유)\s+/g, '').replace(/\s+/g, ' ').trim();
-    const runTry = async (outfit, btn) => {
-      if (!bodies.length) return;
-      btn.disabled = true; const old = btn.textContent; btn.textContent = '만드는 중… (1~2분)'; tryMsg.textContent = `"${outfit}" 사진을 만드는 중이에요.`;
-      try {
-        const { data: { session } } = await sb.auth.getSession();
-        const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ survey_id: id, mode: 'tryon', outfit, photo: baseSel.value }) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.path) throw new Error(j.error || ('응답 오류 ' + r.status));
-        P.tryon = [...(P.tryon || []), { path: j.path, outfit }]; drawTry();
-        tryMsg.textContent = '만들었어요. 얼굴·체형이 달라 보이면 고객에게 쓰지 마세요.';
-      } catch (e) { tryMsg.textContent = '⚠ ' + e.message; }
-      btn.disabled = false; btn.textContent = old;
-    };
-    freeBtn.onclick = () => { const t = freeIn.value.trim(); if (t) runTry(t, freeBtn); else freeIn.focus(); };
-    const ol = el('ol');
-    (P.outfits || []).forEach((t) => {
-      const li = el('li', null, t + ' ');
-      if (bodies.length) { const b = el('button', 'btn', '✨ 입혀보기'); b.type = 'button'; b.style.cssText = 'margin-left:6px;padding:2px 10px'; b.onclick = () => runTry(clean(t), b); li.append(b); }
-      ol.append(li);
-    });
-    tryCard.insertBefore(ol, tryCtl); tryCard.insertBefore(el('p', 'cap', '코디 옆 ✨ 입혀보기를 누르면 아래에 예상 착장 사진이 만들어져요. (AI가 만든 참고용 — 실제와 다를 수 있어요)'), tryCtl);
-    box.append(tryCard.closest('.card') || tryCard);
-    if ((P.lookbook || []).length) {
-      const lb = card('추천 코디 사진 (남코녀 코디 모음에서 AI가 고름)'); const grid = el('div', 'looks'); lb.append(grid);
-      const keys = P.lookbook.map((r) => r.key);
-      sb.storage.from('lookbook').createSignedUrls(keys.map((k) => k + '.jpg'), 3600).then(({ data }) => {
-        P.lookbook.forEach((r, i) => {
-          const fig = el('figure', 'look'); const url = data?.[i]?.signedUrl;
-          if (url) { const a = el('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; const im = el('img'); im.src = url; im.alt = r.key; im.loading = 'lazy'; a.append(im); fig.append(a); }
-          fig.append(el('figcaption', null, `${i + 1}. ${r.reason}`)); grid.append(fig);
-        });
-      });
-    }
-    const dayHost = box.parentNode.querySelector('[data-f="day"]'); const day = el('section', 'card'); day.append(el('h3', null, '당일 진행')); (dayHost || box).append(day); const t4 = el('table'); (P.timeline || []).forEach((r) => { const tr = el('tr'); tr.append(el('td', 'k', r.time), el('td', null, r.task)); t4.append(tr); }); day.append(t4, el('p', null, '쇼핑 지역: ' + (P.area || '')), el('h3', null, '고객에게 전할 한마디'), el('p', 'quote', P.one_liner));
   }
 
   // 로그인 화면이 떠 있는 상태에서 로그인이 완료됐을 때만 새로고침 (시작 중에는 새로고침하지 않음)
