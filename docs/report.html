@@ -92,7 +92,7 @@ table.buy td.pic { width:1%; text-align:center; } table.buy td.pic img { width:4
 table.tips td { padding:6px 10px; } table.tips td.k { width:31%; word-break:keep-all; }
 /* 헤어 가이드 */
 .hgwin { overflow:hidden; border-radius:6px; aspect-ratio:1/1; background:#f1ede7; } .hgwin img { width:100%; height:100%; object-fit:cover; object-position:50% 20%; border-radius:0; }
-.hgba { display:grid; gap:14px; } .hgba.n2 { grid-template-columns:1fr 1fr; } .hgba.n3 { grid-template-columns:repeat(3, minmax(0,1fr)); } .hgbapair { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .hgba.n1 { width:74%; margin:0 auto; } .hgba.n3 .hgbapair { grid-template-columns:1fr; } .hgba.n3 .hgwin { aspect-ratio:6/5; } .hgsteps .hgprod { color:var(--brown); font-weight:700; }
+.hgba { display:grid; gap:14px; } .hgba.n2 { grid-template-columns:1fr 1fr; } .hgba.n3 { grid-template-columns:repeat(3, minmax(0,1fr)); } .hgbapair { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .hgba.n1 { width:74%; margin:0 auto; } .hgba.n3 .hgbapair { grid-template-columns:1fr; } .hgba.n3 .hgwin { aspect-ratio:6/5; } .hgba.n2 .hgwin { aspect-ratio:4/5; } .hgsteps .hgprod { color:var(--brown); font-weight:700; }
 @media (max-width:640px) { .hgba.n1, .hgba.n2, .hgba.n3 { grid-template-columns:minmax(0,1fr); width:100%; } .hgba.n3 .hgbapair { grid-template-columns:1fr 1fr; } }
 .hglead { margin:2px 0; font-size:.98rem; line-height:1.75; word-break:keep-all; } .hgtext { margin:0 0 8px; font-size:.92rem; line-height:1.7; word-break:keep-all; }
 .hgsteps { list-style:none; margin:0; padding:0; counter-reset:n; } .hgsteps li { counter-increment:n; position:relative; padding:9px 0 9px 38px; border-top:1px solid var(--line); word-break:keep-all; } .hgsteps li:first-child { border-top:0; } .hgsteps li::before { content:counter(n); position:absolute; left:2px; top:calc(10px + var(--g, 0px)); width:24px; height:24px; border-radius:50%; background:var(--brown); color:#fff; font-size:.8rem; font-weight:700; display:flex; align-items:center; justify-content:center; } .hgsteps b { display:block; } .hgsteps span { display:block; font-size:.86rem; color:var(--muted); line-height:1.6; }
@@ -100,7 +100,7 @@ table.tips td { padding:6px 10px; } table.tips td.k { width:31%; word-break:keep
 .hgtop { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:18px; align-items:center; }
 .hgcard { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:18px; border:1.5px solid var(--brown); border-radius:10px; padding:14px; align-items:center; } .hgrefs { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-content:start; } .hgquote { margin:0 0 10px; font-weight:500; line-height:1.65; word-break:keep-all; } .hgcard td { padding:5px 8px; font-size:.86rem; }
 .hghalf { display:flex; flex-direction:column; gap:10px; padding:10px 0 22px; } .hghalf + .hghalf { border-top:1px solid var(--line); padding-top:22px; } .hgrow { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; } .hgtip { margin:0; background:#f3ede6; border-radius:8px; padding:10px 12px; font-size:.88rem; line-height:1.6; word-break:keep-all; } .hgtip b { display:block; color:var(--brown); }
-.hghalf.big { gap:8px; padding:4px 0 14px; } .hghalf.big + .hghalf.big { padding:14px 0 0; } .hghalf.big .hgrow { grid-template-columns:minmax(0,1fr); gap:10px; } .hghalf.big .hgrefs figure { position:relative; margin:0; } .hghalf.big .hgrefs img { object-position:50% 22%; display:block; } .hghalf.big .hgrefs figcaption { position:absolute; left:8px; bottom:8px; margin:0; padding:1px 9px; border-radius:999px; background:rgba(40,32,26,.72); color:#fff; font-size:.74rem; } .hghalf.big .hgtext { margin:0 0 6px; line-height:1.6; } .hghalf.big .hgtip { padding:8px 12px; }
+.hghalf.big { gap:8px; padding:4px 0 14px; } .hghalf.big + .hghalf.big { padding:14px 0 0; } .hghalf.big .hgrow { grid-template-columns:minmax(0,1fr); gap:10px; } .hghalf.big.solo .hgrow { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:center; } .hghalf.big.solo .hgrefs { grid-template-columns:1fr; } .hghalf.big .hgrefs figure { position:relative; margin:0; } .hghalf.big .hgrefs img { object-position:50% 22%; display:block; } .hghalf.big .hgrefs figcaption { position:absolute; left:8px; bottom:8px; margin:0; padding:1px 9px; border-radius:999px; background:rgba(40,32,26,.72); color:#fff; font-size:.74rem; } .hghalf.big .hgtext { margin:0 0 6px; line-height:1.6; } .hghalf.big .hgtip { padding:8px 12px; }
 @media (max-width:640px) { .hgtop, .hgcard, .hgrow { grid-template-columns:minmax(0,1fr); } }
 /* ===== 고객이 링크로 보는 웹페이지 (?k=…). PDF는 아래 규칙을 안 씀 ===== */
 body.web { font-size:15px; } body.web #nkReload, body.web .noprint { display:none; }
@@ -523,8 +523,8 @@ if (PDF_MODE) {
   // "1. … 2. … 3. …"을 한 줄씩 나눠 보여 줌
   const lines = (v) => el('div', 'pftext', String(v).replace(/[ \t]+(?=[1-9][.)] ?[^0-9 ])/g, '\n'));
   let hairSyn = false;
-  // 헤어 가이드 (시안, 2026-12-02): rep.hair_guide가 있는 올인원 고객만. 진단 · 커트 가이드 → BEST 1~3 → WORST
-  const HG = isHM && rep.hair_guide && (rep.hair_guide.best || []).length ? rep.hair_guide : null;
+  // 헤어 가이드 (모든 상품, 대표 결정 2026-12-02): rep.hair_guide가 있으면 나옴. 진단 · 커트 가이드 → BEST 1~3 → WORST
+  const HG = rep.hair_guide && (rep.hair_guide.best || []).length ? rep.hair_guide : null;
   if (HG) {
     const T = '06 헤어스타일';
     const refOf = async (names) => { // 스타일 이름 → 참고 사진 주소 2장
@@ -548,16 +548,16 @@ if (PDF_MODE) {
       if ((HG.cut || []).length) { hd(p, '커트 가이드'); p.append(el('p', 'hglead', '어떤 헤어를 하든 미용실에서 꼭 지켜 주세요.'), steps(HG.cut)); }
     }
     { // 2장: BEST 1
-      const b = HG.best[0], p = page(); head(p, T, '가장 추천하는 헤어'); p.append(tag(0, 0, b.name));
-      const g = el('div', 'hgtop'); const l = el('div'); if (own[b.name]) l.append(pic(own[b.name], '내 얼굴로 미리 보기 (AI 합성)')); else g.style.gridTemplateColumns = 'minmax(0,1fr)';
-      const r = el('div'); b.text.forEach((x) => r.append(el('p', 'hgtext', x))); g.append(...(own[b.name] ? [l, r] : [r])); p.append(g);
+      const b = HG.best[0], p = page(); head(p, T, '가장 추천하는 헤어'); p.dataset.grow = '1'; const top1 = own[b.name] || (refs[b.name] || [])[0]; p.append(tag(0, 0, b.name));
+      const g = el('div', 'hgtop'); const l = el('div', 'growimg'); if (top1) l.append(pic(top1, own[b.name] ? '내 얼굴로 미리 보기 (AI 합성)' : '참고 사진')); else g.style.gridTemplateColumns = 'minmax(0,1fr)';
+      const r = el('div'); b.text.forEach((x) => r.append(el('p', 'hgtext', x))); g.append(...(top1 ? [l, r] : [r])); p.append(g);
       hd(p, '미용실에서 이 화면을 보여 주세요'); const c = el('div', 'hgcard'); const ph = el('div', 'hgrefs'); (refs[b.name] || []).forEach((u, i) => ph.append(pic(u, `참고 사진 ${i + 1}`)));
       const q = el('div'); q.append(el('p', 'hgquote', b.ask)); const t = el('div'); table(t, b.order || []); q.append(t); c.append(ph, q); p.append(c);
       hd(p, `아침 손질 ${b.time || ''}`.trim()); p.append(steps(b.care || []));
     }
     const half = (p, x, i, bad, big) => { const s1 = el('div', 'hghalf' + (big ? ' big' : '')); // big: 한 장에 2개 이하면 사진을 크게, 글은 아래에
       s1.append(tag(bad, i, x.name)); const g = el('div', 'hgrow'); const ph = el('div', 'hgrefs'); if (own[x.name] && !bad) ph.append(pic(own[x.name], 'AI 합성')); (refs[x.name] || []).slice(0, bad || !own[x.name] ? 2 : 1).forEach((u) => ph.append(pic(u, '참고 사진')));
-      const r = el('div'); (big ? [x.text.join(' ')] : x.text).forEach((v) => r.append(el('p', 'hgtext', v))); if (x.ask || x.instead) { const k = el('p', 'hgtip'); k.append(el('b', null, bad ? '대신 이렇게 하세요' : '미용실에서는'), x.ask || x.instead); r.append(k); } g.append(ph, r); s1.append(g); p.append(s1); };
+      const r = el('div'); (big ? [x.text.join(' ')] : x.text).forEach((v) => r.append(el('p', 'hgtext', v))); if (x.ask || x.instead) { const k = el('p', 'hgtip'); k.append(el('b', null, bad ? '대신 이렇게 하세요' : '미용실에서는'), x.ask || x.instead); r.append(k); } if (big && ph.children.length === 1) s1.classList.add('solo'); g.append(ph, r); s1.append(g); p.append(s1); };
     if (HG.best.length > 1) { const p = page(); head(p, T, '분위기를 바꾸고 싶을 때'); p.dataset.grow = 'all'; HG.best.slice(1, 3).forEach((x, i) => half(p, x, i + 1, 0, 1)); }
     if ((HG.worst || []).length) { const p = page(); head(p, T, '피하면 좋은 헤어'); const L = HG.worst.slice(0, 3), big = L.length < 3; if (big) p.dataset.grow = 'all'; L.forEach((x, i) => half(p, x, i, 1, big)); }
   } else
@@ -591,7 +591,7 @@ if (PDF_MODE) {
     const g = el('div', 'hgba n' + L.length);
     const one = (u, cap, z) => { const f = img(u, cap, 'hgcrop'); const w = el('div', 'hgwin'); w.append(f.firstChild); const i = w.firstChild; if (Array.isArray(z)) { i.style.transform = `scale(${z[0]})`; i.style.transformOrigin = `${z[1]}% ${z[2]}%`; }
       else if (z && z.h) { // AI가 찾은 머리 위치 {x, y, h} (사진 크기에 대한 %): 전 · 후 얼굴 크기를 맞춰 가운데에 둠
-        const fit = () => { const iw = i.naturalWidth, ih = i.naturalHeight, ar = w.clientWidth && w.clientHeight ? w.clientWidth / w.clientHeight : L.length === 3 ? 1.2 : 1; if (!iw) return; const k = Math.max(1, ar * ih / iw, 72 / z.h); const W = k * iw / ih / ar; const kk = W < 1 ? k / W : k, ww = kk * iw / ih / ar; // kk = 창 높이의 몇 배, ww = 창 너비의 몇 배
+        const fit = () => { const iw = i.naturalWidth, ih = i.naturalHeight, ar = w.clientWidth && w.clientHeight ? w.clientWidth / w.clientHeight : L.length === 3 ? 1.2 : 1; if (!iw) return; const k = Math.max(1, ar * ih / iw, 70 / z.h); const W = k * iw / ih / ar; const kk = W < 1 ? k / W : k, ww = kk * iw / ih / ar; // kk = 창 높이의 몇 배, ww = 창 너비의 몇 배
           const lim = (v, m) => Math.min(0, Math.max(1 - m, v)); w.style.position = 'relative'; i.style.cssText = `position:absolute;max-width:none;object-fit:fill;width:${ww * 100}%;height:${kk * 100}%;left:${lim(.5 - z.x / 100 * ww, ww) * 100}%;top:${lim(.5 - z.y / 100 * kk, kk) * 100}%`; };
         if (i.complete && i.naturalWidth) fit(); i.addEventListener('load', fit);
       } f.append(w, el('figcaption', null, cap)); return f; };
@@ -599,7 +599,7 @@ if (PDF_MODE) {
   };
   const MG = isHM && rep.mk_guide && (rep.mk_guide.full || []).length ? rep.mk_guide : null;
   if (isHM) { // 올인원 추가본: A = 사전 리포트, B = 최종 리포트 (B에만 손질 아이템 · BEFORE AFTER가 더 나감)
-    const add = (t) => { const p = page(); p.dataset.sec = 'add'; head(p, t); return p; };
+    const add = (t) => { const p = page(); p.dataset.sec = 'add'; if (HG || rep.mk_guide) p.dataset.grow = '1'; head(p, t); return p; };
     const ph = HG && PRE ? el('section') : add('07 올인원 헤어 가이드'); // 헤어 가이드가 있으면 사전 리포트에는 이 장에 넣을 것이 없음
     if (!HG && !hairSyn && hairNames.length > 1) { hd(ph, '추천 헤어스타일 (1~3순위)'); await hairPhotos(ph, hairNames); }
     if (!HG && !hairSyn && !hairNames.length) warns.push('06 헤어: 추천 헤어스타일(1~3순위)을 안 골라서 사진이 안 나가요.');
@@ -791,7 +791,7 @@ if (PDF_MODE) {
       const over = () => p.getBoundingClientRect().height > limit;
       const grids = [...p.querySelectorAll('.grid.opt')];
       for (const g of grids.slice().reverse()) { if (!over()) break; g.querySelectorAll('figure').forEach((f) => f.classList.add('sq')); }
-      for (const g of [...p.querySelectorAll('.grid.fit')]) { for (let w = 92; w >= 64 && over(); w -= 4) { g.style.width = w + '%'; g.style.margin = '0 auto'; } } // 분석 그림은 빼지 않고 줄이기만
+      for (const g of [...p.querySelectorAll('.grid.fit')]) { for (let w = 92; w >= 52 && over(); w -= 4) { g.style.width = w + '%'; g.style.margin = '0 auto'; } } // 분석 그림은 빼지 않고 줄이기만
       for (const g of grids.slice().reverse()) { for (let w = 90; w >= 60 && over(); w -= 10) { g.style.width = w + '%'; g.style.margin = '0 auto'; } }
       for (const g of grids.slice().reverse()) {
         while (over() && g.children.length > 2) g.lastElementChild.remove();
@@ -831,7 +831,7 @@ if (PDF_MODE) {
       const free = () => { const L = [...p.children].filter((x) => x.offsetHeight && !x.classList.contains('noprint')); return p.getBoundingClientRect().top + A4 - parseFloat(getComputedStyle(p).paddingBottom) - L[L.length - 1].getBoundingClientRect().bottom - parseFloat(getComputedStyle(L[L.length - 1]).marginBottom) - 2; };
       (p.dataset.grow === 'all' ? [p] : p.querySelectorAll('.growimg')).forEach((g) => { // all: 그 장의 사진을 모두 같은 높이로
         const ims = [...g.querySelectorAll('img')]; if (!ims.length) return; if (g.classList.contains('pair4')) g.style.width = '100%'; const nr = new Set(ims.map((x) => Math.round(x.getBoundingClientRect().top / 8))).size, h = ims[0].clientHeight, f = free(); if (f >= 0 && f < 8) return; const nh = Math.max(h * .7, h + Math.min(f / nr, h * .3)); ims.forEach((x) => { x.style.aspectRatio = 'auto'; x.style.height = Math.floor(nh) + 'px'; }); for (let k = 0; k < 40 && free() < 0; k++) ims.forEach((x) => { x.style.height = parseFloat(x.style.height) - 2 + 'px'; }); });
-      const rs = [...p.querySelectorAll('table tr:not(.th), .hgsteps > li')].filter((x) => !x.closest('.hgcard')), f = free(); if (rs.length && f > 8) {
+      const rs = [...p.querySelectorAll('table tr:not(.th), .hgsteps > li')].filter((x) => !x.closest('.hgcard')), f = free(); if (rs.length && (f > 8 || f < 0)) {
         const ex = Math.min(f / rs.length, 80); const hs = rs.map((x) => x.getBoundingClientRect().height);
         if (ex > 14) p.querySelectorAll('table').forEach((x) => { x.style.fontSize = '1.02em'; x.querySelectorAll('td').forEach((d) => { d.style.fontSize = 'inherit'; }); });
         rs.forEach((x, i) => { if (x.tagName === 'TR') { x.style.height = hs[i] + ex + 'px'; const im = x.querySelector('td.pic img'); if (im) im.style.width = im.style.height = Math.max(44, Math.min(120, Math.floor(hs[i] + ex - 14))) + 'px'; } else { x.style.paddingTop = 9 + ex / 2 + 'px'; x.style.paddingBottom = 9 + ex / 2 + 'px'; x.style.setProperty('--g', ex / 2 + 'px'); } });
