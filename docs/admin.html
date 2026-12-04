@@ -179,7 +179,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 <template id="tpl">
   <div class="card">
     <div class="top"><div><h2 data-f="title" style="margin:0"></h2><p class="cap" data-f="sub"></p></div><span data-f="status"></span></div>
-    <details class="fold" data-f="infofold"><summary><h3>일정 · 사전 리포트 만들기</h3><span class="cap" data-f="infocap"> 눌러서 펼치기</span></summary>
+    <details class="fold" data-f="infofold"><summary><h3>일정 · 전달 표시</h3><span class="cap" data-f="infocap"> 눌러서 펼치기</span></summary>
     <div class="form">
       <label class="field">컨설팅 날짜<input type="date" data-in="consult_date"></label>
       <label class="field">시간<input type="text" data-in="consult_time" placeholder="14:00"></label>
@@ -190,11 +190,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <label class="field">시트 예약번호<input type="text" data-in="sheet_booking_no" placeholder="R0123" autocomplete="off"></label>
     </div>
     <p class="cap" data-f="sheetnote" hidden style="margin:0 0 8px"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><button class="btn" type="button" data-act="mark-photo" hidden>보정본 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="save-meta">일정 저장</button><button class="btn" type="button" data-act="mark-sent">리포트 전달 완료로 표시</button><button class="btn" type="button" data-act="mark-photo" hidden>보정본 전달 완료로 표시</button><span class="cap" data-f="metamsg"></span><button class="btn" type="button" data-act="delete-customer" style="margin-left:auto;color:var(--bad)">고객 정보 삭제</button></div>
     <p class="cap" data-f="repkind" style="margin:8px 0 0;white-space:pre-line"></p>
     </details>
-    <p class="cap" data-f="premsg" style="margin:8px 0 0"></p>
     <div data-f="linkbox" class="conf" style="margin-top:12px"></div>
+    <div style="margin-top:12px"><button class="btn primary" type="button" data-act="make-pre">✨ 사전 리포트 만들기</button><p class="cap" data-f="premsg" style="margin:8px 0 0"></p></div>
     <div data-f="sendbox" class="conf" style="margin-top:12px"></div>
     <div data-f="delbox" hidden style="margin-top:10px"></div>
   </div>
@@ -954,7 +954,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       if (HG.today) { one('컨설팅 날 헤어', HG.today, 'lead'); rows('달라진 점', HG.today, 'points'); rows('계속 유지하려면', HG.today, 'keep'); }
       if (MG) { one('메이크업 방향', MG, 'lead'); rows('메이크업으로 달라진 점', MG, 'points'); rows('눈썹 관리', MG, 'brow'); rows('평소 3분', MG, 'daily'); rows('중요한 날 10분', MG, 'full'); rows('지우는 법', MG, 'off'); }
     };
-    s8.append(el('p', 'cap', '모질 · 숱 · 곱슬기는 고객이 사전질문지에서 고른 값이 먼저 눌려 있어요. 다르면 바꾸세요. 앞머리 기장 · 요청법은 맨 위 "사전 리포트 만들기"가 미리 채워 둬요.'));
+    s8.append(el('p', 'cap', '모질 · 숱 · 곱슬기는 고객이 사전질문지에서 고른 값이 먼저 눌려 있어요. 다르면 바꾸세요. 앞머리 기장 · 요청법은 위쪽 "사전 리포트 만들기"가 미리 채워 둬요.'));
     R.HAIR.forEach(([k, l, opts]) => chipRow(s8, k, l, opts, false, rep[k] || s[k]));
     chipRow(s8, 'hair_head', '두상 · 헤어라인 (선택 — 해당하는 것만)', R.HAIR_HEAD || [], true, rep.hair_head);
     txt(s8, 'hair_diag', '헤어 진단 한 줄', '예) 상안부가 긴 편이고 옆머리가 뜨는 모질이에요', true);
@@ -1295,7 +1295,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
           { preMsg.textContent = gName + ' 쓰는 중… (1분 정도)'; await saveOnsite(); try { await doGuide(false); } catch (e) { errs.push(gName + ': ' + e.message); } }
           preMsg.textContent = '쇼핑 계획 쓰는 중… (30초~1분)'; try { await doShop(false); } catch (e) { errs.push('쇼핑 계획: ' + e.message); }
           rep.pre_at = new Date().toISOString(); if (!(await saveOnsite())) throw new Error('저장이 안 됐어요. 다른 기기나 탭에서 이 고객을 고친 것 같아요. 새로고침하고 다시 눌러 주세요.');
-          preMsg.textContent = errs.length ? `⚠ 일부만 만들었어요 (${errs.join(' / ')}). 다시 누르면 빠진 것만 만들어요.` : '✓ 사전 리포트 완성! 아래 "고객에게 보내는 링크"에서 "고객 화면 열기"로 확인하고, 틀린 곳은 현장 기록에서 고치세요.';
+          preMsg.textContent = errs.length ? `⚠ 일부만 만들었어요 (${errs.join(' / ')}). 다시 누르면 빠진 것만 만들어요.` : '✓ 사전 리포트 완성! 위 "고객에게 보내는 링크"에서 "고객 화면 열기"로 확인하고, 틀린 곳은 현장 기록에서 고치세요.';
         } catch (e) { preMsg.textContent = '⚠ ' + e.message; }
         preBtn.disabled = false; window.__nkTouch = Date.now(); lock?.release?.().catch(() => {});
       };
