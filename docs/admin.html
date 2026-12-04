@@ -1775,7 +1775,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         const copyMsg = copied ? `"${ask}"를 복사해 뒀으니 Claude 채팅에 붙여 넣어도 돼요.` : `Claude 채팅에 "${ask}"라고 써도 돼요.`;
         if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { p.textContent = '휴대폰에서는 Claude 앱이 저절로 열리지 않아요. ' + copyMsg; return; }
         p.textContent = 'Claude 앱에서 전송(Enter)을 눌러 주세요. 앱이 안 열리면 ' + copyMsg;
-        location.href = `claude://code/new?q=${encodeURIComponent(ask)}${dir ? `&folder=${encodeURIComponent(dir)}` : ''}`;
+        const fr = document.createElement('iframe'); fr.hidden = true; fr.src = `claude://code/new?q=${encodeURIComponent(ask)}${dir ? `&folder=${encodeURIComponent(dir)}` : ''}`; document.body.append(fr); setTimeout(() => fr.remove(), 60000); // 앱이 안 열려도 이 화면은 그대로 남게
       };
       box.append(el('b', null, '최종 리포트 카톡으로 보내기'), l, b, p);
     }
