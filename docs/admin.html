@@ -1784,18 +1784,18 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const box = detail.querySelector('[data-f="sendbox"]'), S = rep.send = { ...(rep.send || {}) };
       const l = el('label', 'field', '그날 기억나는 것 (안 적어도 돼요. 멘트에 자연스럽게 들어가요)'), memo = el('textarea'); l.style.marginTop = '10px';
       memo.rows = 2; memo.value = S.memo || ''; memo.placeholder = '예: 대화 재밌어서 시간 길어짐, 데님 자켓 입고 제일 좋아하심'; memo.oninput = () => { S.memo = memo.value.trim(); queueSave(); }; l.append(memo);
-      // 보내기 버튼: 컴퓨터의 Claude 앱을 열고 부탁할 말을 미리 적어 둠 (전송 확인은 채팅에서). 폴더 위치는 공개 저장소에 안 남게 settings에 둠
-      const ask = `${String(s.name || '').trim()}님${s.sheet_booking_no ? `(${s.sheet_booking_no})` : ''} 리포트 보내줘`, b = el('button', 'btn primary', '카톡으로 보내기'), p = el('p', 'cap', '누르면 Claude 앱이 열려요. 거기서 전송(Enter)을 누르면 PDF와 멘트를 먼저 보여 드리고, 확인해 주시면 카톡으로 보내요.'); b.type = 'button'; b.style.marginTop = '12px'; p.style.margin = '8px 0 0'; p.setAttribute('role', 'status');
-      let dir = ''; sb.from('settings').select('value').eq('key', 'claude_folder').maybeSingle().then(({ data }) => { dir = data?.value || ''; });
+      // 보내기 버튼: 부탁할 말을 복사하고, 리포트 전용 채팅 하나를 엶. 누를 때마다 새 채팅이 생기지 않게 (대표 요청, 2026-12-04). 채팅 주소는 공개 저장소에 안 남게 settings에 둠
+      const ask = `${String(s.name || '').trim()}님${s.sheet_booking_no ? `(${s.sheet_booking_no})` : ''} 리포트 보내줘`, b = el('button', 'btn primary', '카톡으로 보내기'), p = el('p', 'cap', '누르면 Claude 앱의 "리포트 보내기" 채팅이 열려요. 거기에 붙여넣기(Ctrl+V)하고 Enter를 누르면 PDF와 멘트를 먼저 보여 드리고, 확인해 주시면 카톡으로 보내요.'); b.type = 'button'; b.style.marginTop = '12px'; p.style.margin = '8px 0 0'; p.setAttribute('role', 'status');
+      let chat = ''; sb.from('settings').select('value').eq('key', 'claude_chat').maybeSingle().then(({ data }) => { chat = /^claude:\/\//.test(data?.value || '') ? data.value : ''; });
       b.onclick = async () => {
         if (state.links[id] !== 'final') { p.textContent = '⚠ 먼저 위에서 "최종리포트로"를 눌러 주세요.'; return; }
         const sent = state.surveys.find((x) => x.id === id)?.report_sent_at; if (sent && !confirm(`${new Date(sent).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}에 이미 보낸 것으로 표시돼 있어요. 다시 보낼까요?`)) return;
         S.memo = memo.value.trim(); let copied = false; try { await navigator.clipboard.writeText(ask); copied = true; } catch (e) {}
         b.disabled = true; const ok = await saveOnsite(); b.disabled = false; if (!ok) { p.textContent = '⚠ 메모를 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; return; }
-        const copyMsg = copied ? `"${ask}"를 복사해 뒀으니 Claude 채팅에 붙여 넣어도 돼요.` : `Claude 채팅에 "${ask}"라고 써도 돼요.`;
-        if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { p.textContent = '휴대폰에서는 Claude 앱이 저절로 열리지 않아요. ' + copyMsg; return; }
-        p.textContent = 'Claude 앱에서 전송(Enter)을 눌러 주세요. 앱이 안 열리면 ' + copyMsg;
-        const fr = document.createElement('iframe'); fr.hidden = true; fr.src = `claude://code/new?q=${encodeURIComponent(ask)}${dir ? `&folder=${encodeURIComponent(dir)}` : ''}`; document.body.append(fr); setTimeout(() => fr.remove(), 60000); // 앱이 안 열려도 이 화면은 그대로 남게
+        const copyMsg = copied ? `"${ask}"를 복사했어요.` : `Claude 채팅에 "${ask}"라고 써 주세요.`;
+        if (!chat || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { p.textContent = copyMsg + (copied ? ' Claude의 "리포트 보내기" 채팅에 붙여 넣어 주세요.' : ''); return; }
+        p.textContent = copyMsg + (copied ? ' 열린 채팅에 붙여넣기(Ctrl+V)하고 Enter를 누르세요.' : '') + ' 앱이 안 열리면 Claude에서 "리포트 보내기" 채팅을 직접 열면 돼요.';
+        const fr = document.createElement('iframe'); fr.hidden = true; fr.src = chat; document.body.append(fr); setTimeout(() => fr.remove(), 60000); // 앱이 안 열려도 이 화면은 그대로 남게
       };
       const d = el('details', 'fold'), sm = el('summary'); sm.append(el('h3', null, '최종 리포트 카톡으로 보내기'), el('span', 'cap', ' 눌러서 펼치기')); d.append(sm, l, b, p); keepFold(d, 'send'); box.append(d);
     }
