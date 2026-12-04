@@ -634,9 +634,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     };
     const T = el('div', 'todo-top'); [...top, ...gone].forEach((r) => T.append(line(r, !!r.isAfter))); box.append(T);
     if (!top.length) box.append(el('p', 'cap', rest.length ? '급한 일은 다 끝났어요. 나머지는 내일 다시 골라 드려요.' : '남은 일이 없어요.'));
+    const hot = rest.filter((r) => key(r).slice(0, 10) <= t); if (hot.length) { const p = el('p', null, `이것도 오늘까지예요: ${hot.map((r) => r.name).join(', ')}`); p.style.cssText = 'margin:0;font-weight:700;color:var(--bad)'; box.append(p); }
     if (!rest.length) return;
     let show = false; try { show = sessionStorage.getItem('nk-todo-rest') === '1'; } catch (e) {}
-    const mb = el('button', 'btn', show ? '나머지 접기 ▴' : `급하지 않은 나머지 ${rest.length}명 보기 ▾`); mb.type = 'button'; mb.style.alignSelf = 'flex-start'; mb.setAttribute('aria-expanded', String(show)); mb.onclick = () => { try { sessionStorage.setItem('nk-todo-rest', show ? '0' : '1'); } catch (e) {} renderTodo(); }; box.append(mb); if (!show) return;
+    const mb = el('button', 'btn', show ? '나머지 접기 ▴' : `나머지 ${rest.length}명 보기 ▾`); mb.type = 'button'; mb.style.alignSelf = 'flex-start'; mb.setAttribute('aria-expanded', String(show)); mb.onclick = () => { try { sessionStorage.setItem('nk-todo-rest', show ? '0' : '1'); } catch (e) {} renderTodo(); }; box.append(mb); if (!show) return;
     const G = el('div', 'todo-g'), RA = after.filter((r) => rest.includes(r)), RB = before.filter((r) => rest.includes(r));
     const col = (title, note, L, isAfter, none) => { const c = el('div'); c.append(el('h3', null, title), el('p', 'cap', note)); c.lastChild.style.marginBottom = '8px'; if (!L.length) c.append(el('p', 'cap', none)); const all = more.has(isAfter), N = all ? L : L.slice(0, Math.max(5, L.filter((r) => gap(r.due) <= 0).length)); N.forEach((r) => c.append(line(r, isAfter))); // 급한 5명만 먼저 (마감 지난 사람과 오늘까지는 모두)
       if (L.length > 5) { const b = el('button', 'btn', all ? '줄여서 보기' : `나머지 ${L.length - N.length}명 더 보기`); b.type = 'button'; b.style.marginTop = '8px'; b.onclick = () => { all ? more.delete(isAfter) : more.add(isAfter); renderTodo(); }; if (all || L.length > N.length) c.append(b); } G.append(c); };
