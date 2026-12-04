@@ -192,6 +192,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     <p class="cap" data-f="premsg" style="margin:8px 0 0"></p>
     <p class="cap" data-f="repkind" style="margin:4px 0 0;white-space:pre-line"></p>
     <div data-f="linkbox" class="conf" style="margin-top:12px"></div>
+    <div data-f="sendbox" class="conf" style="margin-top:12px"></div>
     <div data-f="delbox" hidden style="margin-top:10px"></div>
   </div>
   <nav class="tabs" data-f="toc" aria-label="목록" role="tablist"></nav>
@@ -1743,6 +1744,44 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         const made = !L; L = data; state.links[id] = data.mode; renderTodo(); paint(); say(wrote + (m === 'off' ? '닫았어요.' : made ? '링크를 만들었어요. "링크 복사"를 눌러 보내세요.' : `이제 같은 링크에서 ${NAME[m]}가 보여요.`));
       };
       (async () => { const { data, error } = await sb.from('report_links').select('*').eq('survey_id', id).maybeSingle(); if (error) { box.replaceChildren(el('p', 'cap', '⚠ 고객 링크를 불러오지 못했어요. 새로고침해 주세요.')); return; } L = data; paint(); })();
+    }
+    { // 리포트 보내기 (대표 결정, 2026-12-04): PDF · 멘트 1 · 멘트 2를 준비해 두고, 카톡 전송은 대표님이 직접 누름 (카카오비즈니스 약관이 자동 발송을 막음)
+      const box = detail.querySelector('[data-f="sendbox"]'), nm = String(s.name || '').trim(), call = nm.length >= 3 && /^[가-힣]+$/.test(nm) ? nm.slice(1) : nm;
+      const M2 = `${call}님, 이번에 구매하신 옷에 어울리는 향수 3가지도 골라 드리고 있어요 :)\n언제, 어떤 옷에 뿌리면 좋은지까지 같이 알려드려요!\n\n카페 후기게시판에 솔직한 후기 남겨 주시고 "썼어요"라고 톡 주시면 보내드릴게요.\nhttps://naver.me/5vJl4yTv?tc=shared_link\n\n리포트 받으시고 7일 안에 남겨 주시면 돼요 ㅎㅎ`;
+      const S = rep.send = { ...(rep.send || {}) };
+      const d = el('details'), sum = el('summary'); sum.style.cursor = 'pointer'; sum.append(el('b', null, '최종 리포트 카톡으로 보내기'), el('span', 'cap', '  PDF → 멘트 1 → 멘트 2')); d.append(sum);
+      const msg = el('p', 'cap'); msg.style.margin = '8px 0 0'; msg.setAttribute('role', 'status');
+      const btn = (t, cls) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), t); b.type = 'button'; return b; };
+      const area = (label, v, rows, ph) => { const l = el('label', 'field', label), a = el('textarea'); a.rows = rows; a.value = v; a.placeholder = ph || ''; l.style.marginTop = '10px'; l.append(a); d.append(l); return a; };
+      const fit = (a) => { a.rows = Math.max(3, a.value.split('\n').reduce((n, x) => n + 1 + Math.floor(x.length / 45), 0) + 1); };
+      const keep = () => { S.memo = memo.value.trim(); S.m1 = m1.value.trim(); if (m2.value.trim() && m2.value.trim() !== M2) S.m2 = m2.value.trim(); else delete S.m2; queueSave(); };
+      const copy = async (a, name) => { if (!a.value.trim()) { msg.textContent = `${name}가 비어 있어요.`; return; } keep(); try { await navigator.clipboard.writeText(a.value.trim()); msg.textContent = `✓ ${name}를 복사했어요. 카톡에 붙여 넣고 전송을 누르세요.`; } catch (e) { a.focus(); a.select(); msg.textContent = '자동 복사가 안 됐어요. 글을 길게 눌러 복사해 주세요.'; } };
+      const memo = area('그날 기억나는 것 (안 적어도 돼요. 대충 적어도 멘트 1에 자연스럽게 들어가요)', S.memo || '', 2, '예: 대화 재밌어서 시간 길어짐, 데님 자켓 입고 제일 좋아하심');
+      const r1 = el('div', 'confrow'), w1 = btn(S.m1 ? '✨ 멘트 1 다시 쓰기' : '✨ 멘트 1 쓰기', S.m1 ? '' : 'primary'); r1.append(w1); d.append(r1);
+      const m1 = area('멘트 1 (고쳐서 보내시면 다음 고객 멘트가 그 말투를 배워요)', S.m1 || '', 3, '위 버튼을 누르면 AI가 써요'); const m2 = area('멘트 2 (후기 이벤트)', S.m2 || M2, 3); [m1, m2].forEach(fit); [memo, m1, m2].forEach((a) => { a.oninput = () => { if (a !== memo) fit(a); keep(); }; });
+      w1.onclick = async () => {
+        if (!confirm((m1.value.trim() ? '지금 적힌 멘트 1이 새 글로 바뀌어요.\n' : '') + '10~20초 걸리고 AI 사용료가 100원 안쪽으로 들어요. 쓸까요?')) return;
+        w1.disabled = true; msg.textContent = '멘트 1 쓰는 중…'; window.__nkTouch = Date.now() + 2 * 60000;
+        try { keep(); await saveOnsite(); const j = await callAI('send_text', { memo: memo.value.trim() }); m1.value = j.text; S.m1_ai = j.text; delete S.copied_at; fit(m1); keep(); const ok = await saveOnsite(); msg.textContent = ok ? '✓ 다 썼어요. 읽어 보고 고친 뒤 보내세요.' : '⚠ 글은 썼는데 저장이 안 됐어요. 새로고침하기 전에 복사해 두세요.'; w1.textContent = '✨ 멘트 1 다시 쓰기'; w1.classList.remove('primary'); } catch (e) { msg.textContent = '⚠ ' + e.message; }
+        window.__nkTouch = Date.now(); w1.disabled = false;
+      };
+      const r2 = el('div', 'confrow'); r2.style.marginTop = '12px';
+      const b0 = btn('① PDF 받기'), b1 = btn('② 멘트 1 복사'), b2 = btn('③ 멘트 2 복사'), kk = el('a', 'btn', '카톡 채팅 열기'), b3 = btn('④ 다 보냈어요'); kk.href = 'https://business.kakao.com/space/10334617/channel/_RIxctn/chats'; kk.target = '_blank'; kk.rel = 'noopener'; kk.style.textDecoration = 'none';
+      b0.onclick = async () => {
+        if (state.links[id] !== 'final' && !confirm('아직 고객 링크가 "최종리포트로"가 아니에요. 비어 있는 글이 있을 수 있어요. 그래도 최종리포트 PDF를 만들까요?')) return;
+        b0.disabled = true; window.__nkTouch = Date.now() + 5 * 60000; msg.textContent = 'PDF 만드는 중… (30초~1분, 이 화면을 닫지 마세요)'; await saveOnsite();
+        const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1200px;border:0;'; fr.src = `report.html?id=${id}&pdf=1&t=${Date.now()}`; document.body.append(fr);
+        try {
+          await new Promise((ok, no) => { const t0 = Date.now(), tick = () => { if (fr.contentWindow?.NK_READY) ok(); else if (Date.now() - t0 > 90000) no(new Error('시간이 너무 오래 걸려요. 다시 눌러 주세요.')); else setTimeout(tick, 300); }; tick(); });
+          const blob = await fr.contentWindow.makePdf((i, n) => { msg.textContent = `PDF 만드는 중… (${i}/${n})`; });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `[남코녀] ${nm}님 스타일링 리포트.pdf`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+          msg.textContent = `✓ PDF를 받았어요 (${(blob.size / 1048576).toFixed(1)}MB). 카톡 채팅방에 끌어다 놓으면 확인 없이 바로 전송돼요. 받는 분 이름을 먼저 확인하세요.`;
+        } catch (e) { msg.textContent = '⚠ PDF를 만들지 못했어요: ' + e.message; }
+        fr.remove(); window.__nkTouch = Date.now(); b0.disabled = false;
+      };
+      b1.onclick = () => { if (m1.value.trim()) S.copied_at = new Date().toISOString(); copy(m1, '멘트 1'); }; b2.onclick = () => copy(m2, '멘트 2');
+      b3.onclick = async () => { const c = state.surveys.find((x) => x.id === id); if (c?.report_sent_at) { msg.textContent = '이미 "리포트 전달함"으로 표시돼 있어요.'; return; } b3.disabled = true; const ok = await markDone(c, 'report', true); b3.disabled = false; if (ok) { document.dispatchEvent(new Event('nk-done')); renderList(); } msg.textContent = ok ? '✓ "리포트 전달함"으로 표시했어요.' : '⚠ 표시하지 못했어요. 다시 눌러 주세요.'; };
+      r2.append(b0, kk, b1, b2, b3); d.append(r2, msg); d.open = window.__nkSendOpen === id; d.ontoggle = () => { window.__nkSendOpen = d.open ? id : null; if (d.open) [m1, m2].forEach(fit); }; box.append(d);
     }
     // 설명 모드용 사진 선·도형 좌표 (AI 계획서를 만들 때 자동으로 같이 만들어짐. 현장에서 사진을 바꾸면 다시 만들기)
     {
