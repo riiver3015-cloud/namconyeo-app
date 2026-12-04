@@ -1762,11 +1762,22 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     }
     { // 리포트 보내기 (대표 결정, 2026-12-04): PDF · 멘트 준비와 카톡 전송은 대표님이 채팅으로 부탁하면 Claude가 함. 여기에는 그날 메모만 적음 (멘트 1에 씀)
       const box = detail.querySelector('[data-f="sendbox"]'), S = rep.send = { ...(rep.send || {}) };
-      const p = el('p', 'cap'); p.style.margin = '6px 0 0';
-      p.append('최종리포트로 바꾼 뒤 Claude 채팅에 ', el('b', null, `"${String(s.name || '').trim()}님 리포트 보내줘"`), '라고 쓰세요. PDF와 멘트를 먼저 보여 드리고, 확인해 주시면 카톡으로 보내요.');
       const l = el('label', 'field', '그날 기억나는 것 (안 적어도 돼요. 멘트에 자연스럽게 들어가요)'), memo = el('textarea'); l.style.marginTop = '10px';
       memo.rows = 2; memo.value = S.memo || ''; memo.placeholder = '예: 대화 재밌어서 시간 길어짐, 데님 자켓 입고 제일 좋아하심'; memo.oninput = () => { S.memo = memo.value.trim(); queueSave(); }; l.append(memo);
-      box.append(el('b', null, '최종 리포트 카톡으로 보내기'), p, l);
+      // 보내기 버튼: 컴퓨터의 Claude 앱을 열고 부탁할 말을 미리 적어 둠 (전송 확인은 채팅에서). 폴더 위치는 공개 저장소에 안 남게 settings에 둠
+      const ask = `${String(s.name || '').trim()}님${s.sheet_booking_no ? `(${s.sheet_booking_no})` : ''} 리포트 보내줘`, b = el('button', 'btn primary', '카톡으로 보내기'), p = el('p', 'cap', '누르면 Claude 앱이 열려요. 거기서 전송(Enter)을 누르면 PDF와 멘트를 먼저 보여 드리고, 확인해 주시면 카톡으로 보내요.'); b.type = 'button'; b.style.marginTop = '12px'; p.style.margin = '8px 0 0'; p.setAttribute('role', 'status');
+      let dir = ''; sb.from('settings').select('value').eq('key', 'claude_folder').maybeSingle().then(({ data }) => { dir = data?.value || ''; });
+      b.onclick = async () => {
+        if (state.links[id] !== 'final') { p.textContent = '⚠ 먼저 위에서 "최종리포트로"를 눌러 주세요.'; return; }
+        const sent = state.surveys.find((x) => x.id === id)?.report_sent_at; if (sent && !confirm(`${new Date(sent).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}에 이미 보낸 것으로 표시돼 있어요. 다시 보낼까요?`)) return;
+        S.memo = memo.value.trim(); let copied = false; try { await navigator.clipboard.writeText(ask); copied = true; } catch (e) {}
+        b.disabled = true; const ok = await saveOnsite(); b.disabled = false; if (!ok) { p.textContent = '⚠ 메모를 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; return; }
+        const copyMsg = copied ? `"${ask}"를 복사해 뒀으니 Claude 채팅에 붙여 넣어도 돼요.` : `Claude 채팅에 "${ask}"라고 써도 돼요.`;
+        if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { p.textContent = '휴대폰에서는 Claude 앱이 저절로 열리지 않아요. ' + copyMsg; return; }
+        p.textContent = 'Claude 앱에서 전송(Enter)을 눌러 주세요. 앱이 안 열리면 ' + copyMsg;
+        location.href = `claude://code/new?q=${encodeURIComponent(ask)}${dir ? `&folder=${encodeURIComponent(dir)}` : ''}`;
+      };
+      box.append(el('b', null, '최종 리포트 카톡으로 보내기'), l, b, p);
     }
     // 설명 모드용 사진 선·도형 좌표 (AI 계획서를 만들 때 자동으로 같이 만들어짐. 현장에서 사진을 바꾸면 다시 만들기)
     {
