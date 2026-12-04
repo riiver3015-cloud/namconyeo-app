@@ -1766,7 +1766,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         window.__nkTouch = Date.now(); w1.disabled = false;
       };
       const r2 = el('div', 'confrow'); r2.style.marginTop = '12px';
-      const b0 = btn('① PDF 받기'), b1 = btn('② 멘트 1 복사'), b2 = btn('③ 멘트 2 복사'), kk = el('a', 'btn', '카톡 채팅 열기'), b3 = btn('④ 다 보냈어요'); kk.href = 'https://business.kakao.com/space/10334617/channel/_RIxctn/chats'; kk.target = '_blank'; kk.rel = 'noopener'; kk.style.textDecoration = 'none';
+      const b0 = btn('① PDF 받기'), b1 = btn('② 멘트 1 복사'), b2 = btn('③ 멘트 2 복사'), kk = btn('카톡 채팅 열기'), b3 = btn('④ 다 보냈어요'); kk.onclick = () => window.open('https://business.kakao.com/space/10334617/channel/_RIxctn/chats', '_blank', 'noopener');
       b0.onclick = async () => {
         if (state.links[id] !== 'final' && !confirm('아직 고객 링크가 "최종리포트로"가 아니에요. 비어 있는 글이 있을 수 있어요. 그래도 최종리포트 PDF를 만들까요?')) return;
         b0.disabled = true; window.__nkTouch = Date.now() + 5 * 60000; msg.textContent = 'PDF 만드는 중… (30초~1분, 이 화면을 닫지 마세요)'; await saveOnsite();
