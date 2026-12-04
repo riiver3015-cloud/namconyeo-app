@@ -525,7 +525,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const c2 = el('div', 'card'), m2 = el('p', 'cap'), ol2 = el('ol'), cb = el('button', 'btn primary', '아침 알림 코드 복사'); cb.type = 'button'; m2.setAttribute('role', 'status');
       ['아래 "아침 알림 코드 복사"를 누르세요.', '대시보드 시트에서 확장 프로그램 → Apps Script를 누르세요.', '왼쪽 "파일" 옆 + → 스크립트를 누르고, 이름을 "아침 알림"으로 적으세요. 원래 있던 파일은 건드리지 않아요.', '새 파일 안의 글자를 모두 지우고 붙여 넣은 뒤(Ctrl+V) 저장(Ctrl+S)하세요.', '위쪽 함수 목록에서 nkAlarmOn을 고르고 "실행"을 누르세요. 구글이 메일을 보내도 되는지 물으면 허용해 주세요.', '메일함에 시험 메일이 오면 끝이에요.'].forEach((x) => ol2.append(el('li', null, x)));
       cb.onclick = async () => { try { const x = await fetch('morning.txt?v=' + Date.now()).then((r) => { if (!r.ok) throw new Error('코드 파일을 못 읽었어요'); return r.text(); }); await navigator.clipboard.writeText(x); m2.textContent = '복사했어요. 이제 Apps Script의 새 파일에 붙여 넣으세요.'; } catch (e) { m2.textContent = '복사하지 못했어요: ' + e.message; } };
-      c2.append(el('h2', null, '아침 알림'), el('p', null, '매일 아침 8~9시에 "오늘 할 일 3개"가 대표님 메일로 와요. 할 일이 없는 날은 안 와요.'), ol2, cb, m2);
+      c2.append(el('h2', null, '아침 알림'), el('p', null, '매일 아침 8~9시에 "오늘 할 일"이 대표님 메일로 와요. 할 일이 없는 날은 안 와요.'), ol2, cb, m2);
       const wrap = el('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:16px'; wrap.append(c2, c); $('#detail').replaceChildren(wrap);
       sb.from('settings').select('value').eq('key', 'morning_state').maybeSingle().then(({ data }) => { try { const v = JSON.parse(data.value); c2.insertBefore(el('p', 'pill ok', `마지막 알림: ${new Date(v.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`), ol2); } catch (e) {} });
     };
@@ -609,11 +609,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const sort = (L) => L.sort((x, y) => (x.due + (x.time || '99')).localeCompare(y.due + (y.time || '99')));
     sort(after); sort(before); after.forEach((r) => { r.isAfter = true; });
     const open = (r) => r.chips.some((c) => !c.k || !c.s[DONE[c.k][0]]), A = after.filter(open), n = A.length + before.length;
-    // 오늘 할 일은 딱 3명만, 나머지는 접어 둠 (대표 결정, 2026-12-04). 아침 메일(supabase/todo.sql)도 같은 순서: 컨설팅 뒤는 7일 뒤까지, 컨설팅 전은 하루 전까지
+    // 오늘까지인 사람은 몇 명이든 모두 보여 줌. 3명이 안 되면 다음 급한 사람으로 3명까지 채우고, 나머지는 접어 둠 (대표 결정, 2026-12-04). 아침 메일(supabase/todo.sql)도 같은 순서: 컨설팅 뒤는 7일 뒤까지, 컨설팅 전은 하루 전까지
     const key = (r) => (r.isAfter ? r.due : new Date(Date.parse(r.date + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10)) + (r.isAfter ? '1' : '0') + r.date + (r.time || '99');
     const ranked = [...A, ...before].sort((x, y) => key(x).localeCompare(key(y))), isToday = (v) => !!v && new Date(v).toDateString() === new Date().toDateString();
     const doneNow = state.surveys.filter((s) => (isToday(s.report_sent_at) || isToday(s.photo_sent_at)) && !A.some((r) => r.chips.some((c) => c.s === s))).length; // 오늘 끝낸 사람 수만큼 줄여서, 끝내도 일이 계속 불어나지 않게
-    const must = ranked.filter((r) => key(r).slice(0, 10) <= t).length, slots = Math.min(3, Math.max(3 - doneNow, must)), top = ranked.slice(0, slots), rest = ranked.slice(slots), gone = after.filter((r) => !open(r));
+    const must = ranked.filter((r) => key(r).slice(0, 10) <= t).length, slots = Math.max(3 - doneNow, must), top = ranked.slice(0, slots), rest = ranked.slice(slots), gone = after.filter((r) => !open(r));
     const late = A.filter((r) => r.due < t).length;
     const h = el('div'); h.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap';
     const h2 = el('h2', null, top.length ? `오늘 할 일 ${top.length}개` : '오늘 할 일 끝!'); h2.style.margin = '0'; h.append(h2); if (late) h.append(el('span', 'pill bad', `마감 지남 ${late}명`)); if (doneNow) h.append(el('span', 'pill ok', `오늘 ${doneNow}명 끝냄`));
@@ -634,7 +634,6 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     };
     const T = el('div', 'todo-top'); [...top, ...gone].forEach((r) => T.append(line(r, !!r.isAfter))); box.append(T);
     if (!top.length) box.append(el('p', 'cap', rest.length ? '급한 일은 다 끝났어요. 나머지는 내일 다시 골라 드려요.' : '남은 일이 없어요.'));
-    const hot = rest.filter((r) => key(r).slice(0, 10) <= t); if (hot.length) { const p = el('p', null, `이것도 오늘까지예요: ${hot.map((r) => r.name).join(', ')}`); p.style.cssText = 'margin:0;font-weight:700;color:var(--bad)'; box.append(p); }
     if (!rest.length) return;
     let show = false; try { show = sessionStorage.getItem('nk-todo-rest') === '1'; } catch (e) {}
     const mb = el('button', 'btn', show ? '나머지 접기 ▴' : `나머지 ${rest.length}명 보기 ▾`); mb.type = 'button'; mb.style.alignSelf = 'flex-start'; mb.setAttribute('aria-expanded', String(show)); mb.onclick = () => { try { sessionStorage.setItem('nk-todo-rest', show ? '0' : '1'); } catch (e) {} renderTodo(); }; box.append(mb); if (!show) return;
