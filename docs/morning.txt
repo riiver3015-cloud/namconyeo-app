@@ -29,6 +29,6 @@ function nkMorning(test) {
   };
   var lines = res.top.map(function (x, i) { return (i + 1) + '. ' + x.name + '님 · ' + x.what + ' (' + when(x) + ')'; });
   var first = res.top[0], title = first ? first.name + '님 ' + first.what.split(',')[0] + ' (' + when(first) + ')' + (res.top.length > 1 ? ' 외 ' + (res.top.length - 1) + '개' : '') : '오늘은 할 일이 없어요';
-  MailApp.sendEmail(to, '[오늘 할 일] ' + title, (lines.length ? lines.join('\n') + '\n\n오늘은 이것만 하면 돼요.' : '오늘은 할 일이 없어요.') + '\n\n바로 열기: https://namconyeo.com/admin');
+  MailApp.sendEmail(to, '[오늘 할 일] ' + title, (lines.length ? lines.join('\n') + (res.more ? '\n\n시간이 되면 이것도 오늘까지예요: ' + res.more : '\n\n오늘은 이것만 하면 돼요.') : '오늘은 할 일이 없어요.') + '\n\n바로 열기: https://namconyeo.com/admin');
   return res.total;
 }
