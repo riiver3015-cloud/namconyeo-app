@@ -1059,11 +1059,14 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     });
     // 다른 고객이 이미 산 아이템 목록 (브랜드+제품명이 같으면 사진을 자동으로 붙이고, 입력할 때 이름을 추천)
     const buyNorm = (s) => String(s || '').toLowerCase().replace(/[\s·\-_/,.()]+/g, '');
+    // 사진 · 사이즈 찾기용: 같은 뜻의 낱말을 맞춤 (색이 다르면 다른 옷이라 색 이름은 바꾸지 않고, 같은 색의 다른 표기만 맞춤)
+    const BUY_SYN = [[/재킷/g, '자켓'], [/회색/g, '그레이'], [/검정색?|검은색?/g, '블랙'], [/흰색|하얀색?/g, '화이트'], [/남색/g, '네이비'], [/맨투맨|스웻 ?셔츠|스웨트 ?셔츠/g, '스웨트셔츠'], [/슬렉스/g, '슬랙스'], [/티셔츠/g, '티']];
+    const buyKey = (b, i) => { let s = String(i || '').toLowerCase(); for (const [a, c] of BUY_SYN) s = s.replace(a, c); return buyNorm(b) + '|' + buyNorm(s); };
     const buyCat = new Map(), buyBrands = new Set(), buyItems = new Set(), buySizes = new Map();
     const buyHw = (v) => { const n = (String(v || '').match(/\d+(?:\.\d+)?/g) || []).map(Number); return n.length >= 2 && n[0] >= 140 && n[0] <= 210 && n[1] >= 35 && n[1] <= 160 ? `${n[0]}/${n[1]}` : ''; };
     for (const [sid, row] of Object.entries(state.onsite)) for (const x of (row?.report?.purchases || [])) {
       if (x.brand) buyBrands.add(x.brand.trim()); if (x.item) buyItems.add(x.item.trim());
-      const k = buyNorm(x.brand) + '|' + buyNorm(x.item); if (sid !== id && x.photo && x.item && !buyCat.has(k)) buyCat.set(k, x.photo);
+      const k = buyKey(x.brand, x.item); if (sid !== id && x.photo && x.item && !buyCat.has(k)) buyCat.set(k, x.photo);
       if (sid !== id && x.item && x.size) { const hw = buyHw(state.surveys.find((y) => y.id === sid)?.height_weight); if (!buySizes.has(k)) buySizes.set(k, []); buySizes.get(k).push(`${String(x.size).trim()}${hw ? ` (${hw}${row.body_type ? ' ' + row.body_type : ''})` : ''}`); }
     }
     const buyList = (lid, vals) => { let d = document.getElementById(lid); if (!d) { d = el('datalist'); d.id = lid; document.body.append(d); } d.replaceChildren(...[...vals].sort().map((v) => Object.assign(el('option'), { value: v }))); };
@@ -1091,24 +1094,28 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       w.drawThumb = draw; draw();
       const iBrand = mk('brand', '브랜드'), iItem = mk('item', '제품명·색'); iBrand.setAttribute('list', 'nk-buy-brands'); iItem.setAttribute('list', 'nk-buy-items');
       // 같은 아이템을 다른 고객이 산 적 있으면 그 사진을 이 고객 폴더로 복사해 자동으로 붙임 (사이즈는 달라도 됨)
+      const qSave = () => { try { queueSave(); } catch (e) { setTimeout(qSave, 500); } }; // 화면을 처음 그릴 때는 저장 함수가 아직 없어서 잠깐 뒤에 저장
       const autoPhoto = async () => {
-        if (ph.value || !iItem.value.trim()) return;
-        const src = buyCat.get(buyNorm(iBrand.value) + '|' + buyNorm(iItem.value)); if (!src) return;
+        if (ph.value || !iItem.value.trim()) return false;
+        const src = buyCat.get(buyKey(iBrand.value, iItem.value)); if (!src) return false;
         const dest = `${id}/buy_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`;
         const { error } = await sb.storage.from('survey-photos').copy(src, dest);
-        if (ph.value) return;
-        ph.value = error ? src : dest; queueSave(); draw(); redrawBoard();
+        if (ph.value) return false;
+        ph.value = error ? src : dest; qSave(); draw(); redrawBoard(); return true;
       };
       // 코디 페이지에서 같은 아이템으로 묶은 예전 이름을 적으면 묶은 이름으로 바꿔 줌
-      const toAlias = () => { const a = (state.alias || {})[buyNorm(iBrand.value) + '|' + buyNorm(iItem.value)]; if (a && iItem.value.trim()) { iBrand.value = a.brand; iItem.value = a.item; queueSave(); } };
+      const toAlias = () => { const a = (state.alias || {})[buyNorm(iBrand.value) + '|' + buyNorm(iItem.value)]; if (a && iItem.value.trim()) { iBrand.value = a.brand; iItem.value = a.item; qSave(); } };
       iBrand.addEventListener('change', toAlias); iItem.addEventListener('change', toAlias);
       // 같은 아이템을 다른 고객이 어떤 사이즈로 샀는지 (괄호는 키/몸무게 · 체형)
       const hint = el('p', 'cap'); hint.style.cssText = 'grid-column:2 / -1; margin:0;';
-      const sizeHint = () => { const v = buySizes.get(buyNorm(iBrand.value) + '|' + buyNorm(iItem.value)) || []; hint.textContent = v.length && iItem.value.trim() ? '📏 다른 고객이 산 사이즈: ' + v.slice(0, 8).join(' · ') : ''; hint.hidden = !hint.textContent; };
+      const sizeHint = () => { const v = buySizes.get(buyKey(iBrand.value, iItem.value)) || []; hint.textContent = v.length && iItem.value.trim() ? '📏 다른 고객이 산 사이즈: ' + v.slice(0, 8).join(' · ') : ''; hint.hidden = !hint.textContent; };
       iBrand.addEventListener('change', sizeHint); iItem.addEventListener('change', sizeHint); sizeHint();
       iBrand.addEventListener('change', autoPhoto); iItem.addEventListener('change', autoPhoto);
       w.append(th, iBrand, iItem, mk('size', '사이즈'), mk('price', '가격(숫자)', 'number'), del, tip, pid, ph, hint);
       buyBox.append(w);
+      // 택 읽기로 들어온 줄 · 사진 없이 저장된 줄도 바로 예전 사진을 찾음 (대표 요청, 2026-12-06. 전에는 이름을 손으로 고칠 때만 찾았음)
+      w.auto = ph.value ? Promise.resolve(false) : (toAlias(), sizeHint(), autoPhoto().catch(() => false));
+      return w;
     };
     (rep.purchases || []).forEach(addBuy); if (!(rep.purchases || []).length) addBuy();
     { const b = el('button', 'btn', '+ 아이템 추가'); b.type = 'button'; b.onclick = () => addBuy(); s9.append(b); }
@@ -1184,19 +1191,20 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         buyBox.querySelectorAll('[data-buy]').forEach((w) => { if (![...w.querySelectorAll('[data-k]')].some((i) => i.value.trim())) w.remove(); });
         const norm = (s) => String(s || '').replace(/\s/g, '').toLowerCase();
         const have = [...buyBox.querySelectorAll('[data-buy]')].map((w) => { const g = (k) => norm(w.querySelector(`[data-k="${k}"]`).value); return { b: g('brand'), i: g('item'), s: g('size'), p: g('price') }; });
-        let n = 0;
+        let n = 0; const autos = [];
         for (const t of j.tags.items || []) {
           const item = [t.item, t.color].filter(Boolean).join(' · ');
           const price = t.price > 0 ? String(t.price) : '';
           const dup = have.some((h) => h.b === norm(t.brand) && ((h.i && h.i === norm(item)) || (h.s === norm(t.size) && h.p === norm(price) && h.p)));
           if (dup || !(t.brand || t.item)) continue;
-          addBuy({ brand: t.brand, item, size: t.size, price });
+          autos.push(addBuy({ brand: t.brand, item, size: t.size, price }).auto);
           have.push({ b: norm(t.brand), i: norm(item), s: norm(t.size), p: norm(price) }); n++;
           if (t.unsure) tagWarn.append(el('li', null, `🔶 ${t.brand || '?'} ${t.item || ''} (${t.source}): ${t.unsure}`));
         }
         if (!buyBox.querySelector('[data-buy]')) addBuy();
         if (j.tags.note) tagWarn.append(el('li', null, '🔶 ' + j.tags.note));
-        tagMsg.textContent = n ? `${n}벌을 구매 리스트에 추가했어요. 🔶 표시된 건 꼭 확인하세요.` : '새로 추가할 옷이 없어요. (이미 리스트에 있거나 읽지 못했어요)';
+        const got = (await Promise.all(autos)).filter(Boolean).length;
+        tagMsg.textContent = n ? `${n}벌을 구매 리스트에 추가했어요.${got ? ` 그중 ${got}벌은 예전에 올린 사진을 붙였어요.` : ''}${n - got ? ` 사진 없는 ${n - got}벌은 "올리기"나 "링크"로 넣어 주세요.` : ''} 🔶 표시된 건 꼭 확인하세요.` : '새로 추가할 옷이 없어요. (이미 리스트에 있거나 읽지 못했어요)';
         saveOnsite();
       } catch (e) { tagMsg.textContent = '⚠ ' + e.message; }
       tagBtn.disabled = false;
