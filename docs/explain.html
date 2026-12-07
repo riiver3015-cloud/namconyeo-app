@@ -227,7 +227,7 @@ figure { margin:0; }
       const list = R.HAIR_STYLES || [];
       const g = el('div', 'hairs n' + hairNames.length);
       for (const [i, n] of hairNames.entries()) {
-        const nums = (list.find(([x]) => x === n) || [, []])[1].slice(0, hairNames.length > 2 ? 1 : 2);
+        const nums = ([...list, ...(R.HAIR_OLD || [])].find(([x]) => x === n) || [, []])[1].slice(0, hairNames.length > 2 ? 1 : 2);
         const urls = await sign('lookbook', nums.map((x) => `hair/IMG_${x}.jpg`));
         const b = el('div', 'hair'); const hd = el('div', 'hhd'); hd.append(el('span', 'tag', `${i + 1}순위`), el('span', 'hname', n)); b.append(hd);
         const ph = el('div', 'hp' + (urls.length < 2 ? ' one' : '')); urls.filter(Boolean).forEach((u) => { const im = el('img'); im.src = u; im.alt = n; ph.append(im); }); b.append(ph);
