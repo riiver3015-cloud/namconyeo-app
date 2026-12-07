@@ -483,7 +483,7 @@ if (PDF_MODE) {
   const hairPhotos = async (p, names) => {
     const picks = [];
     for (const [ni, n] of names.entries()) {
-      const nums = (hairList.find(([x]) => x === n) || [, []])[1].slice(0, names.length > 2 ? 1 : 2);
+      const nums = ([...hairList, ...(R.HAIR_OLD || [])].find(([x]) => x === n) || [, []])[1].slice(0, names.length > 2 ? 1 : 2);
       if (!nums.length) continue;
       (await sign('lookbook', nums.map((x) => `hair/IMG_${x}.jpg`))).filter(Boolean).forEach((u) => picks.push([names.length > 1 ? `${ni + 1}순위 · ${n}` : n, u, (rep.hair_why_map || {})[n] || ((rep.hair_pick || [])[ni] === n ? (rep.hair_why || [])[ni] : '')]));
     }
