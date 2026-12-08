@@ -936,9 +936,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const isHM = /헤메/.test(s.service || '');
     const s8 = step(8, isHM ? '헤어 · 메이크업 글 고치기' : '헤어');
     // AI가 쓴 헤어 가이드(모든 상품) · 메이크업 가이드(올인원) 고치기 (리포트에 이 글이 나감)
-    const guideBox = el('div', 'repbox'); s8.append(guideBox); const gName = isHM ? '헤어 · 메이크업 가이드' : '헤어 가이드';
+    const guideBox = el('div', 'repbox'); s8.append(guideBox);
+    // 올인원도 추천 헤어 순위는 ① 컨설팅 전에서 고름 (대표 요청, 2026-12-08). 글 고치기는 그대로 ③ 맨 아래
+    const sHair = isHM ? step(18, '추천 헤어스타일', '정한 순서가 헤어 선생님이 고른 것보다 먼저 리포트에 나가요.') : null, hrBox = el('div', 'repbox'); if (sHair) { hrBox.style.marginTop = '0'; sHair.append(hrBox); } const gName = isHM ? '헤어 · 메이크업 가이드' : '헤어 가이드';
     const paintGuide = () => {
-      const HG = rep.hair_guide, MG = rep.mk_guide; guideBox.replaceChildren(el('p', 'sub', gName)); { const x = s8.querySelector('.oldtx'); if (x) x.hidden = !!HG; if (x) x.style.display = HG ? 'none' : 'flex'; }
+      const HG = rep.hair_guide, MG = rep.mk_guide; guideBox.replaceChildren(el('p', 'sub', gName)); hrBox.replaceChildren(); { const x = s8.querySelector('.oldtx'); if (x) x.hidden = !!HG; if (x) x.style.display = HG ? 'none' : 'flex'; }
       const st8 = el('p', 'cap', !HG ? '아직 없어요. "사전 리포트 만들기"나 맨 위 "최종리포트로"를 누르면 AI가 써요. 아래 버튼으로 지금 쓸 수도 있어요.' : rep.guide_edited ? '직접 고친 글이에요. AI가 덮어쓰지 않아요.' : 'AI가 쓴 글이에요. 고치면 바로 리포트에 나가고, 그 뒤로는 AI가 덮어쓰지 않아요.');
       const b = el('button', 'btn', HG ? 'AI로 다시 쓰기' : '✨ AI로 가이드 쓰기'); b.type = 'button'; b.style.alignSelf = 'flex-start';
       b.onclick = async () => { if (!confirm((HG ? '가이드를 처음부터 새로 써요. 직접 고친 글도 바뀌어요.\n' : '') + '1~3분 걸리고 AI 사용료가 약 500원 들어요. 1순위~3순위 합성 사진이 없으면 한 장에 약 200~350원 더 들어요. 쓸까요?')) return; b.disabled = true; st8.textContent = '저장하고 AI가 쓰는 중…'; try { await saveOnsite(); st8.textContent = '✓ ' + await doGuide(true, (t) => { st8.textContent = t; }); await saveOnsite(); } catch (e) { st8.textContent = '⚠ ' + e.message; } b.disabled = false; };
@@ -959,7 +961,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         return x;
       });
       rk.append(el('span', 'cap', '추천 헤어스타일 (1~3순위)'), ...sels);
-      guideBox.append(st8, rk, b); if (!HG) return;
+      (sHair ? hrBox : guideBox).append(st8, rk, b); if (!HG) return;
       const d = el('details'); const sm = el('summary', 'cap', '글 고치기'); sm.style.cursor = 'pointer'; d.append(sm); guideBox.append(d);
       const field = (label, get, set) => { if (get() == null) return; const w = el('label'); w.style.cssText = 'display:block;margin-top:8px;font-size:.85rem'; const ta = el('textarea'); ta.value = get(); ta.rows = Math.max(1, Math.ceil(ta.value.length / 45) + ta.value.split('\n').length - 1); ta.style.width = '100%'; ta.oninput = () => { set(ta.value); if (!rep.guide_edited) { rep.guide_edited = true; st8.textContent = '직접 고친 글이에요. AI가 덮어쓰지 않아요.'; } }; w.append(el('span', null, label), ta); d.append(w); };
       const one = (label, o, k) => o && field(label, () => o[k], (v) => { o[k] = v.trim(); });
@@ -980,7 +982,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     if (!isHM) { // 코디만: 추천 헤어는 대표님이 위쪽 "추천 헤어스타일 (1~3순위)"에서 고름. 이 칸은 안 보이고 값만 담아 둠 (올인원은 헤어 선생님이 고정 링크에서 고름)
       const pickRow = chipRow(s8, 'hair_pick', null, (R.HAIR_STYLES || []).map(([n]) => n), true, rep.hair_pick); pickRow.style.display = 'none';
       pickRow.dataset.order = [].concat(rep.hair_pick || []).join('|');
-    } else s8.append(el('p', 'cap', '추천 헤어스타일 · 추천 손질 아이템은 헤어 선생님이, 베이스 · 컨실러 · 립 제품은 메이크업 선생님이 고정 링크에서 골라요. "헤어·메이크업" 칸에서 볼 수 있어요.'));
+    } else s8.append(el('p', 'cap', '추천 헤어스타일 순서는 ① 컨설팅 전에서 정해요(비워 두면 헤어 선생님이 고른 순서). 추천 손질 아이템은 헤어 선생님이, 베이스 · 컨실러 · 립 제품은 메이크업 선생님이 고정 링크에서 골라요. "헤어·메이크업" 칸에서 볼 수 있어요.'));
     // 예전 칸: 가이드가 있으면 리포트에 안 나가서 숨김 (값은 지우지 않음)
     const oldTx = el('div'); oldTx.className = 'oldtx'; oldTx.style.cssText = 'display:flex;flex-direction:column;gap:8px'; s8.append(oldTx);
     txt(oldTx, 'hair_request', '요청법 — 미용실에서 이렇게 말하기 (리포트에 나가요)', '예) 옆머리 볼륨 살려주세요', true);
@@ -1538,7 +1540,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const sText = step(16, '리포트 글', '비워 두면 맨 위 "최종리포트로"를 누를 때 AI가 공식과 향수를 써요.'); sText.append(fBox, pfBox);
     // 스타일 방향성은 ①에 안 보임: 칸은 숨은 자리에 두고 ②의 진단 확정에서만 봄. 올인원 헤어 · 메이크업 글은 ③ 맨 아래에 접어 둠
     // 안경 씌워 찍기(s7)는 안 씀 (대표 결정, 2026-12-02): 이미 찍은 사진이 있는 고객만 ② 맨 아래에 보이고, 나머지는 숨은 자리에 둠
-    const PH = { 1: [s2, s3, s5, s6, sRec, ...(isHM ? [] : [s8]), sShop], 2: [s1, sConf], 3: [sTag, s10, s9, sText] };
+    const PH = { 1: [s2, s3, s5, s6, sRec, ...(isHM ? [sHair] : [s8]), sShop], 2: [s1, sConf], 3: [sTag, s10, s9, sText] };
     f('ph1').append(...PH[1]); const oldGlass = Object.values(rep.glass_photos).some(Boolean); f('ph2').append(sPlan, ...PH[2], s4, ...(oldGlass ? [s7] : [])); f('ph3').append(...PH[3]);
     paintGuide();
     if (isHM) { const d = el('details'), b = wrap(s8); d.append(el('summary', 'cap', '리포트에 나가는 헤어 · 메이크업 가이드를 고칠 때만 펼치세요'), b); d.firstChild.style.cursor = 'pointer'; s8.append(d); s8.querySelector('.num').remove(); f('ph3').append(s8); }
