@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>인스타 DM 답장 · 남코녀</title>
+<style>
+:root { --bg:#f4f2ee; --panel:#fff; --fg:#1d1b19; --muted:#6f6a64; --line:#e3ded7; --accent:#2b2a28; --accent-fg:#fff; --ok:#2e6b3f; --warn:#8a5a00; --bad:#b3261e; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151413; --panel:#1f1e1c; --fg:#f1eee9; --muted:#a39d95; --line:#34312d; --accent:#f1eee9; --accent-fg:#151413; --ok:#9fd3a9; --warn:#f0c674; --bad:#f2b8b5; color-scheme: dark; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:"Noto Sans KR", system-ui, sans-serif; line-height:1.55; }
+main { max-width:680px; margin:0 auto; padding:18px 14px 80px; }
+h1 { font-size:1.3rem; margin:4px 0 2px; }
+h2 { font-size:1rem; margin:26px 0 8px; color:var(--muted); font-weight:600; }
+.sub { color:var(--muted); font-size:.88rem; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0; }
+.who { display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap; }
+.who b { font-size:1.02rem; }
+.who a { color:var(--muted); font-size:.85rem; }
+.said { margin:8px 0 0; padding:8px 10px; border-radius:10px; background:var(--bg); font-size:.92rem; }
+details { margin-top:8px; font-size:.86rem; color:var(--muted); }
+textarea { width:100%; min-height:96px; margin-top:10px; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--fg); font:inherit; font-size:1rem; resize:vertical; }
+.row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+.btn { font:inherit; min-height:44px; padding:8px 16px; border-radius:10px; border:1px solid var(--line); background:none; color:var(--fg); cursor:pointer; }
+.btn.primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); font-weight:600; flex:1; }
+.btn:disabled { opacity:.5; cursor:default; }
+.pill { display:inline-block; font-size:.8rem; padding:2px 8px; border-radius:99px; border:1px solid var(--line); }
+.ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+.status { position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0; font-size:.88rem; border-bottom:1px solid var(--line); }
+.empty { color:var(--muted); font-size:.92rem; padding:8px 2px; }
+.small { font-size:.85rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>인스타 DM 답장</h1>
+  <div class="sub">Claude가 쓴 초안을 확인하고 "보내"를 누르면, 대표님 컴퓨터가 에고 브라우저로 바로 보내요.</div>
+  <div class="status" id="status">불러오는 중…</div>
+
+  <section id="login" hidden class="card">
+    로그인이 필요해요. <a href="admin.html">관리자 화면</a>에서 로그인한 뒤 이 페이지를 다시 열어 주세요.
+  </section>
+
+  <div id="app" hidden>
+    <div class="row" id="allrow" hidden><button class="btn" id="sendall">보이는 초안 모두 보내기</button></div>
+    <h2>확인할 초안</h2><div id="drafts"></div>
+    <h2>보내는 중</h2><div id="queue"></div>
+    <h2>못 보낸 것</h2><div id="failed"></div>
+    <h2>최근 보낸 것 (7일)</h2><div id="sent"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(() => {
+  const cfg = window.NK_CONFIG;
+  const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  const $ = (s) => document.querySelector(s);
+  const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+  const ago = (iso) => { if (!iso) return ''; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };
+  const edits = {}; // 고치는 중인 글은 새로고침해도 유지
+
+  async function setStatus() {
+    const { data } = await sb.from('settings').select('value').eq('key', 'dm_sender_at').maybeSingle();
+    const at = data && data.value; const m = at ? (Date.now() - new Date(at)) / 60000 : 1e9;
+    const s = $('#status');
+    if (m < 3) { s.className = 'status ok'; s.textContent = '● 보내기 프로그램 켜져 있음 (' + ago(at) + ' 확인)'; }
+    else { s.className = 'status bad'; s.textContent = '● 보내기 프로그램이 꺼져 있어요' + (at ? ' (마지막 확인 ' + ago(at) + ')' : '') + '. 대표님 컴퓨터와 에고 브라우저가 켜져 있어야 보내져요. "보내"를 눌러 두면 켜질 때 보내요.'; }
+  }
+
+  function card(r) {
+    const c = el('div', 'card');
+    const who = el('div', 'who'); who.append(el('b', null, r.name || r.username));
+    const a = el('a', null, '@' + r.username + ' · 인스타에서 열기'); a.href = r.thread_url; a.target = '_blank'; a.rel = 'noopener'; who.append(a);
+    c.append(who);
+    if (r.summary) c.append(el('div', 'said', '고객: ' + r.summary));
+    if (r.status === 'draft') {
+      if (r.note) { const d = el('details'); d.append(el('summary', null, 'Claude 판단 메모 (고객에게 안 감)'), el('div', null, r.note)); c.append(d); }
+      if (r.accept) c.append(el('div', 'small warn', '요청함 방이에요. 보내면 메시지 요청도 수락돼요.'));
+      const ta = el('textarea'); ta.value = edits[r.id] != null ? edits[r.id] : r.draft; ta.oninput = () => { edits[r.id] = ta.value; };
+      c.append(ta);
+      const row = el('div', 'row');
+      const send = el('button', 'btn primary', '보내'); const skip = el('button', 'btn', '빼기');
+      send.onclick = async () => {
+        const text = ta.value.trim(); if (!text) { alert('보낼 글이 비어 있어요.'); return; }
+        send.disabled = skip.disabled = true; send.textContent = '보내는 중으로 옮기는 중…';
+        const { error } = await sb.from('dm_drafts').update({ status: 'approved', final: text, approved_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'draft');
+        if (error) { alert('저장하지 못했어요: ' + error.message); send.disabled = skip.disabled = false; send.textContent = '보내'; return; }
+        delete edits[r.id]; load();
+      };
+      skip.onclick = async () => {
+        await sb.from('dm_drafts').update({ status: 'skipped', error: '대표님이 뺌', sent_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'draft');
+        delete edits[r.id]; load();
+      };
+      c._send = send; row.append(send, skip); c.append(row);
+    } else {
+      c.append(el('div', 'said', '보낸 글: ' + (r.final || r.draft)));
+      const info = el('div', 'row small');
+      if (r.status === 'approved') info.append(el('span', 'pill warn', '보낼 차례 기다리는 중 · ' + ago(r.approved_at)));
+      if (r.status === 'sending') info.append(el('span', 'pill warn', '지금 보내는 중'));
+      if (r.status === 'sent') info.append(el('span', 'pill ok', '보냄 · ' + ago(r.sent_at)));
+      if (r.status === 'failed') {
+        info.append(el('span', 'pill bad', '못 보냄: ' + (r.error || '')));
+        const again = el('button', 'btn', '다시 보내기'); again.onclick = async () => { await sb.from('dm_drafts').update({ status: 'approved', error: null, approved_at: new Date().toISOString() }).eq('id', r.id); load(); };
+        const back = el('button', 'btn', '고쳐서 보내기'); back.onclick = async () => { await sb.from('dm_drafts').update({ status: 'draft', draft: r.final || r.draft, error: null }).eq('id', r.id); load(); };
+        info.append(again, back);
+      }
+      c.append(info);
+    }
+    return c;
+  }
+
+  async function load() {
+    const { data, error } = await sb.from('dm_drafts').select('*').neq('status', 'skipped').order('created_at', { ascending: true });
+    if (error) { $('#status').textContent = '불러오지 못했어요: ' + error.message; return; }
+    const put = (id, rows, empty) => { const box = $(id); box.replaceChildren(...(rows.length ? rows.map(card) : [el('div', 'empty', empty)])); };
+    const by = (s) => data.filter((r) => s.includes(r.status));
+    // 고치는 중인 칸이 있으면 초안 목록은 다시 그리지 않음
+    const typing = document.activeElement && document.activeElement.tagName === 'TEXTAREA';
+    if (!typing) put('#drafts', by(['draft']), '확인할 초안이 없어요. 채팅으로 "인스타 DM 봐줘"라고 하면 Claude가 여기에 올려요.');
+    put('#queue', by(['approved', 'sending']), '없음');
+    put('#failed', by(['failed']), '없음');
+    put('#sent', by(['sent']).reverse(), '없음');
+    $('#allrow').hidden = by(['draft']).length < 2;
+    setStatus();
+  }
+
+  $('#sendall').onclick = () => {
+    const cards = [...document.querySelectorAll('#drafts .card')].filter((c) => c._send);
+    if (!confirm(cards.length + '개를 모두 보낼까요?')) return;
+    cards.forEach((c) => c._send.click());
+  };
+
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { $('#login').hidden = false; $('#status').textContent = ''; return; }
+    $('#app').hidden = false;
+    await load();
+    setInterval(load, 8000);
+  })();
+})();
+</script>
+</body>
+</html>
