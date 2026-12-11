@@ -185,6 +185,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <label class="field">시간<input type="text" data-in="consult_time" placeholder="14:00"></label>
       <label class="field">서비스<select data-in="service"><option value="">선택</option><option>오프라인</option><option>오프라인+헤메</option><option>오프라인+헤메+촬영</option><option>오프라인+촬영</option><option>온라인 컨설팅</option></select></label>
       <label class="field" data-f="coursebox">에센셜 / 시그니처<select data-in="course"><option value="">선택 필요</option><option value="에센셜">에센셜 (1시간)</option><option value="시그니처">시그니처 (2시간)</option></select></label>
+      <label class="field" data-f="photobox">촬영 작가<select data-in="photographer"><option value="">미정</option><option>연희 작가</option><option>가람 작가</option></select></label>
       <label class="field">쇼핑 지역 (예약 시트 T열)<select data-in="shop_area"><option value="">미정</option><option>잠실</option><option>여의도</option></select></label>
       <label class="field">시트 고객번호<input type="text" data-in="sheet_customer_no" placeholder="C0123" autocomplete="off"></label>
       <label class="field">시트 예약번호<input type="text" data-in="sheet_booking_no" placeholder="R0123" autocomplete="off"></label>
@@ -669,6 +670,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     f('sub').textContent = `${s.phone} · 제출 ${new Date(s.created_at).toLocaleString('ko-KR')}`;
     f('status').append(statusPill(p));
     node.querySelectorAll('[data-in]').forEach((i) => { i.value = s[i.dataset.in] || ''; });
+    // 촬영 작가: 연희 작가 고객이 아니면 가람 작가 (대표 결정, 2026-12-12). 아직 설문이 없던 연희 작가 고객은 예약번호로 기억해 둠
+    { const ph = node.querySelector('[data-in="photographer"]'); if (ph && !s.photographer && /촬영/.test(s.service || '')) ph.value = ({ R0261: '연희 작가', R0258: '연희 작가' })[s.sheet_booking_no] || '가람 작가'; }
     { const bk = state.bookings[s.sheet_booking_no];
       if (bk) {
         const off = bk.status !== '취소'; const has = [];
@@ -747,7 +750,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const kindEls = { c: f('coursebox'), k: f('repkind'), cap: f('infocap') };
     const paintKind = () => {
       const hm = /헤메/.test(s.service || ''), nm = prodName(s); const off = !hm && /^오프라인/.test(s.service || '');
-      kindEls.c.hidden = !off; kindEls.cap.textContent = off && !s.course ? ' ⚠ 에센셜 / 시그니처를 골라 주세요' : ' 눌러서 펼치기';
+      kindEls.c.hidden = !off; f('photobox').hidden = !/촬영/.test(s.service || ''); kindEls.cap.textContent = off && !s.course ? ' ⚠ 에센셜 / 시그니처를 골라 주세요' : ' 눌러서 펼치기';
       kindEls.k.textContent = `상품: ${nm}\n` + (hm ? '사전 리포트 = 공통 사전 + A (헤어 · 메이크업)\n최종 리포트 = 공통 최종 + B (헤어 · 메이크업 결과)' : off && !s.course ? '⚠ 에센셜(1시간)인지 시그니처(2시간)인지 위에서 고르고 "일정 저장"을 눌러 주세요.' : off ? `사전 리포트 당일 안내에 ${COURSE[s.course]}으로 나가요.` : '');
     };
     paintKind();
