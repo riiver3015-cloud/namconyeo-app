@@ -516,7 +516,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         const cancel = bk.status === '취소', s = state.surveys.find((x) => x.sheet_booking_no === bk.booking_no), hmAt = hmOf(bk), n = state.hm?.[bk.booking_no], todo = byNo[bk.booking_no];
         const w = '일월화수목금토'[new Date(bk.consult_date + 'T00:00:00Z').getUTCDay()];
         td().textContent = `${+bk.consult_date.slice(5, 7)}/${+bk.consult_date.slice(8, 10)}(${w})`;
-        const nc = td(); const nb = el('button', 'btn', bk.name || '이름 없음'); nb.type = 'button';
+        const nc = td(); const nb = el('button', 'btn', bk.name || '이름 없음'); nb.type = 'button'; nb.style.whiteSpace = 'nowrap';
         if (s) nb.onclick = async () => { if (window.__nkFlush) await window.__nkFlush(); state.current = s.id; renderList(); await renderDetail(s.id); }; else { nb.disabled = true; nb.title = '설문이 아직 없어요'; }
         nc.append(nb, el('div', 'cap', bk.booking_no + (cancel ? ' · 예약 취소' : '')));
         td().textContent = bk.consult_time ? `${bk.consult_time} · 헤메 ${hmAt.slice(11)}` : '시트에 시간 없음';
@@ -646,9 +646,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   const phWait = (v) => !v || (phNos(v).length > 0 && !PH_ONE.some(([k]) => k && k === v)); // 아직 여쭤봐야 함
   let phSeq = 0;
   function phPick(v, onSet) {
-    const box = el('div'), nm = 'ph' + (++phSeq); box.style.cssText = 'display:flex;flex-direction:column;gap:2px;font-size:.9rem';
+    const box = el('div'), nm = 'ph' + (++phSeq); box.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:.88rem;min-width:190px';
     const nos = phNos(v), radios = [], checks = [];
-    const line = (inp, t) => { const l = el('label'); l.style.cssText = 'display:flex;gap:6px;align-items:center;font-weight:normal;margin:0'; l.append(inp, el('span', null, t)); box.append(l); };
+    const line = (inp, t) => { const l = el('label'); l.style.cssText = 'display:flex;gap:6px;align-items:center;justify-content:flex-start;text-align:left;white-space:nowrap;font-weight:normal;margin:0;padding:1px 0;cursor:pointer'; inp.style.cssText = 'width:auto;height:auto;margin:0;flex:none'; l.append(inp, el('span', null, t)); box.append(l); };
     for (const [k, t] of PH_ONE) { const r = el('input'); r.type = 'radio'; r.name = nm; r.value = k; r.checked = !nos.length && (v || '') === k; radios.push(r); line(r, t);
       r.onchange = () => { checks.forEach((c) => { c.checked = false; }); onSet(k); }; }
     for (const k of PH_NO) { const c = el('input'); c.type = 'checkbox'; c.checked = nos.includes(k); checks.push(c); line(c, k);
