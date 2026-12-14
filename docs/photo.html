@@ -25,11 +25,11 @@ textarea { font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(
 .saved { font-size:.78rem; color:var(--ok); min-height:1.1em; }
 /* 한 줄에 하나씩 (대표 요청, 2026-12-14) */
 .tbl { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
-.row { display:grid; grid-template-columns: 150px 130px minmax(180px,1fr) 150px 90px; gap:12px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); }
+.row { display:grid; grid-template-columns: 160px 170px minmax(180px,1fr) 110px 90px; gap:12px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); }
 .row:first-child { border-top:0; }
 .row.head { background:#faf8f5; font-size:.8rem; color:var(--muted); padding:8px 14px; }
-.row .when { font-size:.95rem; }
-.row .who { font-size:.92rem; } .row .who small { display:block; color:var(--muted); font-size:.78rem; }
+.row .when { font-size:.95rem; white-space:nowrap; }
+.row .who { font-size:.92rem; } .row .who small { display:block; white-space:nowrap; color:var(--muted); font-size:.78rem; }
 .row textarea { min-height:38px; padding:6px 10px; font-size:15px; width:100%; }
 .row .due { font-size:.88rem; } .row .due .pill { margin-top:2px; }
 .row .chk { min-height:38px; font-size:.9rem; gap:6px; }
@@ -58,7 +58,7 @@ textarea { font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(
   const k = new URLSearchParams(location.search).get('k') || '';
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
   const md = (d) => { const w = '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()]; return `${+d.slice(5, 7)}/${+d.slice(8, 10)}(${w})`; };
-  const ampm = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${m ? ' ' + m + '분' : ''}`; };
+  const ampm = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(m || 0).padStart(2, '0')}`; };
   const dleft = (d) => Math.round((new Date(d + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 864e5);
 
   async function load() {
