@@ -507,9 +507,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const t = today(), HM = hmTodo(), byNo = Object.fromEntries(HM.out.map((x) => [x.b.booking_no, x]));
       const L = Object.values(state.bookings).filter((x) => /헤메/.test(x.service || '') && x.consult_date && x.consult_date >= t).sort((x, y) => (x.consult_date + (x.consult_time || '99')).localeCompare(y.consult_date + (y.consult_time || '99')));
       const c = el('div', 'card'), msg = el('p', 'cap'); msg.setAttribute('role', 'status');
-      c.append(el('h2', null, '올인원 예약 현황'), el('p', 'cap', '오늘부터 다가오는 올인원(헤메+촬영)이에요. 헤메 시각은 코디 시각 2시간 전이에요. 시간·날짜는 시트 예약 탭에서 고치면 10분 안에 바뀌어요.'));
+      c.append(el('h2', null, '올인원 예약 현황'), el('p', 'cap', '오늘부터 다가오는 올인원(헤메+촬영)이에요. 헤메 시각은 코디 2시간 전, 촬영 시각은 코디 2시간 뒤예요. 시간·날짜는 시트 예약 탭에서 고치면 10분 안에 바뀌어요.'));
       if (!state.hm) c.append(el('p', 'pill bad', '헤메샵 기록을 못 읽었어요. 새로고침해 주세요.'));
-      const tb = el('table'), hd = el('tr'); ['날짜', '고객', '코디 · 헤메', '헤메샵', '촬영 작가'].forEach((h) => { const th = el('th', null, h); th.style.cssText = 'text-align:left;font-size:.8rem;padding:6px 4px;border-bottom:1px solid var(--line)'; hd.append(th); }); tb.append(hd);
+      const tb = el('table'), hd = el('tr'); ['날짜', '고객', '헤메 → 코디 → 촬영', '헤메샵', '촬영 작가'].forEach((h) => { const th = el('th', null, h); th.style.cssText = 'text-align:left;font-size:.8rem;padding:6px 4px;border-bottom:1px solid var(--line)'; hd.append(th); }); tb.append(hd);
       let nHm = 0, nPh = 0;
       for (const bk of L) {
         const tr = el('tr'), td = () => { const x = el('td'); x.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem'; tr.append(x); return x; };
@@ -519,7 +519,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         const nc = td(); const nb = el('button', 'btn', bk.name || '이름 없음'); nb.type = 'button'; nb.style.whiteSpace = 'nowrap';
         if (s) nb.onclick = async () => { if (window.__nkFlush) await window.__nkFlush(); state.current = s.id; renderList(); await renderDetail(s.id); }; else { nb.disabled = true; nb.title = '설문이 아직 없어요'; }
         nc.append(nb, el('div', 'cap', bk.booking_no + (cancel ? ' · 예약 취소' : '')));
-        td().textContent = bk.consult_time ? `${bk.consult_time} · 헤메 ${hmAt.slice(11)}` : '시트에 시간 없음';
+        td().textContent = bk.consult_time ? (() => { const [h, m] = bk.consult_time.split(':').map(Number), ph = String(h + 2).padStart(2, '0') + ':' + String(m).padStart(2, '0'); return `헤메 ${hmAt.slice(11)} → 코디 ${bk.consult_time.slice(0, 5)} → 촬영 ${ph}`; })() : '시트에 시간 없음'; // 촬영 = 코디 +2시간 (대표 지시, 2026-12-14)
         const hc = td();
         if (todo) { nHm++; hc.append(el('span', 'pill warn', todo.kind === '새 예약' ? '안 알림' : todo.kind), el('div', 'cap', todo.msg));
           const cp = el('button', 'btn', '글 복사'), ok = el('button', 'btn', '보냈어요'); cp.type = ok.type = 'button';
