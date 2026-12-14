@@ -543,6 +543,16 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const sum = el('p', null); sum.innerHTML = ''; sum.append(el('span', 'pill ' + (nHm ? 'warn' : 'ok'), nHm ? `헤메샵 확인 필요 ${nHm}명` : '헤메샵 모두 알림'), ' ', el('span', 'pill ' + (nPh ? 'warn' : 'ok'), nPh ? `여쭤볼 사람 ${nPh}명` : '작가 모두 여쭤봄'));
       const wrap = el('div'); wrap.style.overflowX = 'auto'; wrap.append(tb);
       c.append(sum, L.length ? wrap : el('p', 'cap', '다가오는 올인원 예약이 없어요.'), msg);
+      // 작가님 고정 페이지 링크 (대표 결정, 2026-12-14, supabase/photo.sql · docs/photo.html)
+      const pl = el('div'); pl.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)';
+      pl.append(el('h3', null, '작가님 페이지 링크'), el('p', 'cap', '작가님께 한 번만 보내 드리면 돼요. 자기 촬영 일정을 보고, 촬영 장소를 적고, 보정본 보냈는지 체크해요(마감 = 촬영일+5일).'));
+      sb.from('photographer_links').select('name,token').order('name').then(({ data, error }) => {
+        if (error || !data?.length) { pl.append(el('p', 'cap', '링크를 못 읽었어요.')); return; }
+        for (const x of data) { const url = `${location.origin}/photo.html?k=${x.token}`, r = el('div'); r.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+          const cp = el('button', 'btn', '링크 복사'), op = el('a', null, '열어 보기'); cp.type = 'button'; op.href = url; op.target = '_blank'; op.rel = 'noopener';
+          cp.onclick = async () => { try { await navigator.clipboard.writeText(url); msg.textContent = `${x.name} 링크를 복사했어요.`; } catch (e) { prompt('복사해서 쓰세요', url); } };
+          r.append(el('b', null, x.name), cp, op); pl.append(r); } });
+      c.append(pl);
       $('#detail').replaceChildren(c);
     };
     b.onclick = async () => { if (window.__nkFlush) await window.__nkFlush(); state.current = null; state.waitNo = null; renderList(); draw(); $('#detail').scrollIntoView({ block: 'start' }); };
