@@ -530,11 +530,13 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         else if (n && /^처음 기록/.test(n.msg || '')) hc.append(el('span', 'pill', '알린 것으로 봄'), el('div', 'cap', '12/14 처음 기록 · 확인 필요'));
         else if (n) hc.append(el('span', 'pill ok', n.sent_for === '취소' ? '취소 알림' : '알림 완료'), el('div', 'cap', new Date(n.sent_at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + ' 보냄'));
         else hc.append(el('span', 'cap', '-'));
-        const pc = td(), ph = s?.photographer || YEONHEE[bk.booking_no] || '';
-        if (s) { const sel = el('select'); sel.style.width = 'auto'; [['', '작가 선택 안 함'], ['연희 작가', '연희 작가'], ['가람 작가', '가람 작가 (대표님 촬영)']].forEach(([v, l]) => { const o = el('option', null, l); o.value = v; sel.append(o); }); sel.value = ph; sel.setAttribute('aria-label', `${bk.name} 촬영 작가`);
-          sel.onchange = async () => { sel.disabled = true; const { error } = await sb.from('surveys').update({ photographer: sel.value || null }).eq('id', s.id); sel.disabled = false; if (error) { msg.textContent = '저장 실패: ' + error.message; sel.value = s.photographer || ''; return; } s.photographer = sel.value || null; msg.textContent = `${bk.name}님 촬영 작가를 저장했어요.`; renderTodo(); draw(); };
+        const pc = td(), ph = phOf(bk, s);
+        { const sel = el('select'); sel.style.width = 'auto'; [['', '작가 선택 안 함'], ['연희 작가', '연희 작가'], ['가람 작가', '가람 작가 (대표님 촬영)']].forEach(([v, l]) => { const o = el('option', null, l); o.value = v; sel.append(o); }); sel.value = ph; sel.setAttribute('aria-label', `${bk.name} 촬영 작가`);
+          sel.onchange = async () => { sel.disabled = true; const v = sel.value || null;
+            const { error } = s ? await sb.from('surveys').update({ photographer: v }).eq('id', s.id) : await sb.rpc('set_booking_photographer', { p_no: bk.booking_no, p_ph: v || '' });
+            sel.disabled = false; if (error) { msg.textContent = '저장 실패: ' + error.message; sel.value = ph; return; }
+            if (s) s.photographer = v; else bk.photographer = v; msg.textContent = `${bk.name}님 촬영 작가를 저장했어요.`; renderTodo(); draw(); };
           pc.append(sel); }
-        else pc.append(el('span', null, ph || '작가 선택 안 함'), el('div', 'cap', '설문이 오면 고를 수 있어요'));
         if (ph !== '연희 작가') { nPh++; pc.append(el('div', 'cap', ph === '가람 작가' ? '⚠ 다른 작가 미정 (대표님 촬영)' : '⚠ 작가 미정')); }
         tb.append(tr);
       }
@@ -637,7 +639,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   }
   // ---------- 헤메샵 알림 · 시간 겹침 (대표 결정, 2026-12-14). 아침 메일(supabase/todo.sql의 nk_todo)도 같은 규칙 ----------
   // 헤메 시각 = 코디 시각 2시간 전. 헤메샵 단톡방(카카오톡 PC 앱)에 알린 시각은 hm_notices(supabase/hm.sql)에 남음
-  const YEONHEE = { R0261: '연희 작가', R0258: '연희 작가' }; // 설문이 아직 없던 연희 작가 고객
+  const phOf = (bk, s) => s?.photographer || bk?.photographer || ''; // 설문 칸 → 예약 칸(설문 전에 고른 값, supabase/hm.sql)
   const hhmm = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const p2 = (n) => String(n).padStart(2, '0');
   const hmOf = (b) => { const m = hhmm(b.consult_time); return m == null || !b.consult_date ? null : `${b.consult_date} ${p2(Math.floor((m - 120) / 60))}:${p2((m - 120) % 60)}`; };
@@ -664,7 +666,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     for (const b of Object.values(state.bookings)) {
       const st = hhmm(b.consult_time), v = b.service || '';
       if (!b.consult_date || b.consult_date < t || b.status === '취소' || /온라인|전자책/.test(v) || st == null) continue;
-      const s = state.surveys.find((x) => x.sheet_booking_no === b.booking_no), ph = s?.photographer || YEONHEE[b.booking_no] || '';
+      const s = state.surveys.find((x) => x.sheet_booking_no === b.booking_no), ph = phOf(b, s);
       const dur = (/헤메/.test(v) ? 2 : /에센셜/.test(v) || (s?.course || b.course) === '에센셜' ? 1 : 2) + (/촬영/.test(v) && ph !== '연희 작가' ? 1 : 0);
       (by[b.consult_date] ||= []).push({ b, st, en: st + dur * 60 });
     }
@@ -773,7 +775,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     f('status').append(statusPill(p));
     node.querySelectorAll('[data-in]').forEach((i) => { i.value = s[i.dataset.in] || ''; });
     // 촬영 작가: 작가 선택 안 함 / 연희 작가 / 가람 작가(대표님 촬영) (대표 결정, 2026-12-14). 아직 설문이 없던 연희 작가 고객은 예약번호로 기억해 둠
-    { const ph = node.querySelector('[data-in="photographer"]'); if (ph && !s.photographer && /촬영/.test(s.service || '')) ph.value = YEONHEE[s.sheet_booking_no] || ''; }
+    { const ph = node.querySelector('[data-in="photographer"]'); if (ph && !s.photographer && /촬영/.test(s.service || '')) ph.value = state.bookings[s.sheet_booking_no]?.photographer || ''; }
     { const bk = state.bookings[s.sheet_booking_no];
       if (bk) {
         const off = bk.status !== '취소'; const has = [];
