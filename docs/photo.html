@@ -10,7 +10,7 @@
 :root { --bg:#f4f2ee; --panel:#fff; --fg:#1d1b19; --muted:#6f6a64; --line:#e3ded7; --ok:#2e6b3f; --warn:#8a5a00; --bad:#b3261e; color-scheme: light; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--fg); font-family:"Noto Sans KR", system-ui, sans-serif; font-size:16px; line-height:1.55; }
-.wrap { max-width:720px; margin:0 auto; padding:24px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); display:flex; flex-direction:column; gap:14px; }
+.wrap { max-width:1080px; margin:0 auto; padding:24px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); display:flex; flex-direction:column; gap:14px; }
 h1 { font-size:1.35rem; margin:0; } h2 { font-size:1rem; margin:12px 0 0; color:var(--muted); font-weight:500; }
 .cap { color:var(--muted); font-size:.88rem; margin:0; }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; }
@@ -22,7 +22,23 @@ label { font-size:.88rem; color:var(--muted); display:flex; flex-direction:colum
 textarea { font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; resize:vertical; min-height:44px; color:var(--fg); background:#fff; }
 .chk { display:flex; gap:10px; align-items:center; font-size:1rem; color:var(--fg); flex-direction:row; cursor:pointer; min-height:44px; }
 .chk input { width:22px; height:22px; margin:0; }
-.saved { font-size:.82rem; color:var(--ok); min-height:1.2em; }
+.saved { font-size:.78rem; color:var(--ok); min-height:1.1em; }
+/* 한 줄에 하나씩 (대표 요청, 2026-12-14) */
+.tbl { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+.row { display:grid; grid-template-columns: 150px 130px minmax(180px,1fr) 150px 90px; gap:12px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); }
+.row:first-child { border-top:0; }
+.row.head { background:#faf8f5; font-size:.8rem; color:var(--muted); padding:8px 14px; }
+.row .when { font-size:.95rem; }
+.row .who { font-size:.92rem; } .row .who small { display:block; color:var(--muted); font-size:.78rem; }
+.row textarea { min-height:38px; padding:6px 10px; font-size:15px; width:100%; }
+.row .due { font-size:.88rem; } .row .due .pill { margin-top:2px; }
+.row .chk { min-height:38px; font-size:.9rem; gap:6px; }
+.row.done { opacity:.55; }
+@media (max-width:760px) {
+  .row { grid-template-columns: 1fr auto; gap:6px 10px; }
+  .row.head { display:none; }
+  .row .place { grid-column:1 / -1; }
+}
 </style>
 </head>
 <body>
@@ -51,34 +67,35 @@ textarea { font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(
     if (!data?.ok) { msg.textContent = '링크가 맞지 않아요. 남코녀 대표님께 링크를 다시 받아 주세요.'; return; }
     document.title = `${data.name} 촬영 일정 · 남코녀`;
     $('#title').textContent = `${data.name}님 촬영 일정`;
-    msg.textContent = '촬영 장소를 적고, 보정본을 보내면 체크해 주세요. 적은 내용은 바로 저장돼요.';
+    msg.textContent = '촬영 장소를 적고, 보정본을 보내면 체크해 주세요. 적은 내용은 바로 저장돼요. 보정본 마감은 촬영일 5일 뒤예요.';
     const rows = data.rows || [], up = rows.filter((r) => r.date >= today), past = rows.filter((r) => r.date < today);
     const list = $('#list'); list.replaceChildren();
     // 지난 촬영은 보정본 안 보낸 것부터
     past.sort((a, b) => (a.sent - b.sent) || a.due.localeCompare(b.due));
-    const group = (t, rs) => { if (!rs.length) return; list.append(el('h2', null, t)); const g = el('div'); g.style.cssText = 'display:flex;flex-direction:column;gap:12px'; rs.forEach((r) => g.append(card(r))); list.append(g); };
+    const group = (t, rs) => { if (!rs.length) return; list.append(el('h2', null, t)); const g = el('div', 'tbl'), h = el('div', 'row head');
+      ['날짜 · 촬영', '고객 · 지역', '촬영 장소', '보정본 마감', '보정본'].forEach((x) => h.append(el('span', null, x))); g.append(h); rs.forEach((r) => g.append(card(r))); list.append(g); };
     group('다가오는 촬영', up); group('지난 촬영 · 보정본', past);
     if (!rows.length) list.append(el('p', 'cap', '지금은 잡힌 촬영이 없어요.'));
   }
 
   function card(r) {
-    const c = el('div', 'card'), top = el('div', 'top');
-    top.append(el('span', 'when', `${md(r.date)} ${r.shoot ? '촬영 ' + ampm(r.shoot) : '촬영 시간 미정'}`), el('span', 'pill', r.area || '지역 미정'));
-    c.append(top, el('p', 'cap', `${r.customer}님 · 코디 ${r.coordi ? ampm(r.coordi) : '시간 미정'} → 촬영 (코디 2시간 뒤)`));
-    const lb = el('label', null, '촬영 장소'), ta = el('textarea'); ta.rows = 2; ta.value = r.place || ''; ta.placeholder = '예) 잠실 석촌호수 동호 산책로';
-    const sv = el('div', 'saved'); sv.setAttribute('aria-live', 'polite'); lb.append(ta); c.append(lb, sv);
+    const c = el('div', 'row' + (r.sent ? ' done' : ''));
+    c.append(el('span', 'when', `${md(r.date)} ${r.shoot ? ampm(r.shoot) : '시간 미정'}`));
+    const who = el('span', 'who', `${r.customer}님`); who.append(el('small', null, `${r.area || '지역 미정'} · 코디 ${r.coordi ? ampm(r.coordi) : '미정'}`)); c.append(who);
+    const pl = el('div', 'place'), ta = el('textarea'); ta.rows = 1; ta.value = r.place || ''; ta.placeholder = '촬영 장소 (예: 석촌호수 동호)'; ta.setAttribute('aria-label', `${r.customer}님 촬영 장소`);
+    const sv = el('div', 'saved'); sv.setAttribute('aria-live', 'polite'); pl.append(ta, sv); c.append(pl);
     let t = null;
     const save = async () => { clearTimeout(t); if (ta.value === (r.place || '')) return; const v = ta.value;
       const { data, error } = await sb.rpc('ph_set', { p_token: k, p_no: r.no, p_place: v });
       if (error || !data?.ok) { sv.style.color = 'var(--bad)'; sv.textContent = '저장 못 했어요: ' + (data?.msg || error?.message || ''); return; }
       r.place = v; sv.style.color = ''; sv.textContent = '저장했어요'; };
     ta.oninput = () => { sv.textContent = ''; clearTimeout(t); t = setTimeout(save, 1200); }; ta.onblur = save;
-    const left = dleft(r.due), due = el('p', null);
-    due.append('보정본 마감 ', el('b', null, md(r.due)), ' (촬영일+5일) ');
-    if (!r.sent) due.append(el('span', 'pill ' + (left < 0 ? 'bad' : left <= 1 ? 'warn' : ''), left < 0 ? `${-left}일 지났어요` : left === 0 ? '오늘까지' : `${left}일 남음`));
+    const left = dleft(r.due), due = el('div', 'due');
+    due.append(el('b', null, md(r.due)));
+    if (!r.sent) { due.append(el('br')); due.append(el('span', 'pill ' + (left < 0 ? 'bad' : left <= 1 ? 'warn' : ''), left < 0 ? `${-left}일 지났어요` : left === 0 ? '오늘까지' : `${left}일 남음`)); }
     c.append(due);
     const ck = el('label', 'chk'), box = el('input'); box.type = 'checkbox'; box.checked = !!r.sent;
-    ck.append(box, el('span', null, '보정본 보냈어요'));
+    ck.append(box, el('span', null, '보냈어요'));
     box.onchange = async () => { box.disabled = true;
       const { data, error } = await sb.rpc('ph_set', { p_token: k, p_no: r.no, p_sent: box.checked });
       box.disabled = false;
