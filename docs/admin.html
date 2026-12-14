@@ -535,8 +535,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
             const { error } = s ? await sb.from('surveys').update({ photographer: val }).eq('id', s.id) : await sb.rpc('set_booking_photographer', { p_no: bk.booking_no, p_ph: v || '' });
             if (error) { msg.textContent = '저장 실패: ' + error.message; draw(); return; }
             if (s) s.photographer = val; else bk.photographer = val; msg.textContent = `${bk.name}님 촬영 작가를 저장했어요.`; renderTodo(); draw(); };
-          pc.append(phPick(ph, set, bk.booking_no)); }
-        if (phWait(ph)) { nPh++; pc.append(el('div', 'cap', ph ? '⚠ 다른 작가 여쭤보기' : '⚠ 작가 여쭤보기')); }
+          pc.append(phPick(ph, set, bk.booking_no, bk.shop_area)); }
+        if (ph === '연희 작가' && bk.shop_area && bk.shop_area !== '잠실') pc.append(el('div', 'pill bad', '연희 작가님은 잠실만 가능해요'));
+        if (phWait(ph)) { nPh++; const left = bk.shop_area && bk.shop_area !== '잠실' && phNos(ph).includes('B 작가 안 됨'); pc.append(el('div', 'cap', left ? '⚠ 남은 작가 없음 → "모든 작가 안 됨"으로' : ph ? '⚠ 다른 작가 여쭤보기' : '⚠ 작가 여쭤보기')); }
         tb.append(tr);
       }
       const sum = el('p', null); sum.innerHTML = ''; sum.append(el('span', 'pill ' + (nHm ? 'warn' : 'ok'), nHm ? `헤메샵 확인 필요 ${nHm}명` : '헤메샵 모두 알림'), ' ', el('span', 'pill ' + (nPh ? 'warn' : 'ok'), nPh ? `여쭤볼 사람 ${nPh}명` : '작가 모두 여쭤봄'));
@@ -647,7 +648,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   // 평소엔 결론만 버튼으로 보이고, 누르면 고르는 칸이 열림. 하나만 고르는 칸을 누르면 닫히고, "안 됨" 체크는 열린 채로 둠
   let phSeq = 0, phOpen = null;
   const phLabel = (v) => { const n = phNos(v); return n.length ? n.join(' · ') : (PH_ONE.find(([k]) => k === (v || '')) || [, v])[1]; };
-  function phPick(v, onSet, key) {
+  // 연희 작가님은 잠실에서만 촬영 가능 (대표 지시, 2026-12-14) → 잠실이 아닌 예약에서는 연희 작가 칸을 숨김(지역 미정이면 다 보임)
+  function phPick(v, onSet, key, area) {
+    const noY = !!area && area !== '잠실';
     const wrap = el('div'), nm = 'ph' + (++phSeq), nos = phNos(v), radios = [], checks = [];
     const btn = el('button', 'btn', phLabel(v) + ' ▾'); btn.type = 'button'; btn.style.whiteSpace = 'nowrap'; btn.setAttribute('aria-expanded', 'false');
     const box = el('div'); box.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:.88rem;width:max-content';
@@ -655,10 +658,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     btn.onclick = () => open(box.hidden);
     const show = (val) => { btn.textContent = phLabel(val) + ' ▾'; };
     const line = (inp, t) => { const l = el('label'); l.style.cssText = 'display:flex;gap:6px;align-items:center;justify-content:flex-start;text-align:left;white-space:nowrap;font-weight:normal;margin:0;padding:1px 0;cursor:pointer'; inp.style.cssText = 'width:auto;height:auto;margin:0;flex:none'; l.append(inp, el('span', null, t)); box.append(l); };
-    for (const [k, t] of PH_ONE) { const r = el('input'); r.type = 'radio'; r.name = nm; r.value = k; r.checked = !nos.length && (v || '') === k; radios.push(r); line(r, t);
+    if (noY) box.append(el('div', 'cap', area + '는 연희 작가님이 안 돼요 (잠실만)'));
+    for (const [k, t] of PH_ONE) { if (noY && k === '연희 작가' && v !== k) continue; const r = el('input'); r.type = 'radio'; r.name = nm; r.value = k; r.checked = !nos.length && (v || '') === k; radios.push(r); line(r, noY && k === '연희 작가' ? t + ' ⚠ 잠실만 가능' : t);
       r.onchange = () => { checks.forEach((c) => { c.checked = false; }); open(false); show(k); onSet(k); }; }
-    for (const k of PH_NO) { const c = el('input'); c.type = 'checkbox'; c.checked = nos.includes(k); checks.push(c); line(c, k);
-      c.onchange = () => { const on = PH_NO.filter((_, i) => checks[i].checked); radios.forEach((r) => { r.checked = !on.length && r.value === ''; }); phOpen = key; show(on.join(', ')); onSet(on.join(', ')); }; }
+    for (const k of PH_NO) { if (noY && k === '연희 작가 안 됨') continue; const c = el('input'); c.type = 'checkbox'; c.value = k; c.checked = nos.includes(k); checks.push(c); line(c, k);
+      c.onchange = () => { const on = checks.filter((x) => x.checked).map((x) => x.value); radios.forEach((r) => { r.checked = !on.length && r.value === ''; }); phOpen = key; show(on.join(', ')); onSet(on.join(', ')); }; }
     open(key != null && phOpen === key);
     wrap.append(btn, box); return wrap;
   }
@@ -799,7 +803,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     node.querySelectorAll('[data-in]').forEach((i) => { i.value = s[i.dataset.in] || ''; });
     // 촬영 작가 (phPick, 대표 결정 2026-12-14). 설문 전에 예약에서 고른 값이 있으면 그걸 보여 줌
     { const ph = node.querySelector('[data-in="photographer"]'); if (ph && !s.photographer && /촬영/.test(s.service || '')) ph.value = state.bookings[s.sheet_booking_no]?.photographer || '';
-      if (ph) f('phpick').append(phPick(ph.value, (v) => { ph.value = v; ph.dispatchEvent(new Event('input', { bubbles: true })); })); }
+      if (ph) f('phpick').append(phPick(ph.value, (v) => { ph.value = v; ph.dispatchEvent(new Event('input', { bubbles: true })); }, undefined, s.shop_area || state.bookings[s.sheet_booking_no]?.shop_area)); }
     { const bk = state.bookings[s.sheet_booking_no];
       if (bk) {
         const off = bk.status !== '취소'; const has = [];
