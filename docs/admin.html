@@ -185,6 +185,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       <label class="field">시간<input type="text" data-in="consult_time" placeholder="14:00"></label>
       <label class="field">서비스<select data-in="service"><option value="">선택</option><option>오프라인</option><option>오프라인+헤메</option><option>오프라인+헤메+촬영</option><option>오프라인+촬영</option><option>온라인 컨설팅</option></select></label>
       <label class="field" data-f="coursebox">에센셜 / 시그니처<select data-in="course"><option value="">선택 필요</option><option value="에센셜">에센셜 (1시간)</option><option value="시그니처">시그니처 (2시간)</option></select></label>
+      <label class="field">시간 추가<select data-in="extra_min"><option value="">없음</option><option value="30">+30분</option><option value="60">+1시간</option><option value="90">+1시간 30분</option><option value="120">+2시간</option><option value="180">+3시간</option></select></label>
       <div class="field" data-f="photobox">촬영 작가<input type="hidden" data-in="photographer"><div data-f="phpick"></div></div>
       <label class="field">쇼핑 지역 (예약 시트 T열)<select data-in="shop_area"><option value="">미정</option><option>잠실</option><option>여의도</option></select></label>
       <label class="field">시트 고객번호<input type="text" data-in="sheet_customer_no" placeholder="C0123" autocomplete="off"></label>
@@ -704,7 +705,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const st = hhmm(b.consult_time), v = b.service || '';
       if (!b.consult_date || b.consult_date < t || b.status === '취소' || /온라인|전자책/.test(v) || st == null) continue;
       const s = state.surveys.find((x) => x.sheet_booking_no === b.booking_no), ph = phOf(b, s);
-      const dur = (/헤메/.test(v) ? 2 : /에센셜/.test(v) || (s?.course || b.course) === '에센셜' ? 1 : 2) + (/촬영/.test(v) && !phDone(ph) ? 1 : 0);
+      const dur = (/헤메/.test(v) ? 2 : /에센셜/.test(v) || (s?.course || b.course) === '에센셜' ? 1 : 2) + (/촬영/.test(v) && !phDone(ph) ? 1 : 0) + (+s?.extra_min || 0) / 60;
       (by[b.consult_date] ||= []).push({ b, st, en: st + dur * 60 });
     }
     const out = [];
