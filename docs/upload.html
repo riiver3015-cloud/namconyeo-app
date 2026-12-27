@@ -68,6 +68,7 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
     <form id="f" hidden style="display:flex;flex-direction:column;gap:14px">
       <section class="card" id="brief">
         <p class="hint" id="briefat" hidden></p>
+        <div id="hairinfo" hidden><b>고객이 사전질문지에 적은 헤어 정보</b><dl class="brief" id="hairdl"></dl></div>
         <dl class="brief" id="briefdl" hidden></dl>
         <div id="picks" style="display:flex;flex-direction:column;gap:12px">
           <h2>선생님 선택 (고객 리포트에 그대로 나가요)</h2>
@@ -162,6 +163,9 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
 
   // 대표님이 헤메 전에 확정한 진단·요청 내용 (없으면 안내만)
   function showBrief(c) {
+    // 고객의 헤어 답변 (사전질문지, 헤어 선생님만, 대표 요청 2026-12-28)
+    const hi = Object.entries(c.hairinfo || {}).filter(([, v]) => v), hd = $('#hairdl'); hd.replaceChildren();
+    hi.forEach(([k, v]) => hd.append(el('dt', null, k), el('dd', null, v))); $('#hairinfo').hidden = !hi.length;
     const dl = $('#briefdl'); dl.replaceChildren();
     const rows = (Array.isArray(c.brief) ? c.brief : []).filter((r) => Array.isArray(r) && r[1]);
     $('#briefat').textContent = rows.length ? `대표님이 ${new Date(c.brief_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}에 보낸 초안이에요. 보시고 아래에 코멘트를 남겨 주세요.` : '아직 대표님이 초안을 보내지 않았어요. 코멘트는 지금도 남길 수 있어요.';
