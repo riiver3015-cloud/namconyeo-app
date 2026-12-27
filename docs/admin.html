@@ -398,7 +398,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 
   // ---------- 데이터 ----------
   async function loadAll(soft) {
-    const [s, p, o, al, bk, sy, lk, hn] = await Promise.all([
+    const [s, p, o, al, bk, sy, lk, hn, hp] = await Promise.all([
       sb.from('surveys').select('*').order('created_at', { ascending: false }),
       sb.from('plans').select('*'),
       sb.from('onsite').select('*'),
@@ -407,10 +407,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       sb.from('settings').select('key,value').in('key', ['sheet_sync_hash', 'sheet_sync_state', 'sheet_push_state']),
       sb.from('report_links').select('survey_id,mode'),
       sb.from('hm_notices').select('*'),
+      sb.from('hm_pay').select('*'),
     ]);
     if (!lk.error) state.links = Object.fromEntries((lk.data || []).map((r) => [r.survey_id, r.mode]));
     state.bookings = Object.fromEntries((bk.data || []).map((r) => [r.booking_no, r]));
     state.hm = hn.error ? null : Object.fromEntries((hn.data || []).map((r) => [r.booking_no, r]));
+    state.pay = hp.error ? null : Object.fromEntries((hp.data || []).map((r) => [r.booking_no, r]));
     state.linked = (sy.data || []).some((r) => r.key === 'sheet_sync_hash');
     try { state.sync = JSON.parse((sy.data || []).find((r) => r.key === 'sheet_sync_state')?.value || 'null'); } catch (e) { state.sync = null; }
     try { state.push = JSON.parse((sy.data || []).find((r) => r.key === 'sheet_push_state')?.value || 'null'); } catch (e) { state.push = null; }
@@ -506,12 +508,12 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const b = el('button', 'btn', '올인원 예약 현황'); b.type = 'button';
     const draw = () => {
       const t = today(), HM = hmTodo(), byNo = Object.fromEntries(HM.out.map((x) => [x.b.booking_no, x]));
-      const L = Object.values(state.bookings).filter((x) => /헤메/.test(x.service || '') && x.consult_date && x.consult_date >= t).sort((x, y) => (x.consult_date + (x.consult_time || '99')).localeCompare(y.consult_date + (y.consult_time || '99')));
+      const L = Object.values(state.bookings).filter((x) => /헤메/.test(x.service || '') && x.consult_date && (x.consult_date >= t || (state.pay && x.status !== '취소' && x.consult_date >= PAY_START && hmPayOf(x).left.length))).sort((x, y) => (x.consult_date + (x.consult_time || '99')).localeCompare(y.consult_date + (y.consult_time || '99')));
       const c = el('div', 'card'), msg = el('p', 'cap'); msg.setAttribute('role', 'status');
-      c.append(el('h2', null, '올인원 예약 현황'), el('p', 'cap', '오늘부터 다가오는 올인원(헤메+촬영)이에요. 헤메 시각은 코디 2시간 전, 촬영 시각은 코디 2시간 뒤예요. 시간·날짜는 시트 예약 탭에서 고치면 10분 안에 바뀌어요.'));
+      c.append(el('h2', null, '올인원 예약 현황'), el('p', 'cap', '오늘부터 다가오는 올인원(헤메+촬영)이에요. 헤메 결제를 안 한 지난 예약도 같이 보여요. 헤메 시각은 코디 2시간 전, 촬영 시각은 코디 2시간 뒤예요. 시간·날짜는 시트 예약 탭에서 고치면 10분 안에 바뀌어요.'));
       if (!state.hm) c.append(el('p', 'pill bad', '헤메샵 기록을 못 읽었어요. 새로고침해 주세요.'));
-      const tb = el('table'), hd = el('tr'); ['날짜', '고객', '헤메 → 코디 → 촬영', '헤메샵', '촬영 작가'].forEach((h) => { const th = el('th', null, h); th.style.cssText = 'text-align:left;font-size:.8rem;padding:6px 4px;border-bottom:1px solid var(--line)'; hd.append(th); }); tb.append(hd);
-      let nHm = 0, nPh = 0;
+      const tb = el('table'), hd = el('tr'); ['날짜', '고객', '헤메 → 코디 → 촬영', '헤메샵', '헤메 결제', '촬영 작가'].forEach((h) => { const th = el('th', null, h); th.style.cssText = 'text-align:left;font-size:.8rem;padding:6px 4px;border-bottom:1px solid var(--line)'; hd.append(th); }); tb.append(hd);
+      let nHm = 0, nPh = 0, nPay = 0;
       for (const bk of L) {
         const tr = el('tr'), td = () => { const x = el('td'); x.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem'; tr.append(x); return x; };
         const cancel = bk.status === '취소', s = state.surveys.find((x) => x.sheet_booking_no === bk.booking_no), hmAt = hmOf(bk), n = state.hm?.[bk.booking_no], todo = byNo[bk.booking_no];
@@ -531,6 +533,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         else if (n && /^처음 기록/.test(n.msg || '')) hc.append(el('span', 'pill', '알린 것으로 봄'), el('div', 'cap', '12/14 처음 기록 · 확인 필요'));
         else if (n) hc.append(el('span', 'pill ok', n.sent_for === '취소' ? '취소 알림' : '알림 완료'), el('div', 'cap', new Date(n.sent_at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + ' 보냄'));
         else hc.append(el('span', 'cap', '-'));
+        { const yc = td(); if (!state.pay) yc.append(el('span', 'cap', '결제 기록을 못 읽었어요')); else if (!cancel) { const { left } = hmPayOf(bk); if (left.length && bk.consult_date <= t) nPay++; const bt = payBtns(bk, () => { renderTodo(); draw(); }); bt.style.flexDirection = 'column'; bt.style.alignItems = 'flex-start'; yc.append(bt, payExtra(bk, () => { renderTodo(); draw(); })); } }
         const pc = td(), ph = phOf(bk, s);
         { const set = async (v) => { const val = v || null;
             const { error } = s ? await sb.from('surveys').update({ photographer: val }).eq('id', s.id) : await sb.rpc('set_booking_photographer', { p_no: bk.booking_no, p_ph: v || '' });
@@ -541,7 +544,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         if (phWait(ph)) { nPh++; const left = bk.shop_area && bk.shop_area !== '잠실' && phNos(ph).includes('수경 작가 안 됨'); pc.append(el('div', 'cap', left ? '⚠ 남은 작가 없음 → "모든 작가 안 됨"으로' : ph ? '⚠ 다른 작가 여쭤보기' : '⚠ 작가 여쭤보기')); }
         tb.append(tr);
       }
-      const sum = el('p', null); sum.innerHTML = ''; sum.append(el('span', 'pill ' + (nHm ? 'warn' : 'ok'), nHm ? `헤메샵 확인 필요 ${nHm}명` : '헤메샵 모두 알림'), ' ', el('span', 'pill ' + (nPh ? 'warn' : 'ok'), nPh ? `여쭤볼 사람 ${nPh}명` : '작가 모두 여쭤봄'));
+      const sum = el('p', null); sum.innerHTML = ''; sum.append(el('span', 'pill ' + (nHm ? 'warn' : 'ok'), nHm ? `헤메샵 확인 필요 ${nHm}명` : '헤메샵 모두 알림'), ' ', el('span', 'pill ' + (nPh ? 'warn' : 'ok'), nPh ? `여쭤볼 사람 ${nPh}명` : '작가 모두 여쭤봄'), ' ', el('span', 'pill ' + (nPay ? 'bad' : 'ok'), nPay ? `헤메 결제 안 함 ${nPay}명` : '헤메 결제 다 함'));
       const wrap = el('div'); wrap.style.overflowX = 'auto'; wrap.append(tb);
       c.append(sum, L.length ? wrap : el('p', 'cap', '다가오는 올인원 예약이 없어요.'), msg);
       // 작가님 고정 페이지 링크 (대표 결정, 2026-12-14, supabase/photo.sql · docs/photo.html)
@@ -712,6 +715,35 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     for (const [d, L] of Object.entries(by)) { L.sort((x, y) => x.st - y.st); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (L[j].st < L[i].en) out.push({ d, x: L[i], y: L[j] }); }
     return out.sort((p, q) => p.d.localeCompare(q.d));
   }
+  // ---------- 헤메샵 결제 (대표 결정, 2026-12-28, supabase/hm.sql의 hm_pay). 금액보다 냈는지가 중요 ----------
+  // 사업계좌 7.7만(항상) · 개인계좌 얼리 2만(헤메 오전 9시 전 = 코디 11시 전) + 휴무 2만(월요일) · 기타 차액(머리 감기 2.2만 등). 대표님이 헤메 당일 입금. 아침 메일에는 안 넣음(대표 결정)
+  const PAY_START = '2026-12-21';
+  const man = (n) => (n / 10000).toFixed(1).replace(/\.0$/, '') + '만';
+  function hmPayOf(b) {
+    const p = state.pay?.[b.booking_no] || {}, m = hhmm(b.consult_time), mon = b.consult_date && new Date(b.consult_date + 'T00:00:00Z').getUTCDay() === 1;
+    const why = [m != null && m < 11 * 60 ? '얼리' : '', mon ? '휴무' : ''].filter(Boolean), own = why.length * 20000, ex = +p.extra_amt || 0;
+    const parts = [{ k: 'biz', t: '사업계좌 7.7만', at: p.biz_at }, ...(own ? [{ k: 'own', t: `개인계좌 ${man(own)} (${why.join('·')})`, at: p.own_at }] : []), ...(ex ? [{ k: 'extra', t: `기타 ${man(ex)}${p.extra_note ? ' (' + p.extra_note + ')' : ''}`, at: p.extra_at }] : [])];
+    return { p, parts, left: parts.filter((x) => !x.at) };
+  }
+  async function savePay(no, patch) {
+    const row = { ...(state.pay[no] || { booking_no: no }), ...patch, booking_no: no, updated_at: new Date().toISOString() };
+    const { error } = await sb.from('hm_pay').upsert(row); if (error) { alert('저장하지 못했어요: ' + error.message); return false; }
+    state.pay[no] = row; return true;
+  }
+  function payBtns(b, redraw) { // 낸 것 체크 버튼 (누르면 냄 ↔ 안 냄)
+    const c = el('div', 'todo-c'), { parts } = hmPayOf(b);
+    parts.forEach((x) => { const on = !!x.at, bt = el('button', on ? 'done' : null, on ? `✓ ${x.t}` : `☐ ${x.t}`); bt.type = 'button'; bt.setAttribute('aria-label', `${b.name} ${x.t} ${on ? '안 낸 것으로 되돌리기' : '낸 것으로 표시'}`);
+      bt.onclick = async () => { bt.disabled = true; if (await savePay(b.booking_no, { [x.k + '_at']: on ? null : new Date().toISOString() })) redraw(); else bt.disabled = false; }; c.append(bt); });
+    return c;
+  }
+  function payExtra(b, redraw) { // 기타 차액 고르기
+    const p = state.pay?.[b.booking_no] || {}, s = el('select'); s.setAttribute('aria-label', `${b.name} 기타 차액`); s.style.cssText = 'font-size:.8rem;padding:2px 4px;margin-top:4px';
+    [['', '기타 차액 없음'], ['22000|머리 감기', '머리 감기 +2.2만'], ['etc', '직접 입력…']].forEach(([v, l]) => s.append(new Option(l, v)));
+    const cur = p.extra_amt ? `${p.extra_amt}|${p.extra_note || ''}` : ''; if (cur && ![...s.options].some((o) => o.value === cur)) s.append(new Option(`기타 ${man(p.extra_amt)}${p.extra_note ? ' (' + p.extra_note + ')' : ''}`, cur)); s.value = cur;
+    s.onchange = async () => { let v = s.value; if (v === 'etc') { const a = prompt('기타 차액 (원, 숫자만)', ''); if (!a || !+a.replace(/\D/g, '')) { s.value = cur; return; } const n = prompt('무엇 때문인가요? (예: 머리 감기)', '') || ''; v = `${+a.replace(/\D/g, '')}|${n}`; }
+      const [amt, note] = v ? v.split('|') : [0, '']; if (await savePay(b.booking_no, { extra_amt: +amt || 0, extra_note: note || null, ...(+amt ? {} : { extra_at: null }) })) redraw(); else s.value = cur; };
+    return s;
+  }
   async function hmSent(x) {
     const row = { booking_no: x.b.booking_no, sent_for: x.now, msg: x.msg, sent_at: new Date().toISOString() };
     const { error } = await sb.from('hm_notices').upsert(row);
@@ -753,7 +785,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const must = ranked.filter((r) => key(r).slice(0, 10) <= t).length, slots = Math.max(3 - doneNow, must), top = ranked.slice(0, slots), rest = ranked.slice(slots), gone = after.filter((r) => !open(r));
     const late = A.filter((r) => r.due < t).length;
     const h = el('div'); h.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap';
-    const OV = overlaps(), HM = hmTodo(), extra = OV.length + HM.out.length;
+    const OV = overlaps(), HM = hmTodo(), PAY = state.pay ? Object.values(state.bookings).filter((b) => /헤메/.test(b.service || '') && b.status !== '취소' && b.consult_date && b.consult_date >= PAY_START && b.consult_date <= t && hmPayOf(b).left.length).sort((x, y) => x.consult_date.localeCompare(y.consult_date)) : [], extra = OV.length + HM.out.length + PAY.length;
     const h2 = el('h2', null, top.length + extra ? `오늘 할 일 ${top.length + extra}개` : '오늘 할 일 끝!'); h2.style.margin = '0'; h.append(h2); if (late) h.append(el('span', 'pill bad', `마감 지남 ${late}명`)); if (doneNow) h.append(el('span', 'pill ok', `오늘 ${doneNow}명 끝냄`));
     box.replaceChildren(h); box.hidden = false;
     const line = (r, isAfter) => {
@@ -771,7 +803,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       w.append(d, nm, c); return w;
     };
     const fm = (m) => `${Math.floor(m / 60)}:${p2(m % 60)}`, goB = (b) => { const s = state.surveys.find((x) => x.sheet_booking_no === b.booking_no); return s ? async () => { if (window.__nkFlush) await window.__nkFlush(); state.current = s.id; renderList(); await renderDetail(s.id); $('#detail').scrollIntoView({ block: 'start' }); } : null; };
-    if (OV.length || HM.out.length) { const W = el('div', 'todo-top');
+    if (OV.length || HM.out.length || PAY.length) { const W = el('div', 'todo-top');
+      PAY.forEach((b) => { const w = el('div', 'todo-r'), nm = el('button', 'todo-n'), go = goB(b); nm.type = 'button'; nm.append(el('b', null, b.name || '이름 없음'), el('span', 'cap', `${md(b.consult_date)} 헤메 · 낸 것을 누르세요`)); if (go) nm.onclick = go; else nm.disabled = true;
+        w.append(el('span', 'todo-d bad', '헤메 결제'), nm, payBtns(b, renderTodo)); W.append(w); });
       OV.forEach((o) => { const w = el('div', 'todo-r'); w.append(el('span', 'todo-d bad', '시간 겹침'), el('span', null, `${md(o.d)} ${o.x.b.name} ${fm(o.x.st)}~${fm(o.x.en)} · ${o.y.b.name} ${fm(o.y.st)}~${fm(o.y.en)}`), el('span', 'cap', '시트 예약 시간을 확인하세요')); W.append(w); });
       HM.out.forEach((x) => { const w = el('div', 'todo-r'), nm = el('button', 'todo-n'), go = goB(x.b); nm.type = 'button'; nm.append(el('b', null, x.b.name || '이름 없음'), el('span', 'cap', x.msg)); if (go) nm.onclick = go; else nm.disabled = true;
         const c = el('div', 'todo-c'), cp = el('button', null, '글 복사'), ok = el('button', null, '☐ 헤메샵에 보냄'); cp.type = ok.type = 'button';
