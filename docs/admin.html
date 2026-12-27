@@ -716,13 +716,13 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     return out.sort((p, q) => p.d.localeCompare(q.d));
   }
   // ---------- 헤메샵 결제 (대표 결정, 2026-12-28, supabase/hm.sql의 hm_pay). 금액보다 냈는지가 중요 ----------
-  // 사업계좌 7.7만(항상) · 개인계좌 얼리 2만(헤메 오전 9시 전 = 코디 11시 전) + 휴무 2만(월요일) · 기타 차액(머리 감기 2.2만 등). 대표님이 헤메 당일 입금. 아침 메일에는 안 넣음(대표 결정)
+  // 사업계좌 9.9만(항상) · 개인계좌 얼리 2만(헤메 오전 9시 전 = 코디 11시 전) + 휴무 2만(월요일) · 기타 차액(머리 감기 2.2만 등). 대표님이 헤메 당일 입금. 아침 메일에는 안 넣음(대표 결정)
   const PAY_START = '2026-12-21';
   const man = (n) => (n / 10000).toFixed(1).replace(/\.0$/, '') + '만';
   function hmPayOf(b) {
     const p = state.pay?.[b.booking_no] || {}, m = hhmm(b.consult_time), mon = b.consult_date && new Date(b.consult_date + 'T00:00:00Z').getUTCDay() === 1;
     const why = [m != null && m < 11 * 60 ? '얼리' : '', mon ? '휴무' : ''].filter(Boolean), own = why.length * 20000, ex = +p.extra_amt || 0;
-    const parts = [{ k: 'biz', t: '사업계좌 7.7만', at: p.biz_at }, ...(own ? [{ k: 'own', t: `개인계좌 ${man(own)} (${why.join('·')})`, at: p.own_at }] : []), ...(ex ? [{ k: 'extra', t: `기타 ${man(ex)}${p.extra_note ? ' (' + p.extra_note + ')' : ''}`, at: p.extra_at }] : [])];
+    const parts = [{ k: 'biz', t: '사업계좌 9.9만', at: p.biz_at }, ...(own ? [{ k: 'own', t: `개인계좌 ${man(own)} (${why.join('·')})`, at: p.own_at }] : []), ...(ex ? [{ k: 'extra', t: `기타 ${man(ex)}${p.extra_note ? ' (' + p.extra_note + ')' : ''}`, at: p.extra_at }] : [])];
     return { p, parts, left: parts.filter((x) => !x.at) };
   }
   async function savePay(no, patch) {
