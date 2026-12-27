@@ -1496,7 +1496,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         const when = (x) => x ? ` · ${x.author || ''} · ${new Date(x.updated_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ' · 아직 안 고름';
         const hd = H?.data || {}, md = M?.data || {};
         const hl = [['추천 헤어스타일', (hd.pick || []).map((n, i) => `${i + 1}순위 ${n}`).join(' / ')], ['추천 손질 아이템', hd.items]];
-        const ml = [['베이스', md.base], ['컨실러', md.concealer], ['립 제품', md.lip]];
+        const ml = md.found || md.lipbalm || !(md.base || md.lip) ? [['파운데이션 스틱 호수', md.found], ['립밤', md.lipbalm]] : [['베이스', md.base], ['컨실러', md.concealer], ['립 제품', md.lip]]; // 2026-12-28부터 호수 · 옵션만 고름
         const n = el('p', 'hmnote'); n.textContent = `[헤어 선생님 선택${when(H)}]\n` + hl.map(([k, v]) => `· ${k}: ${v || '—'}`).join('\n') + `\n\n[메이크업 선생님 선택${when(M)}]\n` + ml.map(([k, v]) => `· ${k}: ${v || '—'}`).join('\n');
         pickBox.replaceChildren(el('p', 'sub', '선생님 선택 (리포트에 그대로 나가요)'), n);
         tPick = (hd.pick || []).filter(Boolean); if (tPick.length) paintGuide();

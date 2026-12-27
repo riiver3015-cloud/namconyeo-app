@@ -191,9 +191,11 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
       group('추천 헤어스타일 (누른 순서대로 1~3순위)', 'pick', (R.HAIR_STYLES || []).map(([n]) => n), true);
       input('추천 손질 아이템', 'items', '예) 포뮤드 텍스처 쉐이크 스프레이, 우에보 디자인 큐브 드라이 왁스', true);
     } else {
-      input('베이스 화장품', 'base', '예) VDL V03');
-      input('컨실러', 'concealer', '예) 더샘 컨실러 1.5');
-      input('립 제품', 'lip', '예) AOU 립밤');
+      // 제품은 정해져 있고 호수 · 옵션만 고름 (대표 결정 2026-12-28)
+      const F = R.MK_FOUND || { opts: [] }, L = R.MK_LIPBALM || { opts: [] };
+      group(`파운데이션 스틱 호수 · ${F.brand} ${F.name}`, 'found', F.opts);
+      group(`립밤 · ${L.brand}`, 'lipbalm', L.opts);
+      box.append(el('p', 'fld', '기초 케어는 모든 고객에게 같은 제품이 나가요: ' + (R.MK_CARE || []).map(([, b, n]) => `${b} ${n}`).join(', ')));
     }
   }
   // 선생님 선택·코멘트 자동 저장 (멈추고 1~1.5초 뒤). 고객을 바꾸거나 사진을 보낼 때도 먼저 저장

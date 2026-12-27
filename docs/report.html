@@ -653,12 +653,18 @@ if (PDF_MODE) {
       if (!PRE) { await hgPairs(pm, 'makeup', MG.pairs); if ((MG.points || []).length) pm.append(hgSteps(MG.points)); }
       hd(pm, '내 눈썹 관리'); table(pm, [...(MG.brow || []), ...(rep.mk_brow_shop ? [['눈썹 정리 매장 추천', rep.mk_brow_shop]] : [])]);
       const p2 = add('08 올인원 메이크업 가이드'); p2.querySelector('h2').append(el('small', null, '집에서 따라 하기'));
-      const own = { base: M.base, concealer: M.concealer, lip: M.lip };
+      // 제품 (대표 결정 2026-12-28): 선생님이 고른 호수 · 옵션 → 정해진 제품 이름. 예전 고객은 선생님이 적은 글 그대로
+      const RF = R.MK_FOUND, RL = R.MK_LIPBALM, care = (R.MK_CARE || []).map(([, b, n]) => `${b} ${n}`).join(' + ');
+      const own = { base: M.found && RF ? `${RF.brand} ${RF.name} ${M.found}` : M.base, concealer: M.found ? '' : M.concealer, lip: M.lipbalm && RL ? `${RL.brand} ${M.lipbalm}` : M.lip, care: M.found || M.lipbalm ? care : '' };
       const fill = (arr) => arr.map(([a, b, k]) => [a, b, k && own[k] ? `선생님 추천 제품 · ${own[k]}` : '']);
+      if (M.found || M.lipbalm) { // 내 화장품 한눈에: 종류 · 제품 (올리브영에서 이름으로 찾기)
+        const prod = [...(R.MK_CARE || []).map(([k, b, n]) => [k, `${b} ${n}`]), ['파운데이션 스틱', own.base], ['립밤', own.lip]].filter(([, v]) => v);
+        hd(p2, '내 화장품'); const t = el('table', 'buy'); prod.forEach(([k, v]) => { const tr = el('tr'); const a = el('a', null, v); a.href = 'https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query=' + encodeURIComponent(v.replace(/ \(.*\)$/, '').replace(/ \d호.*$/, '')); a.target = '_blank'; a.rel = 'noopener'; const td = el('td'); td.append(a); tr.append(el('td', null, k), td); t.append(tr); }); p2.append(t);
+      }
       hd(p2, '평소 · 3분'); p2.append(hgSteps(fill(MG.daily || [])));
       hd(p2, '중요한 날 · 10분'); p2.append(el('p', 'hglead', '소개팅, 발표, 사진 찍는 날에 해 보세요.'), hgSteps(fill(MG.full)));
       if ((MG.off || []).length) { hd(p2, '지우는 법'); p2.append(hgSteps(MG.off)); }
-      if (!PRE) { const no = [['base', '베이스'], ['lip', '립 제품']].filter(([k]) => !own[k]).map((x) => x[1]); if (no.length) warns.push(`올인원 메이크업 가이드: 선생님이 쓴 제품이 비어 있어요 (${no.join(', ')}). 적으면 순서 아래에 제품 이름이 나가요.`); }
+      if (!PRE) { const no = [['base', '파운데이션 스틱 호수'], ['lip', '립밤']].filter(([k]) => !own[k]).map((x) => x[1]); if (no.length) warns.push(`올인원 메이크업 가이드: 메이크업 선생님이 아직 안 골랐어요 (${no.join(', ')}). 고르면 순서 아래와 "내 화장품"에 제품 이름이 나가요.`); }
     } else {
     const brow = M.brow_shape || rep.mk_brow_shape;
     if (brow || rep.mk_brow_shop) {
