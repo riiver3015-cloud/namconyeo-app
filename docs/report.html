@@ -88,6 +88,7 @@ table.buy td { padding:5px 8px; font-size:.86rem; } table.buy td.num { text-alig
 @media (max-width:640px) { .sumr { grid-template-columns:minmax(0,1fr); } .sumr .sc:not(.sumf) { flex-direction:row; align-items:stretch; } body.web .sumr .sc .w, body.web .sumr.a .sc .w, .sumr .sc .w { flex:0 0 40%; min-height:150px; } .sumr .sc .tx { flex:1; align-self:center; } }
 /* 착장 콜라주: 빈칸 없이 */
 .collage { display:flex; flex-direction:column; gap:3px; } .collage > div { display:flex; gap:3px; } .collage figure { flex:1 1 0; min-width:0; } .collage figure img, body.web .collage figure img { width:100%; height:100%; object-fit:cover; object-position:50% 25%; border-radius:0; }
+.mkp { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:4px 0 10px; } .mkc { display:flex; flex-direction:column; gap:4px; border:1px solid #e6ddd2; border-radius:10px; padding:6px; background:#fff; color:inherit; text-decoration:none; } .mkc img { width:100%; aspect-ratio:5/6; object-fit:cover; border-radius:6px; background:#f6f3ef; } .mkc small { display:block; font-size:.7rem; color:#8a7f73; } .mkc b { display:block; font-size:.78rem; font-weight:600; line-height:1.3; } .mkc span { display:block; font-size:.7rem; color:#2f5bd3; margin-top:2px; } @media (max-width:640px) { .mkp { grid-template-columns:repeat(2, 1fr); } }
 table.buy td.pic { width:1%; text-align:center; } table.buy td.pic img { width:44px; height:44px; object-fit:contain; display:block; margin:0 auto; background:#fff; }
 table.route td, table.pick td { padding:7px 10px; vertical-align:middle; } table.pick td { padding:4px 10px; } table.route td.no { width:38px; text-align:center; font-weight:700; color:var(--brown); } table.route tr.th td, table.pick tr.th td { background:#f3ede6; font-weight:700; font-size:.88rem; padding:3px 10px; } table.route .st { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; } table.route .st small, table.pick small { color:var(--muted); font-size:.8rem; } table.route .goal { font-size:.88rem; margin-top:2px; } table.route .its { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; } table.route .its span { background:#f3ede6; border-radius:6px; padding:1px 8px; font-size:.8rem; } .tag-fit { border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:0 8px; font-size:.72rem; } .tag-buy { background:var(--brown); color:#fff; border-radius:999px; padding:1px 8px; font-size:.72rem; } table.pick .why2 { font-size:.82rem; color:var(--muted); margin-top:1px; } table.pick td.wh { width:30%; text-align:right; font-size:.84rem; } table.pick td.wh small { display:block; }
 table.tips td { padding:6px 10px; } table.tips td.k { width:31%; word-break:keep-all; }
@@ -150,7 +151,7 @@ body.web .synth.pair4, body.web .facepair, body.web .grid.one { width:100%; } bo
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=21"></script>
+<script src="nk-report.js?v=22"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -657,9 +658,13 @@ if (PDF_MODE) {
       const RF = R.MK_FOUND, RL = R.MK_LIPBALM, care = (R.MK_CARE || []).map(([, b, n]) => `${b} ${n}`).join(' + ');
       const own = { base: M.found && RF ? `${RF.brand} ${RF.name} ${M.found}` : M.base, concealer: M.found ? '' : M.concealer, lip: M.lipbalm && RL ? `${RL.brand} ${M.lipbalm}` : M.lip, care: M.found || M.lipbalm ? care : '' };
       const fill = (arr) => arr.map(([a, b, k]) => [a, b, k && own[k] ? `선생님 추천 제품 · ${own[k]}` : '']);
-      if (M.found || M.lipbalm) { // 내 화장품 한눈에: 종류 · 제품 (올리브영에서 이름으로 찾기)
-        const prod = [...(R.MK_CARE || []).map(([k, b, n]) => [k, `${b} ${n}`]), ['파운데이션 스틱', own.base], ['립밤', own.lip]].filter(([, v]) => v);
-        hd(p2, '내 화장품'); const t = el('table', 'buy'); prod.forEach(([k, v]) => { const tr = el('tr'); const a = el('a', null, v); a.href = 'https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query=' + encodeURIComponent(v.replace(/ \(.*\)$/, '').replace(/ \d호.*$/, '')); a.target = '_blank'; a.rel = 'noopener'; const td = el('td'); td.append(a); tr.append(el('td', null, k), td); t.append(tr); }); p2.append(t);
+      if (M.found || M.lipbalm) { // 내 화장품: 제품 사진 카드 + 무신사 구매 링크 (대표 결정 2026-12-28)
+        const lk = (o) => (o && typeof o === 'object' ? o[/트루/.test(M.lipbalm || '') ? '트루' : '생기'] : o);
+        const prod = [...(R.MK_CARE || []).map(([k, b, n, u, i]) => [k, `${b} ${n}`, u, i]), ['파운데이션 스틱', own.base, M.found && RF?.url, M.found && RF?.img], ['립밤', own.lip, M.lipbalm && lk(RL?.url), M.lipbalm && lk(RL?.img)]].filter(([, v]) => v);
+        hd(p2, '내 화장품'); const g = el('div', 'mkp');
+        prod.forEach(([k, v, u, i]) => { const c = el(u ? 'a' : 'div', 'mkc'); if (u) { c.href = u; c.target = '_blank'; c.rel = 'noopener'; }
+          if (i) { const im = el('img'); im.src = i; im.alt = v; c.append(im); } const tx = el('div'); tx.append(el('small', null, k), el('b', null, v)); if (u) tx.append(el('span', null, '무신사에서 보기 →')); c.append(tx); g.append(c); });
+        p2.append(g);
       }
       hd(p2, '평소 · 3분'); p2.append(hgSteps(fill(MG.daily || [])));
       hd(p2, '중요한 날 · 10분'); p2.append(el('p', 'hglead', '소개팅, 발표, 사진 찍는 날에 해 보세요.'), hgSteps(fill(MG.full)));
