@@ -543,7 +543,7 @@ if (PDF_MODE) {
       const us = await sign('lookbook', L.map((x) => x[1])); const m = {}; L.forEach(([n], i) => { if (us[i]) (m[n] = m[n] || []).push(us[i]); }); return m;
     };
     const refs = await refOf([...HG.best, ...(HG.worst || [])].map((x) => x.name));
-    const own = {}; { const L = HG.best.map((b) => [b.name, PI.hair?.[b.name]]).filter((x) => x[1]); const us = await sign('survey-photos', L.map((x) => x[1])); L.forEach(([n], i) => { own[n] = us[i]; }); }
+    const own = {}; { const L = [...HG.best, ...(HG.worst || [])].map((b) => [b.name, PI.hair?.[b.name]]).filter((x) => x[1]); /* WORST도 합성 사진 (대표 결정 2026-12-28) */ const us = await sign('survey-photos', L.map((x) => x[1])); L.forEach(([n], i) => { own[n] = us[i]; }); }
     const tag = (bad, i, name) => { const d = el('div', 'hgname' + (bad ? ' bad' : '')); d.append(el('span', 'hgtag', `${bad ? 'WORST' : 'BEST'} ${i + 1}`), el('b', null, name)); return d; };
     const steps = (arr) => { const o = el('ol', 'hgsteps'); arr.forEach((x) => { const li = el('li'); const [a, b] = [].concat(x); li.append(el('b', null, a)); if (b) li.append(el('span', null, b)); o.append(li); }); return o; };
     const pic = (url, cap) => { const f = img(url, cap, 'ph sq'); f.append(el('figcaption', null, cap)); return f; };
@@ -558,7 +558,7 @@ if (PDF_MODE) {
       p.dataset.grow = '1';
       if ((HG.cut || []).length) { hd(p, '커트 가이드'); p.append(el('p', 'hglead', '어떤 헤어를 하든 미용실에서 꼭 지켜 주세요.'), steps(HG.cut)); }
     }
-    { // 2장: BEST 1
+    if (!PRE) { // 2장: BEST 1 (사전 리포트에는 추천 · 비추천 헤어를 안 넣음, 대표 결정 2026-12-28)
       const b = HG.best[0], p = page(); head(p, T, '가장 추천하는 헤어'); p.dataset.grow = '1'; const top1 = own[b.name] || (refs[b.name] || [])[0]; p.append(tag(0, 0, b.name));
       const g = el('div', 'hgtop'); const l = el('div', 'growimg'); if (top1) l.append(pic(top1, own[b.name] ? '내 얼굴로 미리 보기 (AI 합성)' : '참고 사진')); else g.style.gridTemplateColumns = 'minmax(0,1fr)';
       const r = el('div'); b.text.forEach((x) => r.append(el('p', 'hgtext', x))); g.append(...(top1 ? [l, r] : [r])); p.append(g);
@@ -567,17 +567,17 @@ if (PDF_MODE) {
       hd(p, `아침 손질 ${b.time || ''}`.trim()); p.append(steps(b.care || []));
     }
     const half = (p, x, i, bad, big) => { const s1 = el('div', 'hghalf' + (big ? ' big' : '')); // big: 한 장에 2개 이하면 사진을 크게, 글은 아래에
-      s1.append(tag(bad, i, x.name)); const g = el('div', 'hgrow'); const ph = el('div', 'hgrefs'); if (own[x.name] && !bad) ph.append(pic(own[x.name], 'AI 합성')); (refs[x.name] || []).slice(0, bad || !own[x.name] ? 2 : 1).forEach((u) => ph.append(pic(u, '참고 사진')));
+      s1.append(tag(bad, i, x.name)); const g = el('div', 'hgrow'); const ph = el('div', 'hgrefs'); if (own[x.name]) ph.append(pic(own[x.name], bad ? '내 얼굴로 하면 (AI 합성)' : 'AI 합성')); (refs[x.name] || []).slice(0, !own[x.name] ? 2 : 1).forEach((u) => ph.append(pic(u, '참고 사진')));
       const r = el('div'); (big ? [x.text.join(' ')] : x.text).forEach((v) => r.append(el('p', 'hgtext', v))); if (x.ask || x.instead) { const k = el('p', 'hgtip'); k.append(el('b', null, bad ? '대신 이렇게 하세요' : '미용실에서는'), x.ask || x.instead); r.append(k); } if (big && ph.children.length === 1) s1.classList.add('solo'); g.append(ph, r); s1.append(g); p.append(s1); };
-    if (HG.best.length > 1) { const p = page(); head(p, T, '분위기를 바꾸고 싶을 때'); p.dataset.grow = 'all'; HG.best.slice(1, 3).forEach((x, i) => half(p, x, i + 1, 0, 1)); }
-    if ((HG.worst || []).length) { const p = page(); head(p, T, '피하면 좋은 헤어'); const L = HG.worst.slice(0, 3), big = L.length < 3; if (big) p.dataset.grow = 'all'; L.forEach((x, i) => half(p, x, i, 1, big)); }
+    if (!PRE && HG.best.length > 1) { const p = page(); head(p, T, '분위기를 바꾸고 싶을 때'); p.dataset.grow = 'all'; HG.best.slice(1, 3).forEach((x, i) => half(p, x, i + 1, 0, 1)); }
+    if (!PRE && (HG.worst || []).length) { const p = page(); head(p, T, '피하면 좋은 헤어'); const L = HG.worst.slice(0, 3), big = L.length < 3; if (big) p.dataset.grow = 'all'; L.forEach((x, i) => half(p, x, i, 1, big)); }
   } else
-  { // 공통 (에센셜 · 시그니처 · 올인원 모두 같은 장)
+  if (!PRE || rep.hair_diag || (SHOW_PF && rep.pf_text)) { // 공통 (에센셜 · 시그니처 · 올인원 모두 같은 장). 사전 리포트는 진단이 없으면 이 장을 안 만듦
     const p7 = page(); head(p7, SHOW_PF && rep.pf_text ? '06 헤어스타일 · 향수' : '06 헤어스타일');
     if (rep.hair_diag) { hd(p7, '헤어 진단'); table(p7, [['진단', rep.hair_diag]]); }
-    hairSyn = await hairSynth(p7);
-    if (hairSyn) await hairRefs(p7); else if (hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7, hairNames.slice(0, 1)); }
-    const rows = [['추천 헤어스타일', styleName], ['미용실 요청법', rep.hair_request], ['집에서 손질법', isHM ? '' : rep.hair_home]].filter(([, v]) => v);
+    hairSyn = PRE ? null : await hairSynth(p7); // 사전 리포트에는 추천 헤어를 안 넣음 (대표 결정 2026-12-28)
+    if (hairSyn) await hairRefs(p7); else if (!PRE && hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7, hairNames.slice(0, 1)); }
+    const rows = [['추천 헤어스타일', !PRE && styleName], ['미용실 요청법', !PRE && rep.hair_request], ['집에서 손질법', isHM ? '' : rep.hair_home]].filter(([, v]) => v);
     if (rows.length) table(p7, rows);
     perfume(p7);
   }
@@ -629,7 +629,7 @@ if (PDF_MODE) {
     L.forEach(([, , name, zb, za], i) => { const d = el('div', 'hgbapair'); d.append(one(us[i * 2], `${name} BEFORE`.trim(), zb), one(us[i * 2 + 1], `${name} AFTER`.trim(), za)); g.append(d); }); p.append(g);
   };
   const MG = isHM && rep.mk_guide && (rep.mk_guide.full || []).length ? rep.mk_guide : null;
-  if (isHM) { // 올인원 추가본: A = 사전 리포트, B = 최종 리포트 (B에만 손질 아이템 · BEFORE AFTER가 더 나감)
+  if (isHM && !PRE) { // 올인원 추가본: 최종 리포트에만 (사전 리포트의 헤어 · 메이크업 장은 뺌, 대표 결정 2026-12-28) (B에만 손질 아이템 · BEFORE AFTER가 더 나감)
     const add = (t) => { const p = page(); p.dataset.sec = 'add'; if (HG || rep.mk_guide) p.dataset.grow = '1'; head(p, t); return p; };
     const ph = HG && PRE ? el('section') : add('07 올인원 헤어 가이드'); // 헤어 가이드가 있으면 사전 리포트에는 이 장에 넣을 것이 없음
     if (!HG && !hairSyn && hairNames.length > 1) { hd(ph, '추천 헤어스타일 (1~3순위)'); await hairPhotos(ph, hairNames); }
@@ -686,7 +686,7 @@ if (PDF_MODE) {
 
   { // ---- 한눈에 보기 ----
     const pre = (v) => { const sp = el('span', null, v); if (PRE) sp.append(el('span', 'tag-pre', '당일 확정')); return sp; };
-    const hairTop = HG ? HG.best.map((x) => x.name) : [].concat((isHM && (H.pick || []).length ? H.pick : null) || ((rep.hair_pick || []).length ? rep.hair_pick : rep.pre_hair) || []).filter(Boolean).slice(0, 3);
+    const hairTop = PRE ? [] : HG ? HG.best.map((x) => x.name) : [].concat((isHM && (H.pick || []).length ? H.pick : null) || ((rep.hair_pick || []).length ? rep.hair_pick : rep.pre_hair) || []).filter(Boolean).slice(0, 3);
     const colorTxt = [o.color_temp, o.color_value, o.color_chroma, o.color_clarity].filter(Boolean).join(' · ');
     const styleTxt = PRE ? '' : [[rep.top_fit, '상의'], [rep.bottom_width, '하의'], [rep.outer_length, '아우터 기장']].filter(([v]) => has(v)).map(([v, l]) => `${l} ${[].concat(v).join('·')}`).join(' / ');
     const rows = [

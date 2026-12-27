@@ -1124,7 +1124,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const HG = rep.hair_guide, MG = rep.mk_guide; guideBox.replaceChildren(el('p', 'sub', gName)); hrBox.replaceChildren(); { const x = s8.querySelector('.oldtx'); if (x) x.hidden = !!HG; if (x) x.style.display = HG ? 'none' : 'flex'; }
       const st8 = el('p', 'cap', !HG ? '아직 없어요. "사전 리포트 만들기"나 맨 위 "최종리포트로"를 누르면 AI가 써요. 아래 버튼으로 지금 쓸 수도 있어요.' : rep.guide_edited ? '직접 고친 글이에요. AI가 덮어쓰지 않아요.' : 'AI가 쓴 글이에요. 고치면 바로 리포트에 나가고, 그 뒤로는 AI가 덮어쓰지 않아요.');
       const b = el('button', 'btn', HG ? 'AI로 다시 쓰기' : '✨ AI로 가이드 쓰기'); b.type = 'button'; b.style.alignSelf = 'flex-start';
-      b.onclick = async () => { if (!confirm((HG ? '가이드를 처음부터 새로 써요. 직접 고친 글도 바뀌어요.\n' : '') + '1~3분 걸리고 AI 사용료가 약 500원 들어요. 1순위~3순위 합성 사진이 없으면 한 장에 약 200~350원 더 들어요. 쓸까요?')) return; b.disabled = true; st8.textContent = '저장하고 AI가 쓰는 중…'; try { await saveOnsite(); st8.textContent = '✓ ' + await doGuide(true, (t) => { st8.textContent = t; }); await saveOnsite(); } catch (e) { st8.textContent = '⚠ ' + e.message; } b.disabled = false; };
+      b.onclick = async () => { if (!confirm((HG ? '가이드를 처음부터 새로 써요. 직접 고친 글도 바뀌어요.\n' : '') + '1~3분 걸리고 AI 사용료가 약 500원 들어요. 추천 · 피할 헤어 합성 사진(최대 5장)이 없으면 한 장에 약 200~350원 더 들어요. 쓸까요?')) return; b.disabled = true; st8.textContent = '저장하고 AI가 쓰는 중…'; try { await saveOnsite(); st8.textContent = '✓ ' + await doGuide(true, (t) => { st8.textContent = t; }); await saveOnsite(); } catch (e) { st8.textContent = '⚠ ' + e.message; } b.disabled = false; };
       // 추천 헤어를 고르는 곳은 여기 하나 (대표 요청, 2026-12-04). 정한 순서는 선생님 · AI가 고른 것보다 먼저 씀. 코디만 하는 고객은 숨은 hair_pick 칸에도 같은 값을 넣음
       const pr = s8.querySelector('[data-rkey="hair_pick"]'), best = HG ? HG.best.map((x) => x.name) : [];
       const cur = [...new Set([...tPick, ...(rep.hair_rank || []), ...best, ...(pr ? (pr.dataset.order || '').split('|') : rep.hair_pick || []), ...(rep.pre_hair || [])])].filter((n) => (R.HAIR_STYLES || []).some(([m]) => m === n)).slice(0, 3);
@@ -1580,10 +1580,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const j = await callAI('hm_guide');
       if (old) { if (!rep.hair_guide.today && j.hair_guide.today) rep.hair_guide.today = j.hair_guide.today; if (!rep.mk_guide) rep.mk_guide = j.mk_guide; else if (!(rep.mk_guide.points || []).length) Object.assign(rep.mk_guide, { pairs: j.mk_guide.pairs, points: j.mk_guide.points }); }
       else { rep.hair_guide = j.hair_guide; rep.mk_guide = j.mk_guide; rep.guide_edited = undefined; }
-      // 추천 헤어 합성 사진이 없는 것만 만듦
+      // 추천 · 피할 헤어 합성 사진이 없는 것만 만듦 (피할 헤어도 합성, 대표 결정 2026-12-28)
       rep.pre_imgs = { ...(rep.pre_imgs || {}), hair: { ...(rep.pre_imgs?.hair || {}) } };
-      const need = rep.hair_guide.best.map((x) => x.name).filter((n) => !rep.pre_imgs.hair[n]); let bad = 0;
-      if (need.length) { say(`글은 다 썼어요. 추천 헤어 합성 사진 ${need.length}장 만드는 중… (1분 정도)`); await Promise.all(need.map(async (n) => { try { const src = srcNow('hair'), path = (await callAI('pre_image', { kind: 'hair', name: n })).path; rep.pre_imgs.hair[n] = path; rep.pre_src[path] = src; } catch (e) { bad++; } })); }
+      const need = [...rep.hair_guide.best, ...(rep.hair_guide.worst || [])].map((x) => x.name).filter((n) => !rep.pre_imgs.hair[n]); let bad = 0;
+      if (need.length) { say(`글은 다 썼어요. 헤어 합성 사진 ${need.length}장 만드는 중… (1분 정도)`); await Promise.all(need.map(async (n) => { try { const src = srcNow('hair'), path = (await callAI('pre_image', { kind: 'hair', name: n })).path; rep.pre_imgs.hair[n] = path; rep.pre_src[path] = src; } catch (e) { bad++; } })); }
       paintGuide(); return gName + (bad ? ` (합성 사진 ${bad}장은 못 만듦)` : '');
     };
     const doShop = async (force) => { // 쇼핑 계획 (대표님 생각 순서대로 매장별). 이미 적은 글은 force일 때만 바꿈
