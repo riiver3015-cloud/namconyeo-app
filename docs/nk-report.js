@@ -79,7 +79,7 @@ window.NK_REPORT = {
   // 구매 링크 = 무신사 큐레이터 링크(수수료, 대표 결정 2026-12-28). 사진은 img/mk-*.jpg. 무신사에 단품이 없는 것은 가장 가까운 구성(파운데이션 스틱 = 픽싱 미스트 세트, 트루 톤 = 2개 세트)
   MK_FOUND: { brand: '오브제', name: '내추럴 커버 파운데이션 스틱', opts: ['1호 아이보리 (21~22호)', '2호 베이지 (23호)', '3호 샌드 (25호)'], url: 'https://www.musinsa.com/curator/goods/fPdhOn3k', img: 'img/mk-found.jpg' },
   MK_LIPBALM: { brand: '비레디', opts: ['생기 립밤 1호 화사생기', '생기 립밤 2호 내추럴생기', '트루 톤 립밤'], url: { '생기': 'https://www.musinsa.com/curator/goods/iV46s9LA', '트루': 'https://www.musinsa.com/curator/goods/Stlbe5Zy' }, img: { '생기': 'img/mk-lip.jpg', '트루': 'img/mk-true.jpg' } },
-  MK_CARE: [['세럼', '더마팩토리', '나이아신아마이드 20% 세럼', 'https://www.musinsa.com/curator/goods/fyaGDgN5', 'img/mk-serum.jpg'], ['수분크림', '토리든', '다이브인 저분자 히알루론산 수딩크림', 'https://www.musinsa.com/curator/goods/3oNWSZR2', 'img/mk-cream.jpg']],
+  MK_CARE: [['세럼', '더마팩토리', '나이아신아마이드 20% 세럼', 'https://www.musinsa.com/curator/goods/fyaGDgN5', 'img/mk-serum.jpg'], ['수분크림', '토리든', '다이브인 저분자 히알루론산 크림', 'https://www.musinsa.com/curator/goods/7oLi4rIJ', 'img/mk-cream.png']],
   BROW_SHOP: '왕십리 베이유 (5만 원 할인)',
   // 리포트 03 컬러: 결과 설명 + 잘 어울리는 색 팔레트 (초안 — 대표님 기준으로 고쳐 주세요)
   COLOR_INFO: {
