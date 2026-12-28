@@ -675,7 +675,7 @@ if (PDF_MODE) {
           base: F2 && [[`${F2.brand} ${F2.name}${M.found ? ' ' + M.found : ''}`, F2.url, F2.img]],
           concealer: M.concealer && !C.opts.includes(M.concealer) ? [[M.concealer]] : [[`${C.brand} ${C.name}${M.concealer ? ' ' + M.concealer : ''}`, C.url, C.img]] };
         // 눈썹문신 할인 매장 (대표 요청 2026-12-28): 남코녀가 받는 수수료 없음, 고객 할인만. on: false면 대표님 시험 화면(&draft=1)에서만 보임
-        const BROW_SHOP = { on: false, name: '베이유 뷰티 (왕십리)', url: 'https://pf.kakao.com/_LExjexj' };
+        const BROW_SHOP = { on: true, name: '베이유 뷰티 (왕십리)', url: 'https://pf.kakao.com/_LExjexj' };
         const browShop = () => { const d = el('div', 'browshop'), t = el('div'), a = el('a', null, '카톡으로 예약'); a.href = BROW_SHOP.url; a.target = '_blank'; a.rel = 'noopener'; t.append(el('b', null, `${BROW_SHOP.name} · 남코녀 고객 5만 원 할인`), el('span', null, '할인가: 자연눈썹 콤보 20만 원 · 섀도우 눈썹 22만 원'), el('span', null, '예약할 때 “남코녀 보고 왔어요”라고 말씀해 주세요.'), el('small', null, '남코녀가 받는 수수료는 없어요. 고객님 할인만 받아 온 곳이에요.')); d.append(t, a); return d; };
         const showShop = !PRE && (BROW_SHOP.on || (!V && new URLSearchParams(location.search).has('draft')));
         const box = (t, tag, sub, rows) => { const b = el('div', 'mk2'), h = el('h3', null, t); h.append(el('em', null, tag)); b.append(h, el('p', null, sub)); const ul = el('ul');
