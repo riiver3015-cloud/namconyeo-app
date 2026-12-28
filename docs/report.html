@@ -553,7 +553,7 @@ if (PDF_MODE) {
     const steps = (arr) => { const o = el('ol', 'hgsteps'); arr.forEach((x) => { const li = el('li'); const [a, b] = [].concat(x); li.append(el('b', null, a)); if (b) li.append(el('span', null, b)); o.append(li); }); return o; };
     const pic = (url, cap) => { const f = img(url, cap, 'ph sq'); f.append(el('figcaption', null, cap)); return f; };
     { // 1장: 진단 + 커트 가이드
-      const p = page(); head(p, T); hd(p, '내 얼굴에 맞는 헤어 방향'); p.append(el('p', 'hglead', HG.lead));
+      const p = page(); head(p, T); hd(p, '내 얼굴에 맞는 헤어 방향'); p.append(el('p', 'hglead', HG.lead)); if (PRE && isHM) p.append(el('p', 'mk2k prehair', '지금 적힌 헤어 방향은 보내 주신 사진을 보고 미리 잡은 거예요. 당일에 헤어 선생님이 머리를 직접 보고 내용이 바뀔 수 있어요.')); // 대표 요청 2026-12-28
       if ((HG.facts || []).length) table(p, HG.facts);
       // 사진 표시: left · front · right = 현장 얼굴, survey:번호 = 고객이 보낸 얼굴, hair_before:번호 = 헤어 하기 전
       const hb = (st.data || []).filter((r) => r.role === 'hair' && r.kind === 'before' && !/\.(mp4|mov|webm)$/i.test(r.path)).map((r) => r.path);
@@ -579,7 +579,7 @@ if (PDF_MODE) {
   } else
   if (!PRE || rep.hair_diag || (SHOW_PF && rep.pf_text)) { // 공통 (에센셜 · 시그니처 · 올인원 모두 같은 장). 사전 리포트는 진단이 없으면 이 장을 안 만듦
     const p7 = page(); head(p7, SHOW_PF && rep.pf_text ? '06 헤어스타일 · 향수' : '06 헤어스타일');
-    if (rep.hair_diag) { hd(p7, '헤어 진단'); table(p7, [['진단', rep.hair_diag]]); }
+    if (rep.hair_diag) { hd(p7, '헤어 진단'); table(p7, [['진단', rep.hair_diag]]); if (PRE && isHM) p7.append(el('p', 'mk2k prehair', '지금 적힌 헤어 방향은 보내 주신 사진을 보고 미리 잡은 거예요. 당일에 헤어 선생님이 머리를 직접 보고 내용이 바뀔 수 있어요.')); }
     hairSyn = PRE ? null : await hairSynth(p7); // 사전 리포트에는 추천 헤어를 안 넣음 (대표 결정 2026-12-28)
     if (hairSyn) await hairRefs(p7); else if (!PRE && hairNames.length) { hd(p7, '추천 헤어스타일'); await hairPhotos(p7, hairNames.slice(0, 1)); }
     const rows = [['추천 헤어스타일', !PRE && styleName], ['미용실 요청법', !PRE && rep.hair_request], ['집에서 손질법', isHM ? '' : rep.hair_home]].filter(([, v]) => v);
@@ -751,7 +751,7 @@ if (PDF_MODE) {
     hd(pd, '이렇게 진행돼요'); { // 올인원: 헤메 → 쇼핑 → 촬영 / 에센셜 · 시그니처: 매장에서 바로 만나 쇼핑
       const shop = '매장에서 바로 옷을 입어 보면서 시작해요. 핏과 사이즈, 색 조합을 확인하고 예산 안에서 구매를 결정해요. 체형 · 골격 · 퍼스널컬러도 입어 보면서 확정해요.';
       const last = '당일 확정한 내용과 구매한 옷, 코디 방법을 정리해, 받으신 링크에서 최종 리포트로 보여 드려요.';
-      const steps = isHM ? [['헤어 · 메이크업', '이 리포트의 추천 방향을 바탕으로 전문 선생님이 헤어와 메이크업을 해 드려요.'], ['동행쇼핑', shop], ['프로필 촬영', '완성된 헤어 · 메이크업에 새로 고른 옷을 입고 촬영해요.'], ['최종 리포트', last + ' 프로필 사진 보정본은 완성되면 따로 보내 드려요.']] : [['매장에서 만나 바로 동행쇼핑', (HOURS ? `총 ${HOURS} 동안 진행해요. ` : '') + shop], ['최종 리포트', last]];
+      const steps = isHM ? [['헤어 · 메이크업', '전문 선생님이 직접 보고 어울리는 헤어와 메이크업을 해 드려요. 이 리포트의 헤어 내용은 당일에 바뀔 수 있어요.'], ['동행쇼핑', shop], ['프로필 촬영', '완성된 헤어 · 메이크업에 새로 고른 옷을 입고 촬영해요.'], ['최종 리포트', last + ' 프로필 사진 보정본은 완성되면 따로 보내 드려요.']] : [['매장에서 만나 바로 동행쇼핑', (HOURS ? `총 ${HOURS} 동안 진행해요. ` : '') + shop], ['최종 리포트', last]];
       table(pd, steps.map(([k, v], i) => [`${i + 1}. ${k}`, v]));
       pd.append(el('p', 'note', '설명은 이 리포트에 미리 담았어요. 오시기 전에 한 번 읽어 보시면 쇼핑에 시간을 더 많이 쓸 수 있어요.'));
     }
