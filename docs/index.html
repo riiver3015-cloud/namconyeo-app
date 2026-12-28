@@ -186,6 +186,15 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
       <textarea id="hair_history" maxlength="500" placeholder="예) 앞머리를 내린 가르마펌은 어려 보이고 잘 어울린다는 말을 들었고, 이마를 다 드러낸 짧은 머리는 얼굴이 길어 보인다는 말을 들었어요."></textarea>
     </div>
 
+    <div class="q"><span class="t">이미 받아 보신 관리가 있나요?<span class="req">*</span></span>
+      <p class="hint">해당하는 것을 모두 골라 주세요. 이미 하신 것은 리포트에서 빼고 안내해 드려요.</p>
+      <div class="opts" data-group="groom_done">
+        <label><input type="checkbox" value="눈썹문신">눈썹문신</label>
+        <label><input type="checkbox" value="수염 레이저제모">수염 레이저제모</label>
+        <label><input type="checkbox" value="없음">둘 다 안 해 봤어요</label>
+      </div>
+    </div>
+
     <div class="q" id="q-bone"><span class="t">골격 자가진단 (5문항)<span class="req">*</span></span>
       <p class="hint">내 몸을 직접 만져 보고 가장 가까운 것을 골라 주세요. 잘 모르면 '잘 모르겠다'를 고르셔도 돼요. 현장에서 대표님이 다시 확인해요.</p>
       <div id="boneQs"></div>
@@ -560,6 +569,8 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
   // ---------- 확인 + 제출 ----------
   const checked = (group) => [...document.querySelectorAll(`[data-group="${group}"] input:checked`)];
   const val = (id) => document.getElementById(id).value.trim();
+  // "둘 다 안 해 봤어요"와 나머지는 같이 고를 수 없음
+  document.querySelector('[data-group="groom_done"]').addEventListener('change', (e) => { if (e.target.checked) checked('groom_done').forEach((i) => { if (i !== e.target && (i.value === '없음' || e.target.value === '없음')) i.checked = false; }); });
   const fail = (msg, el) => { const e = document.getElementById('err'); e.textContent = msg; e.hidden = false; if (el) { el.classList.add('invalid'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return false; };
 
   function validate() {
@@ -569,6 +580,7 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
     }
     if (!checked('body_concerns').length) return fail('보완하고 싶은 신체 특징을 하나 이상 골라 주세요.', document.querySelector('[data-group="body_concerns"]').closest('.q'));
     for (const g of ['budget', 'fashion_level']) if (!checked(g).length) return fail('필수 항목을 선택해 주세요.', document.querySelector(`[data-group="${g}"]`).closest('.q'));
+    if (!checked('groom_done').length) return fail('이미 받아 보신 관리를 골라 주세요. 없으면 "둘 다 안 해 봤어요"를 골라 주세요.', document.querySelector('[data-group="groom_done"]').closest('.q'));
     if (BONE.some((_, i) => !checked('bone_' + i).length)) return fail('골격 자가진단 5문항을 모두 골라 주세요. 잘 모르면 "잘 모르겠다"를 골라 주세요.', $('#q-bone'));
     if (!shots.face_front || !shots.face_side) return fail('얼굴 정면·측면 사진을 찍어 주세요.', $('#q-face'));
     if (!vframes.length) return fail('얼굴 동영상을 올려 주세요.', $('#q-video'));
@@ -606,7 +618,7 @@ details.ex p { margin:4px 0; padding:8px 10px; background:var(--soft); border-ra
         budget: other('budget', 'budget_other')[0], fashion_level: checked('fashion_level')[0].value,
         expectation: val('exp'), prior_services: checked('prior_services').map((i) => i.value), prior_result: val('prior'),
         shoes: val('shoes'), hair_thick: checked('hair_thick')[0]?.value || null, hair_amount: checked('hair_amount')[0]?.value || null, hair_curl: checked('hair_curl')[0]?.value || null, hair_care: checked('hair_care')[0]?.value || null,
-        hair_loss: checked('hair_loss')[0]?.value || null, hair_history: val('hair_history') || null, bone_check: boneText(),
+        hair_loss: checked('hair_loss')[0]?.value || null, hair_history: val('hair_history') || null, groom_done: checked('groom_done').map((i) => i.value), bone_check: boneText(),
         photos, consent_privacy: true, consent_ai: true,
       };
       const { error } = await sb.from('surveys').insert(row);

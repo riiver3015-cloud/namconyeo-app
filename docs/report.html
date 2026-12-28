@@ -656,7 +656,7 @@ if (PDF_MODE) {
       const p2 = add('08 올인원 메이크업 가이드'); p2.querySelector('h2').append(el('small', null, '집에서 따라 하기'));
       // 제품 (대표 결정 2026-12-28): 선생님이 고른 호수 · 옵션 → 정해진 제품 이름. 예전 고객은 선생님이 적은 글 그대로
       const RF = R.MK_FOUND, RL = R.MK_LIPBALM, care = (R.MK_CARE || []).map(([, b, n]) => `${b} ${n}`).join(' + ');
-      const own = { base: M.found && RF ? `${RF.brand} ${RF.name} ${M.found}` : M.base, concealer: M.found ? '' : M.concealer, lip: M.lipbalm && RL ? `${RL.brand} ${M.lipbalm}` : M.lip, care: M.found || M.lipbalm ? care : '' };
+      const own = { base: M.found && RF ? `${RF.brand} ${RF.name} ${M.found}` : M.base, concealer: M.concealer, lip: M.lipbalm && RL ? `${RL.brand} ${M.lipbalm}` : M.lip, care: M.found || M.lipbalm ? care : '' };
       const fill = (arr) => arr.map(([a, b, k]) => [a, b, k && own[k] ? `선생님 추천 제품 · ${own[k]}` : '']);
       if (M.found || M.lipbalm) { // 내 화장품: 제품 사진 카드 + 무신사 구매 링크 (대표 결정 2026-12-28)
         const lk = (o) => (o && typeof o === 'object' ? o[/트루/.test(M.lipbalm || '') ? '트루' : '생기'] : o);

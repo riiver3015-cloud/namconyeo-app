@@ -204,6 +204,7 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
       const F = R.MK_FOUND || { opts: [] }, L = R.MK_LIPBALM || { opts: [] };
       group(`파운데이션 스틱 호수 · ${F.brand} ${F.name}`, 'found', F.opts);
       group(`립밤 · ${L.brand}`, 'lipbalm', L.opts);
+      input('컨실러 (제품 이름과 호수를 직접 적어 주세요)', 'concealer', '예) 더샘 커버 퍼펙션 팁 컨실러 1.5호');
       box.append(el('p', 'fld', '기초 케어는 모든 고객에게 같은 제품이 나가요: ' + (R.MK_CARE || []).map(([, b, n]) => `${b} ${n}`).join(', ')));
     }
     gate();

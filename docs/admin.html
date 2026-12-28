@@ -859,7 +859,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       } }
 
     // 사전설문 (답변 수정 가능: 목록형 칸은 쉼표로 구분)
-    const FACTS = [['name', '이름'], ['phone', '연락처'], ['age', '나이', 'num'], ['job', '직업'], ['region', '거주'], ['height_weight', '키 / 몸무게'], ['sizes', '사이즈'], ['body_concerns', '보완하고 싶은 점', 'arr'], ['budget', '의류 예산'], ['fashion_level', '패션 이해도'], ['expectation', '기대하는 점', 'long'], ['prior_services', '받아본 진단', 'arr'], ['prior_result', '이전 진단 결과', 'long'], ['shoes', '보유 신발', 'long'], ['pants', '보유 바지', 'long'], ['hair_thick', '모질 (본인 선택)'], ['hair_amount', '숱 (본인 선택)'], ['hair_curl', '곱슬 (본인 선택)'], ['hair_care', '머리 손질 시간'], ['hair_loss', 'M자 탈모 고민'], ['hair_history', '헤어 경험', 'long'], ['bone_check', '골격 자가진단', 'long']];
+    const FACTS = [['name', '이름'], ['phone', '연락처'], ['age', '나이', 'num'], ['job', '직업'], ['region', '거주'], ['height_weight', '키 / 몸무게'], ['sizes', '사이즈'], ['body_concerns', '보완하고 싶은 점', 'arr'], ['budget', '의류 예산'], ['fashion_level', '패션 이해도'], ['expectation', '기대하는 점', 'long'], ['prior_services', '받아본 진단', 'arr'], ['prior_result', '이전 진단 결과', 'long'], ['shoes', '보유 신발', 'long'], ['pants', '보유 바지', 'long'], ['hair_thick', '모질 (본인 선택)'], ['hair_amount', '숱 (본인 선택)'], ['hair_curl', '곱슬 (본인 선택)'], ['hair_care', '머리 손질 시간'], ['hair_loss', 'M자 탈모 고민'], ['hair_history', '헤어 경험', 'long'], ['groom_done', '이미 받은 관리 (눈썹문신 · 제모)', 'arr'], ['bone_check', '골격 자가진단', 'long']];
     const showVal = (k, t) => { const v = s[k]; return t === 'arr' ? (v || []).join(', ') : (v ?? ''); };
     const drawFacts = (editing) => {
       const dl = f('facts') || $('#detail [data-f="facts"]'); dl.replaceChildren(); dl.classList.toggle('edit', editing);
@@ -1530,7 +1530,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         const when = (x) => x ? ` · ${x.author || ''} · ${new Date(x.updated_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ' · 아직 안 고름';
         const hd = H?.data || {}, md = M?.data || {};
         const hl = [['추천 헤어스타일', (hd.pick || []).map((n, i) => `${i + 1}순위 ${n}`).join(' / ')], ['추천 손질 아이템', hd.items]];
-        const ml = md.found || md.lipbalm || !(md.base || md.lip) ? [['파운데이션 스틱 호수', md.found], ['립밤', md.lipbalm]] : [['베이스', md.base], ['컨실러', md.concealer], ['립 제품', md.lip]]; // 2026-12-28부터 호수 · 옵션만 고름
+        const ml = md.found || md.lipbalm || !(md.base || md.lip) ? [['파운데이션 스틱 호수', md.found], ['컨실러', md.concealer], ['립밤', md.lipbalm]] : [['베이스', md.base], ['컨실러', md.concealer], ['립 제품', md.lip]]; // 2026-12-28부터 호수 · 옵션만 고름
         const n = el('p', 'hmnote'); n.textContent = `[헤어 선생님 선택${when(H)}]\n` + hl.map(([k, v]) => `· ${k}: ${v || '—'}`).join('\n') + `\n\n[메이크업 선생님 선택${when(M)}]\n` + ml.map(([k, v]) => `· ${k}: ${v || '—'}`).join('\n');
         pickBox.replaceChildren(el('p', 'sub', '선생님 선택 (리포트에 그대로 나가요)'), n);
         tPick = (hd.pick || []).filter(Boolean); if (tPick.length) paintGuide();
