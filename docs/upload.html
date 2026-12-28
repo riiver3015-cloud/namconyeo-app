@@ -194,10 +194,11 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
     };
     const input = (label, key, ph, area) => { const f = el('label', 'fld'); f.append(el('b', null, label)); const i = el(area ? 'textarea' : 'input'); i.placeholder = ph; i.value = draft[key] || ''; i.oninput = () => { draft[key] = i.value; queuePicks(); }; f.append(i); box.append(f); };
     if (me.role === 'hair') {
-      // 추천 3개 + 피할 헤어 2개를 다 골라야 사진 칸이 열림 (대표 결정 2026-12-28). 피할 헤어도 리포트에 고객 얼굴 합성 사진으로 나감
+      // 추천 2개 + 피할 헤어 1개를 다 골라야 사진 칸이 열림 (대표 결정 2026-12-28). 피할 헤어도 리포트에 고객 얼굴 합성 사진으로 나감
       const names = (R.HAIR_STYLES || []).map(([n]) => n);
-      group('추천 헤어스타일 (누른 순서대로 1~3순위, 3개 모두)', 'pick', names, 3);
-      group('피하면 좋은 헤어 (2개)', 'worst', () => { draft.worst = (draft.worst || []).filter((n) => !(draft.pick || []).includes(n)); return names.filter((n) => !(draft.pick || []).includes(n)); }, 2);
+      draft.pick = (draft.pick || []).slice(0, 2); draft.worst = (draft.worst || []).slice(0, 1);
+      group('추천 헤어스타일 (누른 순서대로 1 · 2순위, 2개 모두)', 'pick', names, 2);
+      group('피하면 좋은 헤어 (1개)', 'worst', () => { draft.worst = (draft.worst || []).filter((n) => !(draft.pick || []).includes(n)); return names.filter((n) => !(draft.pick || []).includes(n)); }, 1);
       input('추천 손질 아이템', 'items', '예) 포뮤드 텍스처 쉐이크 스프레이, 우에보 디자인 큐브 드라이 왁스', true);
     } else {
       // 제품은 정해져 있고 호수 · 옵션만 고름 (대표 결정 2026-12-28)
@@ -216,12 +217,12 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
   // 선생님 선택·코멘트 자동 저장 (멈추고 1~1.5초 뒤). 고객을 바꾸거나 사진을 보낼 때도 먼저 저장
   const hm = () => new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
   let pickTimer = null, pickSaving = Promise.resolve(), cmtTimer = null, cmtSaving = Promise.resolve(), cmtId = null;
-  // 헤어 선생님: 추천 3개 · 피할 헤어 2개를 다 골라야 사진 · 메모 · 보내기가 보임
+  // 헤어 선생님: 추천 2개 · 피할 헤어 1개를 다 골라야 사진 · 메모 · 보내기가 보임
   function gate() {
-    const need = me.role === 'hair' ? Math.max(0, 3 - (draft.pick || []).length) + Math.max(0, 2 - (draft.worst || []).length) : 0;
+    const need = me.role === 'hair' ? Math.max(0, 2 - (draft.pick || []).length) + Math.max(0, 1 - (draft.worst || []).length) : 0;
     document.querySelectorAll('#f > section.card:not(#brief), #submit').forEach((x) => { x.hidden = need > 0; });
     let m = $('#gatemsg'); if (!m) { m = el('p', 'err'); m.id = 'gatemsg'; $('#picks').append(m); }
-    m.hidden = !need; m.textContent = need ? `추천 헤어 ${Math.max(0, 3 - (draft.pick || []).length)}개, 피할 헤어 ${Math.max(0, 2 - (draft.worst || []).length)}개를 더 골라야 사진을 올릴 수 있어요.`.replace(/추천 헤어 0개, |, 피할 헤어 0개/, '') : '';
+    m.hidden = !need; m.textContent = need ? `추천 헤어 ${Math.max(0, 2 - (draft.pick || []).length)}개, 피할 헤어 ${Math.max(0, 1 - (draft.worst || []).length)}개를 더 골라야 사진을 올릴 수 있어요.`.replace(/추천 헤어 0개, |, 피할 헤어 0개/, '') : '';
   }
   function queuePicks() { if (!picked) return; clearTimeout(pickTimer); $('#pickmsg').textContent = '입력 중…'; pickTimer = setTimeout(savePicks, 1000); }
   function savePicks() {
