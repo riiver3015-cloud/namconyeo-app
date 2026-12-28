@@ -244,7 +244,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=23"></script>
+<script src="nk-report.js?v=24"></script>
 <script>
 (() => {
   const cfg = window.NK_CONFIG;
@@ -1153,7 +1153,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       HG.best.forEach((x, i) => { many(`BEST ${i + 1} ${x.name}`, x, 'text'); one(`BEST ${i + 1} 미용실에서 할 말`, x, 'ask'); rows('주문 내용', x, 'order'); rows('아침 손질', x, 'care'); });
       (HG.worst || []).forEach((x, i) => { many(`WORST ${i + 1} ${x.name}`, x, 'text'); one(`WORST ${i + 1} 대신 할 것`, x, 'instead'); });
       if (HG.today) { one('컨설팅 날 헤어', HG.today, 'lead'); rows('달라진 점', HG.today, 'points'); rows('계속 유지하려면', HG.today, 'keep'); }
-      if (MG) { one('메이크업 방향', MG, 'lead'); rows('메이크업으로 달라진 점', MG, 'points'); rows('눈썹 관리', MG, 'brow'); rows('평소 3분', MG, 'daily'); rows('중요한 날 10분', MG, 'full'); rows('지우는 법', MG, 'off'); }
+      if (MG) { one('메이크업 방향', MG, 'lead'); rows('메이크업으로 달라진 점', MG, 'points'); rows('눈썹 관리', MG, 'brow'); if (MG.v === 2) { rows('받아 두면 편한 것', MG, 'once'); one('피부과 안내 (비우면 안 나가요)', MG, 'skin'); } rows(MG.v === 2 ? '매일 아침' : '평소 3분', MG, 'daily'); rows('여자 만나는 날만', MG, 'date'); rows('중요한 날 10분', MG, 'full'); rows('지우는 법', MG, 'off'); }
     };
     s8.append(el('p', 'cap', '모질 · 숱 · 곱슬기는 고객이 사전질문지에서 고른 값이 먼저 눌려 있어요. 다르면 바꾸세요. 앞머리 기장 · 요청법은 위쪽 "사전 리포트 만들기"가 미리 채워 둬요.'));
     R.HAIR.forEach(([k, l, opts]) => chipRow(s8, k, l, opts, false, rep[k] || s[k]));

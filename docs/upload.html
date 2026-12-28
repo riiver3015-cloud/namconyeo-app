@@ -116,7 +116,7 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=23"></script>
+<script src="nk-report.js?v=24"></script>
 <script>
 (() => {
   const cfg = window.NK_CONFIG;
@@ -204,7 +204,11 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--fg); outl
       const F = R.MK_FOUND || { opts: [] }, L = R.MK_LIPBALM || { opts: [] };
       group(`파운데이션 스틱 호수 · ${F.brand} ${F.name}`, 'found', F.opts);
       group(`립밤 · ${L.brand}`, 'lipbalm', L.opts);
-      input('컨실러 (제품 이름과 호수를 직접 적어 주세요)', 'concealer', '예) 더샘 커버 퍼펙션 팁 컨실러 1.5호');
+      const C = R.MK_CONCEAL || { opts: [] };
+      group(`컨실러 호수 · ${C.brand} ${C.name}`, 'concealer', C.opts);
+      { const f = el('label', 'fld'); f.append(el('b', null, '다른 컨실러가 더 맞으면 적어 주세요 (제품 이름과 호수)')); const i = el('input'); i.placeholder = '비워 두면 위에서 고른 호수가 나가요';
+        const sync = () => { if (document.activeElement !== i) i.value = draft.concealer && !C.opts.includes(draft.concealer) ? draft.concealer : ''; }; draws.push(sync); sync();
+        i.oninput = () => { draft.concealer = i.value.trim() || null; draws.forEach((d) => d()); queuePicks(); }; f.append(i); box.append(f); }
       box.append(el('p', 'fld', '기초 케어는 모든 고객에게 같은 제품이 나가요: ' + (R.MK_CARE || []).map(([, b, n]) => `${b} ${n}`).join(', ')));
     }
     gate();
