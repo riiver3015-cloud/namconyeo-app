@@ -613,7 +613,7 @@ if (PDF_MODE) {
       L.forEach((y) => { const tr = el('tr'), a = el('td'), b = el('td', 'wh'); a.append(el('b', null, y.name)); if (y.color) a.append(' ', el('small', null, y.color)); if (y.why) a.append(el('div', 'why2', y.why)); b.append(el('span', null, y.x.store + (y.x.fit ? ' (입어 보기)' : ''))); if (y.price) b.append(el('small', null, y.price)); tr.append(a, b); t2.append(tr); });
     });
     if (pN && SHP.notes.length) { hd(pN, '갖고 계신 옷은 이렇게 써요'); pN.append(el('p', 'pftext', SHP.notes.join('\n'))); }
-    if (p2) p2.append(el('p', 'note', `모두 사는 목록이 아니라 입어 볼 후보예요. ${bud ? `의류 구매 예산(${bud}) 안에서 ` : '예산 안에서 '}가장 잘 맞는 것부터 골라요. 가격은 예상이고, 재고와 핏에 따라 바뀔 수 있어요.`));
+    if (p2) p2.append(el('p', 'note', `모두 사는 목록이 아니라 입어 볼 후보예요. ${bud ? `의류 구매 예산(${bud})에 맞춰 ` : '예산 안에서 '}가장 잘 맞는 것부터 골라요. 가격은 예상이고, 재고와 핏에 따라 바뀔 수 있어요.`));
   } else if (PRE) { // 쇼핑 계획 (공통, 사전 리포트만): 대표님이 고친 글 → 없으면 AI 계획서에서 골라 만든 줄
     const ls = (String(rep.pre_shop || '').trim() ? rep.pre_shop.split('\n') : window.NK_SHOP_LINES(P)).map((l) => l.split('|').map((x) => x.trim())).filter((c) => c[0]);
     if (ls.length) {
@@ -622,7 +622,7 @@ if (PDF_MODE) {
       row('th', ['순서', '볼 아이템', '예상 예산', '볼 브랜드']);
       ls.forEach((c, i) => { const tr = row('', [String(i + 1), c[0], c[1] || '', c[2] || '당일 안내']); tr.firstChild.style.textAlign = 'center'; });
       ps.append(t);
-      ps.append(el('p', 'note', `모두 사는 목록이 아니에요. ${s.budget ? `의류 구매 예산(${(s.budget.match(/\((.+)\)/) || [, s.budget])[1].replace(/총 예산 : /, '')}) 안에서 ` : '예산 안에서 '}꼭 필요한 것부터 입어 보고 골라요. 매장 상황과 핏에 따라 아이템과 브랜드는 당일에 바뀔 수 있어요.`));
+      ps.append(el('p', 'note', `모두 사는 목록이 아니에요. ${s.budget ? `의류 구매 예산(${(s.budget.match(/\((.+)\)/) || [, s.budget])[1].replace(/총 예산 : /, '')})에 맞춰 ` : '예산 안에서 '}꼭 필요한 것부터 입어 보고 골라요. 매장 상황과 핏에 따라 아이템과 브랜드는 당일에 바뀔 수 있어요.`));
     } else warns.push('쇼핑 계획: AI 계획서에 쇼핑 목록이 없어서 이 장이 안 나가요.');
   }
   // 번호 붙은 순서 (제목 + 설명 + 선생님이 쓴 제품)

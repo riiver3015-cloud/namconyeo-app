@@ -262,7 +262,7 @@ figure { margin:0; }
     const area = clean(String(P.area || '').split(/\s*[—–\-:·(]\s*|\s+[-–—]\s+/)[0]).replace(/[.。]$/, '').trim();
     const budget = String(s.budget || '').replace(/LEVEL\s*\d+\s*/i, '').replace(/[()]/g, '').replace(/^\s*(총\s*)?예산\s*[:：]?\s*/, '').trim();
     c.append(el('h2', null, `${area && area.length <= 8 ? area : '오늘'} 동선`));
-    if (budget) c.append(el('p', 'big muted', `의류 예산 ${budget} 안에서 골라요`));
+    if (budget) c.append(el('p', 'big muted', `의류 예산 ${budget}에 맞춰 골라요`));
     // 동선은 대시보드 '당일 진행'(시간표)에서 바로 만듦: 매장 줄만 골라 순서대로, 이동 줄은 작게
     const FLOOR = /(IFC\s*몰?\s*[LB]\d|더현대(?:\s*서울)?\s*(?:[LB]\d|\d\s*층)|롯데(?:월드몰|백화점)?\s*\d\s*층|[LB]\d|\d\s*층)/i;
     const stops = [];
