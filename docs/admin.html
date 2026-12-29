@@ -1360,7 +1360,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         const note = el('input'); note.value = o.note || ''; note.placeholder = '한 줄 설명 (예: 소개팅 때 단정하게)'; note.oninput = () => { o.note = note.value; queueSave(); };
         card.append(own, note); board.append(card);
       });
-      if (rep.outfits.length < 4) { const add = el('button', 'btn', '+ 코디 추가'); add.type = 'button'; add.onclick = () => { rep.outfits.push({ title: '', items: [], own: '', note: '' }); drawBoard(); }; board.append(add); }
+      if (rep.outfits.length < 15) { const add = el('button', 'btn', '+ 코디 추가'); add.type = 'button'; add.onclick = () => { rep.outfits.push({ title: '', items: [], own: '', note: '' }); drawBoard(); }; board.append(add); }
     };
     let boardTimer = null; redrawBoard = () => { clearTimeout(boardTimer); boardTimer = setTimeout(drawBoard, 400); };
     buyBox.addEventListener('change', redrawBoard); new MutationObserver(redrawBoard).observe(buyBox, { childList: true });
