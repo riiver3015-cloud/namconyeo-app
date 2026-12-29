@@ -158,7 +158,7 @@ body.web .synth.pair4, body.web .facepair, body.web .grid.one { width:100%; } bo
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=24"></script>
+<script src="nk-report.js?v=25"></script>
 <script src="nk-draw.js?v=1"></script>
 <script>
 // PDF 모드(?pdf=1): 숨은 창에서 A4 폭으로 리포트를 그린 뒤 한 장씩 사진으로 찍어 PDF로 묶어요
@@ -354,7 +354,13 @@ if (PDF_MODE) {
       const GL = { face_upper: ['상안부', '이마 (헤어라인~눈썹)'], face_middle: ['중안부', '눈썹~코 밑'], face_lower: ['하안부', '코 밑~턱 끝'] };
       hd(pg, grp); const tb = table(pg, [...rows.map(([k, l, opts]) => [(GL[k] || [l])[0], chips(opts, faceVal(k))]), ...extra]);
       rows.forEach(([k], i) => { if (GL[k]) tb.rows[i].cells[0].append(el('small', null, GL[k][1])); });
-      if (grp === '얼굴형' && rep.face_shape_note) pg.append(el('p', 'pftext', rep.face_shape_note));
+      if (grp === '얼굴형') { // 설명이 표와 다른 얼굴형이면 내보내지 않음 (2026-12-30 컨설팅부터)
+        const clash = String(s.consult_date || '') >= '2026-12-30' && (!rep.face_shape_note || R.shapeClash(faceShape, rep.face_shape_note));
+        const mkNote = mkFace && MK.face.shape === faceShape && !R.shapeClash(faceShape, MK.face.shape_note) ? MK.face.shape_note : '';
+        const t = clash && faceShape ? (mkNote || `얼굴 윤곽이 ${faceShape}에 가까워요.`) : rep.face_shape_note;
+        if (clash && rep.face_shape_note) warns.push(`02 얼굴 진단: 설명 글이 ${faceShape}이 아닌 다른 얼굴형으로 쓰여 있어서 짧은 설명으로 바꿔 내보냈어요.`);
+        if (t) pg.append(el('p', 'pftext', t));
+      }
       if (grp.startsWith('상') && rep.face_ratio_note) pg.append(el('p', 'pftext', rep.face_ratio_note));
     });
     if (!R.FACE.some(([k]) => has(faceVal(k)))) warns.push('02 얼굴 진단: 얼굴형 · 상중하안부 · 이목구비 칸이 비어 있어 사진만 나가요.');

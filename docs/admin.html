@@ -244,7 +244,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="config.js"></script>
-<script src="nk-report.js?v=24"></script>
+<script src="nk-report.js?v=25"></script>
 <script>
 (() => {
   const cfg = window.NK_CONFIG;
@@ -1413,6 +1413,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const runDraft = async (onlyHm, aiBtn, aiMsg) => {
       aiBtn.disabled = true; aiMsg.textContent = '저장하고 AI에게 묻는 중… (30초~1분)';
       try {
+        // 얼굴형은 한 곳에서만 정함 (2026-12-30): 사진에 선을 그린 AI의 얼굴형을 먼저 저장하고, 초안 AI는 그 얼굴형으로 설명을 씀
+        if (!onlyHm && !rep.face_shape) { const F = state.plans[id]?.plan?.marks?.marks?.face; if (F?.found && F.shape) rep.face_shape = F.shape; }
         await saveOnsite();
         const { data: { session } } = await sb.auth.getSession();
         const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ survey_id: id, mode: 'onsite_draft' }) });
@@ -1428,7 +1430,9 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         if (!onlyHm) { const row = root.querySelector('[data-pick="body_type"]'); if (row && d.body_type && !row.querySelector('.chip[aria-pressed="true"]')) { const c = [...row.querySelectorAll('.chip')].find((x) => x.textContent === d.body_type); if (c) { c.setAttribute('aria-pressed', 'true'); n++; } } }
         if (!onlyHm) { fill('image', d.image); R.GLASSES.forEach(([k]) => fill('g_' + k, d.glasses?.[k])); }
         if (!onlyHm) { // 사전 리포트용: 얼굴형 · 얼굴 설명 · 추천 안경 3개 (비어 있을 때만)
-          fill('face_shape', d.face_shape);
+          if (!rep.face_shape && d.face_shape) rep.face_shape = d.face_shape;
+          if (R.shapeClash(rep.face_shape, rep.face_shape_note)) rep.face_shape_note = ''; // 다른 얼굴형으로 쓴 예전 글은 새로 씀
+          if (R.shapeClash(rep.face_shape, d.face_shape_note)) d.face_shape_note = '';
           if (!(rep.pre_hair || []).length && (d.hair_pick || []).length) rep.pre_hair = d.hair_pick.slice(0, 2); // 추천 헤어 칸이 비어 있을 때 합성 사진에 쓸 AI 추천 3개
           if (!rep.face_shape_note && d.face_shape_note) rep.face_shape_note = d.face_shape_note;
           if (!rep.face_ratio_note && d.face_ratio_note) rep.face_ratio_note = d.face_ratio_note;
@@ -2005,7 +2009,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         if (!mk) { mmsg.textContent = '설명 모드 사진의 선·도형: 아직 AI 좌표가 없어서 기본 방식(무료)으로 그려요. 버튼을 누르면 AI가 사진을 보고 더 정확히 그려요 (약 200~300원, 30초~1분).'; return; }
         mmsg.textContent = `설명 모드 사진의 선·도형: AI 좌표 있음 (${new Date(mk.at || Date.now()).toLocaleString('ko-KR')}). 현장에서 전신·얼굴 사진을 바꿨으면 다시 만들어 주세요. 아래 한 줄은 고객 화면 그림 밑에 나가니 확인하고 고쳐 주세요.`;
         const saveMk = async () => { const { error } = await sb.from('plans').update({ plan: state.plans[id].plan }).eq('survey_id', id); mmsg.textContent = error ? '⚠ 저장 실패: ' + error.message : '저장했어요.'; };
-        if (mk.marks?.face?.found) { const lab = el('label', 'field', '얼굴형 (AI 판단 — 다르면 바꾸세요)'); const sel = el('select'); ['', ...SHAPES].forEach((v) => { const o2 = el('option', null, v || '선택 안 함'); o2.value = v; sel.append(o2); }); sel.value = mk.marks.face.shape || ''; sel.onchange = () => { mk.marks.face.shape = sel.value; saveMk(); }; lab.append(sel); mbox.append(lab); }
+        if (mk.marks?.face?.found) { const lab = el('label', 'field', '얼굴형 (AI 판단 — 다르면 바꾸세요)'); const sel = el('select'); ['', ...SHAPES].forEach((v) => { const o2 = el('option', null, v || '선택 안 함'); o2.value = v; sel.append(o2); }); sel.value = rep.face_shape || mk.marks.face.shape || ''; sel.onchange = async () => { mk.marks.face.shape = sel.value; rep.face_shape = sel.value || null; if (R.shapeClash(sel.value, mk.marks.face.shape_note)) mk.marks.face.shape_note = ''; const old = R.shapeClash(sel.value, rep.face_shape_note); if (old) rep.face_shape_note = ''; await saveMk(); await saveOnsite(); if (old) mmsg.textContent = '저장했어요. 예전 얼굴형으로 쓴 설명은 지웠어요. "사전 리포트 만들기"를 누르면 새 얼굴형으로 다시 써요. 헤어 글에도 얼굴형이 있으면 "AI로 다시 쓰기"를 눌러 주세요.'; }; lab.append(sel); mbox.append(lab); }
         NOTES.forEach(([k, l, fld]) => {
           if (!mk.marks?.[k]?.found) return;
           const lab = el('label', 'field', l); const ta = el('textarea'); ta.rows = 2; ta.value = mk.marks[k][fld] || '';
