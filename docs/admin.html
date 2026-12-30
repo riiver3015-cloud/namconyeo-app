@@ -1610,6 +1610,16 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       if (g) out.push([gName, () => doGuide(false), isHM ? 1500 : 1200]);
       return out;
     };
+    // 최종 글만 미리 쓰기: 비어 있는 글만 AI가 쓰고 고객 링크는 바꾸지 않음. 매일 아침 자동 작업(.claude/skills/auto-report)이 부름 (대표 결정, 2026-12-30)
+    window.__nkFillFinal = async (who) => {
+      if (who !== id) throw new Error('다른 고객 화면이에요');
+      window.__nkTouch = Date.now() + 10 * 60000;
+      const todo = await emptyTexts(); if (!(await saveOnsite())) throw new Error('현장 기록이 저장되지 않았어요');
+      const rs = await Promise.allSettled(todo.map((x) => x[1]())), bad = rs.map((x, i) => (x.status === 'rejected' ? `${todo[i][0]} (${x.reason?.message || '오류'})` : '')).filter(Boolean);
+      if (!bad.length) rep.final_at = new Date().toISOString();
+      if (!(await saveOnsite())) throw new Error('AI가 쓴 글을 저장하지 못했어요');
+      window.__nkTouch = Date.now(); return { wrote: todo.map((x) => x[0]), bad, missing: missing() };
+    };
     { // 하나씩 다시 쓰기 (직접 고친 내용도 AI 문장으로 바뀜)
       const box = root.querySelector('[data-f="redobox"]');
       [['공식 · TIP 다시 쓰기', doTips], [gName + ' 다시 쓰기', doGuide], ['향수 다시 쓰기', doPerfume]].forEach(([label, fn]) => {
