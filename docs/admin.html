@@ -181,7 +181,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 
 <template id="tpl">
   <div class="card">
-    <div class="top"><div><h2 data-f="title" style="margin:0"></h2><p class="cap" data-f="sub"></p></div><span data-f="status"></span></div>
+    <div class="top"><div><div style="display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap"><h2 data-f="title" style="margin:0"></h2><button class="btn" type="button" data-act="closet">내 옷장</button></div><p class="cap" data-f="sub"></p></div><span data-f="status"></span></div>
     <details class="fold" data-f="infofold"><summary><h3>일정 · 전달 표시</h3><span class="cap" data-f="infocap"> 눌러서 펼치기</span></summary>
     <div class="form">
       <label class="field">컨설팅 날짜<input type="date" data-in="consult_date"></label>
@@ -861,6 +861,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     f('title').textContent = `${s.name} · ${s.age || '?'}세`;
     f('sub').textContent = `${s.phone} · 제출 ${new Date(s.created_at).toLocaleString('ko-KR')}`;
     f('status').append(statusPill(p));
+    node.querySelector('[data-act="closet"]').onclick = async () => { if (window.__nkFlush) await window.__nkFlush(); location.href = 'report.html?id=' + id + '&closet'; }; // 내 옷장 (대표 요청, 2027-01-01)
     node.querySelectorAll('[data-in]').forEach((i) => { i.value = s[i.dataset.in] || ''; });
     // 촬영 작가 (phPick, 대표 결정 2026-12-14). 설문 전에 예약에서 고른 값이 있으면 그걸 보여 줌
     { const ph = node.querySelector('[data-in="photographer"]'); if (ph && !s.photographer && /촬영/.test(s.service || '')) ph.value = state.bookings[s.sheet_booking_no]?.photographer || '';

@@ -240,6 +240,60 @@ if (PDF_MODE) {
 
   // 비공개 사진 → 1시간짜리 주소
   const sign = async (bucket, paths) => { if (!paths.length) return []; if (V) { if (bucket !== 'lookbook') return paths.map((x) => V.urls[`${bucket}/${x}`]); const { urls } = await pub({ mode: 'report_sign', paths }); return paths.map((x) => urls[x]); } const { data } = await sb.storage.from(bucket).createSignedUrls(paths, 3600); return (data || []).map((d) => d.signedUrl); };
+  // ---- 내 옷장: 산 옷 · 코디 · 브랜드별 사이즈. 가격은 안 보여 줌. 예전 방문 옷도 같이 ----
+  const makeCloset = async () => {
+    const visits = [{ date: s.consult_date, purchases: rep.purchases || [], outfits: rep.outfits || [] }];
+    if (V) visits.push(...(V.closet || []));
+    else if (s.sheet_customer_no) { const { data: o2s } = await sb.from('surveys').select('id,consult_date').eq('sheet_customer_no', s.sheet_customer_no).neq('id', s.id); for (const x of o2s || []) { const r2 = (await sb.from('onsite').select('report').eq('survey_id', x.id).maybeSingle()).data?.report || {}; if ((r2.purchases || []).length) visits.push({ date: x.consult_date, purchases: r2.purchases, outfits: r2.outfits || [] }); } }
+    visits.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const nm = (t) => String(t || '').replace(/\s*\d{4}\/\d{3}\/\d{3}/, '').trim();
+    const CATS = ['아우터', '상의', '하의', '신발', '소품'];
+    const catOf = (t) => /코트|자켓|재킷|블루종|점퍼|패딩|아우터|카디건|가디건|무스탕|베스트|트러커|블레이저/.test(t) ? 0 : /스카프|머플러|목도리|벨트|가방|백팩|토트|크로스백|모자|볼캡|비니|양말|넥타이|장갑/.test(t) ? 4 : /슈즈|신발|부츠|스니커즈|로퍼|더비|첼시|샌들|구두|삼바/.test(t) ? 3 : /팬츠|바지|슬랙스|치노|트라우저|쇼츠|청바지|진(?![가-힣])/.test(t) ? 2 : 1;
+    const items = [], byKey = {};
+    visits.forEach((v, vi) => (v.purchases || []).forEach((b, i) => { const it = { ...b, name: nm(b.item), cat: catOf(b.item || ''), date: v.date }; items.push(it); if (b.pid) byKey[vi + ':' + b.pid] = it; }));
+    if (!items.length) return null;
+    const looks = visits.flatMap((v, vi) => (v.outfits || []).map((o) => ({ ...o, its: (o.items || []).map((k) => byKey[vi + ':' + k]).filter(Boolean).sort((a, b) => a.cat - b.cat) })).filter((o) => o.its.length));
+    const ps = [...new Set(items.map((b) => b.photo).filter(Boolean))], us = await sign('survey-photos', ps), url = Object.fromEntries(ps.map((x, i) => [x, us[i]]));
+    const pic = (b) => { if (b.photo && url[b.photo]) { const im = el('img'); im.src = url[b.photo]; im.alt = b.name; im.loading = 'lazy'; return im; } return el('div', 'noimg', b.name); };
+    const ymd = (d) => String(d || '').slice(0, 7).replace('-', '.');
+    const C = el('div'); C.id = 'closet'; C.hidden = true;
+    const sec = (t) => { const p = el('section', 'page'); C.append(p); if (t) p.append(el('h2', null, t)); return p; };
+    const open = (b) => { // 옷 하나 자세히: 사진 · 이름 · 사이즈 · TIP · 이 옷이 들어간 코디
+      const z = el('div', 'cdet'), card = el('div'), x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기');
+      card.append(x, pic(b), el('h3', null, b.name), el('p', 'clsum', [b.brand, b.size && `사이즈 ${b.size}`, visits.length > 1 && `${ymd(b.date)} 구매`].filter(Boolean).join(' · ')));
+      if (b.tip) card.append(el('div', 'tip', b.tip));
+      const mine = looks.filter((o) => o.its.includes(b));
+      if (mine.length) { card.append(el('b', null, `이 옷이 들어간 코디 ${mine.length}개`)); mine.forEach((o) => { const r = el('div', 'clrow'); r.style.marginTop = '8px'; o.its.forEach((y) => r.append(pic(y))); card.append(el('p', 'clsum', o.title || `코디 ${looks.indexOf(o) + 1}`), r); }); }
+      const esc = (k) => { if (k.key === 'Escape') shut(); }; const shut = () => { z.remove(); removeEventListener('keydown', esc); };
+      z.onclick = (e) => { if (e.target === z || e.target === x) shut(); }; addEventListener('keydown', esc); z.append(card); document.body.append(z); x.focus();
+    };
+    const itemBtn = (b) => { const t = el('button', 'clit'); t.type = 'button'; t.append(pic(b)); const sp = el('span'); sp.append(b.name); if (b.brand) sp.append(el('br'), el('small', null, b.brand)); t.append(sp); t.onclick = () => open(b); return t; };
+    const p0 = sec(`${s.name}님의 옷장`);
+    p0.append(el('p', 'clsum', `${items.length}벌 · 코디 ${looks.length}가지` + (visits.length > 1 ? ` · 방문 ${visits.length}번` : '')));
+    const tabs = el('div', 'cltabs'), grid = el('div', 'clgrid');
+    const show = (c) => { grid.replaceChildren(...items.filter((b) => c < 0 || b.cat === c).sort((a, b) => a.cat - b.cat).map(itemBtn)); [...tabs.children].forEach((t) => t.classList.toggle('on', +t.dataset.c === c)); };
+    [[-1, '전체'], ...CATS.map((n, i) => [i, n])].forEach(([c, n]) => { const k = items.filter((b) => c < 0 || b.cat === c).length; if (!k) return; const t = el('button', null, `${n} ${k}`); t.type = 'button'; t.dataset.c = c; t.onclick = () => show(c); tabs.append(t); });
+    p0.append(tabs, grid); show(-1);
+    if (looks.length) { const p1 = sec('코디'); looks.forEach((o, i) => { const d = el('div', 'cllook'); d.append(el('h3', null, o.title || `코디 ${i + 1}`)); const r = el('div', 'clrow'); o.its.forEach((b) => r.append(itemBtn(b))); d.append(r); const ex = [o.own && `함께 입기 · ${o.own}`, o.note].filter(Boolean).join('  |  '); if (ex) d.append(el('p', null, ex)); p1.append(d); }); }
+    if ((rep.formulas || []).length) { const pf = sec('나만의 스타일링 공식'); const d = el('div', 'clf'), ol = el('ol'); rep.formulas.forEach((x) => ol.append(el('li', null, x))); d.append(ol); pf.append(d); }
+    const sz = {}; items.forEach((b) => { if (!b.size || !b.brand) return; ((sz[b.brand] ||= {})[b.cat] ||= new Set()).add(String(b.size)); });
+    if (Object.keys(sz).length) { const p2 = sec('브랜드별 내 사이즈'); p2.append(el('p', 'clsum', '컨설팅 때 입어 보고 산 사이즈예요. 같은 브랜드에서 살 때 참고하세요. (핏에 따라 달라질 수 있어요)')); const t = el('table', 'clsize'); Object.entries(sz).forEach(([br, m]) => { const tr = el('tr'); tr.append(el('td', 'k', br), el('td', null, Object.entries(m).sort((a, b) => a[0] - b[0]).map(([c, v]) => `${CATS[c]} ${[...v].join(', ')}`).join(' / '))); t.append(tr); }); p2.append(t); }
+    out.after(C); return C;
+  };
+  // 옷장만 보기 (?id=…&closet, 관리자 화면 고객 이름 옆 "내 옷장" 버튼. 2027-01-01): 리포트는 만들지 않아 바로 열림
+  if (!KEY && !PDF_MODE && new URLSearchParams(location.search).has('closet')) {
+    document.title = `${s.name}님의 옷장`; document.body.classList.add('web');
+    const top = el('div', 'wt'), lg = el('img'), bk = el('button', null, '← 고객 화면'), hdr = el('header', 'wh'); lg.src = R.LOGO; lg.alt = 'NAM CO NYEO'; bk.type = 'button';
+    bk.onclick = () => { try { sessionStorage.setItem('nk_back', id); } catch (e) {} location.href = 'admin.html'; };
+    top.append(lg, bk); hdr.append(top); document.body.prepend(hdr); out.hidden = true;
+    try {
+      if (orr.error) throw orr.error;
+      let C = await makeCloset();
+      if (!C) { C = el('div'); C.id = 'closet'; const p = el('section', 'page'); p.append(el('h2', null, `${s.name}님의 옷장`), el('p', 'clsum', '아직 넣은 옷이 없어요. 옷을 넣으면 여기에 사진으로 모여요.')); C.append(p); out.after(C); }
+      C.hidden = false;
+    } catch (e) { console.error(e); out.hidden = false; fail('옷장을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); }
+    window.NK_READY = true; return;
+  }
   const photos = s.photos || {};
   const figA = P.figures?.analysis || [], figG = P.figures?.glasses || [];
   const hairAfter = (st.data || []).filter((r) => r.role === 'hair' && r.kind === 'after' && !/\.(mp4|mov|webm)$/i.test(r.path)).map((r) => r.path);
@@ -947,46 +1001,7 @@ if (PDF_MODE) {
     const list = [...new Set(warns)].map((x) => x.replace(/(^|[ ,])(0[1-8])(?= ?(올인원|체형|골격|얼굴|컬러|이미지|상의|하의|아우터|스타일|헤어|메이크업|에서))/g, (m, a, no) => a + (newNo[no] || no)));
     w.append(el('b', null, `⚠️ 보내기 전에 확인할 것 ${list.length}개 (이 노란 상자는 PDF·인쇄에 안 나가요)`)); const ul = el('ul'); list.forEach((x) => ul.append(el('li', null, x))); w.append(ul); out.prepend(w);
   }
-  // ---- 내 옷장 (최종리포트에서만): 산 옷 · 코디 · 브랜드별 사이즈. 가격은 안 보여 줌. 예전 방문 옷도 같이 ----
-  const CL = (!PRE && !PDF_MODE) ? await safe(async () => {
-    const visits = [{ date: s.consult_date, purchases: rep.purchases || [], outfits: rep.outfits || [] }];
-    if (V) visits.push(...(V.closet || []));
-    else if (s.sheet_customer_no) { const { data: o2s } = await sb.from('surveys').select('id,consult_date').eq('sheet_customer_no', s.sheet_customer_no).neq('id', s.id); for (const x of o2s || []) { const r2 = (await sb.from('onsite').select('report').eq('survey_id', x.id).maybeSingle()).data?.report || {}; if ((r2.purchases || []).length) visits.push({ date: x.consult_date, purchases: r2.purchases, outfits: r2.outfits || [] }); } }
-    visits.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-    const nm = (t) => String(t || '').replace(/\s*\d{4}\/\d{3}\/\d{3}/, '').trim();
-    const CATS = ['아우터', '상의', '하의', '신발', '소품'];
-    const catOf = (t) => /코트|자켓|재킷|블루종|점퍼|패딩|아우터|카디건|가디건|무스탕|베스트|트러커|블레이저/.test(t) ? 0 : /스카프|머플러|목도리|벨트|가방|백팩|토트|크로스백|모자|볼캡|비니|양말|넥타이|장갑/.test(t) ? 4 : /슈즈|신발|부츠|스니커즈|로퍼|더비|첼시|샌들|구두|삼바/.test(t) ? 3 : /팬츠|바지|슬랙스|치노|트라우저|쇼츠|청바지|진(?![가-힣])/.test(t) ? 2 : 1;
-    const items = [], byKey = {};
-    visits.forEach((v, vi) => (v.purchases || []).forEach((b, i) => { const it = { ...b, name: nm(b.item), cat: catOf(b.item || ''), date: v.date }; items.push(it); if (b.pid) byKey[vi + ':' + b.pid] = it; }));
-    if (!items.length) return null;
-    const looks = visits.flatMap((v, vi) => (v.outfits || []).map((o) => ({ ...o, its: (o.items || []).map((k) => byKey[vi + ':' + k]).filter(Boolean).sort((a, b) => a.cat - b.cat) })).filter((o) => o.its.length));
-    const ps = [...new Set(items.map((b) => b.photo).filter(Boolean))], us = await sign('survey-photos', ps), url = Object.fromEntries(ps.map((x, i) => [x, us[i]]));
-    const pic = (b) => { if (b.photo && url[b.photo]) { const im = el('img'); im.src = url[b.photo]; im.alt = b.name; im.loading = 'lazy'; return im; } return el('div', 'noimg', b.name); };
-    const ymd = (d) => String(d || '').slice(0, 7).replace('-', '.');
-    const C = el('div'); C.id = 'closet'; C.hidden = true;
-    const sec = (t) => { const p = el('section', 'page'); C.append(p); if (t) p.append(el('h2', null, t)); return p; };
-    const open = (b) => { // 옷 하나 자세히: 사진 · 이름 · 사이즈 · TIP · 이 옷이 들어간 코디
-      const z = el('div', 'cdet'), card = el('div'), x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기');
-      card.append(x, pic(b), el('h3', null, b.name), el('p', 'clsum', [b.brand, b.size && `사이즈 ${b.size}`, visits.length > 1 && `${ymd(b.date)} 구매`].filter(Boolean).join(' · ')));
-      if (b.tip) card.append(el('div', 'tip', b.tip));
-      const mine = looks.filter((o) => o.its.includes(b));
-      if (mine.length) { card.append(el('b', null, `이 옷이 들어간 코디 ${mine.length}개`)); mine.forEach((o) => { const r = el('div', 'clrow'); r.style.marginTop = '8px'; o.its.forEach((y) => r.append(pic(y))); card.append(el('p', 'clsum', o.title || `코디 ${looks.indexOf(o) + 1}`), r); }); }
-      const esc = (k) => { if (k.key === 'Escape') shut(); }; const shut = () => { z.remove(); removeEventListener('keydown', esc); };
-      z.onclick = (e) => { if (e.target === z || e.target === x) shut(); }; addEventListener('keydown', esc); z.append(card); document.body.append(z); x.focus();
-    };
-    const itemBtn = (b) => { const t = el('button', 'clit'); t.type = 'button'; t.append(pic(b)); const sp = el('span'); sp.append(b.name); if (b.brand) sp.append(el('br'), el('small', null, b.brand)); t.append(sp); t.onclick = () => open(b); return t; };
-    const p0 = sec(`${s.name}님의 옷장`);
-    p0.append(el('p', 'clsum', `${items.length}벌 · 코디 ${looks.length}가지` + (visits.length > 1 ? ` · 방문 ${visits.length}번` : '')));
-    const tabs = el('div', 'cltabs'), grid = el('div', 'clgrid');
-    const show = (c) => { grid.replaceChildren(...items.filter((b) => c < 0 || b.cat === c).sort((a, b) => a.cat - b.cat).map(itemBtn)); [...tabs.children].forEach((t) => t.classList.toggle('on', +t.dataset.c === c)); };
-    [[-1, '전체'], ...CATS.map((n, i) => [i, n])].forEach(([c, n]) => { const k = items.filter((b) => c < 0 || b.cat === c).length; if (!k) return; const t = el('button', null, `${n} ${k}`); t.type = 'button'; t.dataset.c = c; t.onclick = () => show(c); tabs.append(t); });
-    p0.append(tabs, grid); show(-1);
-    if (looks.length) { const p1 = sec('코디'); looks.forEach((o, i) => { const d = el('div', 'cllook'); d.append(el('h3', null, o.title || `코디 ${i + 1}`)); const r = el('div', 'clrow'); o.its.forEach((b) => r.append(itemBtn(b))); d.append(r); const ex = [o.own && `함께 입기 · ${o.own}`, o.note].filter(Boolean).join('  |  '); if (ex) d.append(el('p', null, ex)); p1.append(d); }); }
-    if ((rep.formulas || []).length) { const pf = sec('나만의 스타일링 공식'); const d = el('div', 'clf'), ol = el('ol'); rep.formulas.forEach((x) => ol.append(el('li', null, x))); d.append(ol); pf.append(d); }
-    const sz = {}; items.forEach((b) => { if (!b.size || !b.brand) return; ((sz[b.brand] ||= {})[b.cat] ||= new Set()).add(String(b.size)); });
-    if (Object.keys(sz).length) { const p2 = sec('브랜드별 내 사이즈'); p2.append(el('p', 'clsum', '컨설팅 때 입어 보고 산 사이즈예요. 같은 브랜드에서 살 때 참고하세요. (핏에 따라 달라질 수 있어요)')); const t = el('table', 'clsize'); Object.entries(sz).forEach(([br, m]) => { const tr = el('tr'); tr.append(el('td', 'k', br), el('td', null, Object.entries(m).sort((a, b) => a[0] - b[0]).map(([c, v]) => `${CATS[c]} ${[...v].join(', ')}`).join(' / '))); t.append(tr); }); p2.append(t); }
-    out.after(C); return C;
-  }) : null;
+  const CL = (!PRE && !PDF_MODE) ? await safe(makeCloset) : null; // 내 옷장은 최종리포트에서만
   if (PDF_MODE) out.querySelectorAll('.noprint').forEach((x) => x.remove()); // 대표님용 안내는 PDF에 안 나감
   if (WEB) { // ---- 고객 웹페이지로 다듬기: 빈 장 빼기 · 같은 제목 합치기 · 번호 빼기 · 바로가기 · 사진 크게 보기 ----
     out.querySelectorAll('.noprint').forEach((x) => x.remove());
