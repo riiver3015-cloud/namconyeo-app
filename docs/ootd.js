@@ -1,5 +1,5 @@
 // 내 옷장 › 코디 기록 (대표 요청, 2027-01-01). report.html?id=…&closet 에서 여자 버전 고객에게만 나옴. 표: ootd (supabase/ootd.sql)
-// 사진 한 장 = 코디 하나. GOOD/BAD와 입은 옷(내 옷 · 매장 옷)을 붙임. 주소: #ootd = 목록, #ootd/번호 = 하나
+// 사진 한 장 = 코디 하나. 1~5점과 입은 옷(내 옷 · 매장 옷)을 붙임. 주소: #ootd = 목록, #ootd/번호 = 하나
 window.NK_OOTD = ({ sb, id, el, items, CATS, thumbs, root }) => {
   const B = 'survey-photos', url = {}, page = el('section', 'page'); root.append(page);
   let rows = null, filter = '전체', cat = null, pickOpen = false, shopOpen = false, queue = Promise.resolve(), timer = null, flush = null;
@@ -20,14 +20,15 @@ window.NK_OOTD = ({ sb, id, el, items, CATS, thumbs, root }) => {
   const save = (o, patch) => { Object.assign(o, patch); say('저장 중…'); const body = JSON.parse(JSON.stringify(patch)); queue = queue.then(async () => { let bad = false; try { const r = await sb.from('ootd').update(body).eq('id', o.id).select('id'); bad = !!r.error || !r.data.length; } catch (e) { bad = true; } say(bad ? '저장하지 못했어요. 인터넷을 확인하고 한 번 더 눌러 주세요.' : '저장됨', bad); }); return queue; };
   const mine = (pid) => items.find((x) => x.pid === pid);
 
+  const BAND = { '4~5점': (v) => v >= 4, '3점': (v) => v === 3, '1~2점': (v) => v && v <= 2, '아직': (v) => !v };
   const list = async () => {
-    const shown = rows.filter((o) => filter === '전체' || (filter === '아직' ? !o.verdict : o.verdict === filter)), n = (v) => rows.filter((o) => (v === '아직' ? !o.verdict : o.verdict === v)).length;
-    page.replaceChildren(el('h2', 'ooh', '코디 기록'), el('p', 'clsum', rows.length ? `${rows.length}번 기록 · GOOD ${n('GOOD')} · BAD ${n('BAD')}` : '입은 날 사진을 올리고 GOOD / BAD를 눌러 두세요.'));
+    const shown = rows.filter((o) => filter === '전체' || BAND[filter](o.score)), n = (f) => rows.filter((o) => BAND[f](o.score)).length, sc = rows.filter((o) => o.score);
+    page.replaceChildren(el('h2', 'ooh', '코디 기록'), el('p', 'clsum', rows.length ? `${rows.length}번 기록` + (sc.length ? ` · 평균 ${(sc.reduce((t, o) => t + o.score, 0) / sc.length).toFixed(1)}점` : '') : '입은 날 사진을 올리고 1~5점을 눌러 두세요.'));
     page.append(fileBtn('oobig', '입은 사진 올리기', true, add), el('p', 'oomsg', '')); page.querySelector('.oomsg').setAttribute('role', 'status');
     if (!rows.length) return;
-    const tabs = el('div', 'cltabs'); ['전체', 'GOOD', 'BAD', '아직'].forEach((f) => { const b = btn(f === filter ? 'on' : '', f === '전체' ? `전체 ${rows.length}` : `${f} ${n(f)}`, () => { filter = f; list(); }); b.setAttribute('aria-pressed', f === filter); tabs.append(b); });
+    const tabs = el('div', 'cltabs'); ['전체', ...Object.keys(BAND)].forEach((f) => { const b = btn(f === filter ? 'on' : '', f === '전체' ? `전체 ${rows.length}` : `${f} ${n(f)}`, () => { filter = f; list(); }); b.setAttribute('aria-pressed', f === filter); tabs.append(b); });
     const g = el('div', 'oogrid');
-    shown.forEach((o) => { const b = btn('oocard', null, () => { location.hash = `ootd/${o.id}`; }); b.append(photo(o.photo, `${day(o.worn_on)} 코디`)); if (o.verdict) b.append(el('em', o.verdict === 'GOOD' ? 'g' : 'b', o.verdict)); const t = el('span', null, day(o.worn_on)); t.append(el('small', null, o.items.length ? `옷 ${o.items.length}개` : '옷을 아직 안 넣음')); b.append(t); g.append(b); });
+    shown.forEach((o) => { const b = btn('oocard', null, () => { location.hash = `ootd/${o.id}`; }); b.append(photo(o.photo, `${day(o.worn_on)} 코디`)); if (o.score) b.append(el('em', o.score >= 4 ? 'g' : '', `${o.score}점`)); const t = el('span', null, day(o.worn_on)); t.append(el('small', null, o.items.length ? `옷 ${o.items.length}개` : '옷을 아직 안 넣음')); b.append(t); g.append(b); });
     page.append(tabs, shown.length ? g : el('p', 'clsum', '여기에 해당하는 코디가 없어요.'));
   };
   const add = async (files, b) => {
@@ -39,9 +40,10 @@ window.NK_OOTD = ({ sb, id, el, items, CATS, thumbs, root }) => {
 
   const one = async (o) => {
     const y = scrollY, same = page.dataset.one === o.id, py = page.querySelector('.oopick')?.scrollTop || 0, pc = page.dataset.cat; page.dataset.one = o.id;
-    const pick = (v) => { save(o, { verdict: o.verdict === v ? null : v }); one(o); };
+    const pick = (v) => { save(o, { score: o.score === v ? null : v }); one(o); };
     const date = el('input', 'oodate'); date.type = 'date'; date.value = o.worn_on; date.max = today(); date.setAttribute('aria-label', '입은 날'); date.onchange = () => { if (!date.value) { date.value = o.worn_on; return; } save(o, { worn_on: date.value }); rows.sort(order); };
-    const gb = el('div', 'oogb'); ['GOOD', 'BAD'].forEach((v) => { const b = btn(`${v === 'GOOD' ? 'g' : 'b'}${o.verdict === v ? ' on' : ''}`, v, () => pick(v)); b.setAttribute('aria-pressed', o.verdict === v); gb.append(b); });
+    const gb = el('div', 'oogb'); [1, 2, 3, 4, 5].forEach((v) => { const b = btn(o.score === v ? 'on' : '', String(v), () => pick(v)); b.setAttribute('aria-pressed', o.score === v); b.setAttribute('aria-label', `${v}점`); gb.append(b); });
+    const ends = el('div', 'ooends'); ends.append(el('span', null, '별로였어요'), el('span', null, '아주 좋았어요'));
     const worn = el('div', 'ooworn');
     o.items.forEach((t, i) => { const m = t.pid && mine(t.pid), nm = m?.name || t.name, r = el('div', 'oorow'), tx = el('span', null, nm); tx.append(el('small', null, t.shop ? `매장 옷${t.brand ? ' · ' + t.brand : ''}` : `내 옷${m?.brand ? ' · ' + m.brand : ''}`)); const x = btn('oox', '빼기', () => { save(o, { items: o.items.filter((_, k) => k !== i) }); if (t.photo) sb.storage.from(B).remove([t.photo]); one(o); }); x.setAttribute('aria-label', `${nm} 빼기`); const pic = t.shop ? (t.photo ? photo(t.photo, nm) : el('div', 'noimg', '사진 없음')) : m ? thumbs(m) : el('div', 'noimg', '옷장에서 지운 옷'); r.append(pic, tx, x); worn.append(r); });
     const addRow = el('div', 'ooadd'), a = btn(pickOpen ? 'on' : '', '+ 내 옷에서', () => { pickOpen = !pickOpen; shopOpen = false; one(o); }), c = btn(shopOpen ? 'on' : '', '+ 매장 옷', () => { shopOpen = !shopOpen; pickOpen = false; one(o); }); a.setAttribute('aria-expanded', pickOpen); c.setAttribute('aria-expanded', shopOpen); addRow.append(a, c);
@@ -60,7 +62,7 @@ window.NK_OOTD = ({ sb, id, el, items, CATS, thumbs, root }) => {
     const note = el('textarea', 'oonote'); note.value = o.note; note.rows = 2; note.placeholder = '한 줄 메모 (안 적어도 돼요)'; note.setAttribute('aria-label', '한 줄 메모'); flush = () => { clearTimeout(timer); if (note.value !== o.note) save(o, { note: note.value }); }; note.oninput = () => { clearTimeout(timer); timer = setTimeout(flush, 800); }; note.onblur = flush;
     const del = btn('oodel', '이 기록 지우기', async () => { if (!confirm(`${day(o.worn_on)} 코디 기록과 사진을 지울까요? 되돌릴 수 없어요. (내 옷장의 옷은 그대로 있어요)`)) return; del.disabled = true; flush = null; await queue; const { error } = await sb.from('ootd').delete().eq('id', o.id); if (error) { del.disabled = false; say('지우지 못했어요. 인터넷을 확인해 주세요.', true); return; } sb.storage.from(B).remove([o.photo, ...o.items.map((t) => t.photo).filter(Boolean)]); rows = rows.filter((x) => x !== o); location.hash = 'ootd'; });
     const left = el('div', 'ooleft'), right = el('div', 'ooright'), big = el('div', 'oopic'), msg = el('p', 'oomsg', page.querySelector('.oomsg')?.textContent || ''); msg.setAttribute('role', 'status'); big.append(photo(o.photo, `${day(o.worn_on)} 코디`)); left.append(big);
-    right.append(date, gb, el('h3', null, '입은 옷'), worn, addRow, box, el('h3', null, '메모'), note, msg, del);
+    right.append(date, gb, ends, el('h3', null, '입은 옷'), worn, addRow, box, el('h3', null, '메모'), note, msg, del);
     const two = el('div', 'ootwo'); two.append(left, right); page.replaceChildren(btn('ooback', '← 코디 기록', () => { location.hash = 'ootd'; }), two); scrollTo(0, same ? y : 0);
     const pk = page.querySelector('.oopick'); page.dataset.cat = cat; if (pk && same && pc === String(cat)) pk.scrollTop = py;
   };
