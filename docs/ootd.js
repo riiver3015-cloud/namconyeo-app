@@ -20,7 +20,7 @@ window.NK_OOTD = ({ sb, id, el, items, CATS, thumbs, root }) => {
   const save = (o, patch) => { Object.assign(o, patch); say('저장 중…'); const body = JSON.parse(JSON.stringify(patch)); queue = queue.then(async () => { let bad = false; try { const r = await sb.from('ootd').update(body).eq('id', o.id).select('id'); bad = !!r.error || !r.data.length; } catch (e) { bad = true; } say(bad ? '저장하지 못했어요. 인터넷을 확인하고 한 번 더 눌러 주세요.' : '저장됨', bad); }); return queue; };
   const mine = (pid) => items.find((x) => x.pid === pid);
 
-  const BAND = { '4~5점': (v) => v >= 4, '3점': (v) => v === 3, '1~2점': (v) => v && v <= 2, '아직': (v) => !v };
+  const BAND = { '5점': (v) => v === 5, '4점': (v) => v === 4, '1~3점': (v) => v && v <= 3, '아직': (v) => !v };
   const list = async () => {
     const shown = rows.filter((o) => filter === '전체' || BAND[filter](o.score)), n = (f) => rows.filter((o) => BAND[f](o.score)).length, sc = rows.filter((o) => o.score);
     page.replaceChildren(el('h2', 'ooh', '코디 기록'), el('p', 'clsum', rows.length ? `${rows.length}번 기록` + (sc.length ? ` · 평균 ${(sc.reduce((t, o) => t + o.score, 0) / sc.length).toFixed(1)}점` : '') : '입은 날 사진을 올리고 1~5점을 눌러 두세요.'));
