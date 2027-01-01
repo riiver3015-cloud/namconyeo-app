@@ -61,8 +61,8 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1>코디 아이템</h1><p class="cap">컨설팅에서 고객이 구매한 아이템을 한곳에 모아 보여 줘요. 고객의 "구매한 옷" 칸에 적으면 여기에 자동으로 들어와요.</p></div>
-    <a class="btn" href="admin.html">← 고객 대시보드</a>
+    <div><h1 id="ttl">코디 아이템</h1><p class="cap">컨설팅에서 고객이 구매한 아이템을 한곳에 모아 보여 줘요. 고객의 "구매한 옷" 칸에 적으면 여기에 자동으로 들어와요.</p></div>
+    <a class="btn" id="back" href="admin.html">← 고객 대시보드</a>
   </div>
   <p id="msg" class="card cap">불러오는 중…</p>
   <div id="app" hidden>
@@ -91,10 +91,13 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
   const msg = $('#msg');
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { msg.replaceChildren('로그인이 필요해요. ', Object.assign(el('a', null, '고객 대시보드에서 로그인'), { href: 'admin.html' }), '한 뒤 다시 열어 주세요.'); return; }
-  const [{ data: surveys, error: e1 }, { data: onsite, error: e2 }, { data: aliasRow }] = await Promise.all([
-    sb.from('surveys').select('id,name,consult_date,height_weight'), sb.from('onsite').select('survey_id,report,updated_at,body_type,bone'),
+  const W = new URLSearchParams(location.search).get('g') === 'w'; // 여자 버전 (대표 요청, 2027-01-01). 기본은 남자
+  if (W) { $('#ttl').textContent = '코디 아이템 · 여자'; $('#back').href = 'admin.html?g=w'; }
+  const [{ data: surveysAll, error: e1 }, { data: onsiteAll, error: e2 }, { data: aliasRow }] = await Promise.all([
+    sb.from('surveys').select('id,name,consult_date,height_weight,gender'), sb.from('onsite').select('survey_id,report,updated_at,body_type,bone'),
     sb.from('settings').select('value').eq('key', 'item_alias').maybeSingle(),
   ]);
+  const surveys = (surveysAll || []).filter((s) => (s.gender === '여') === W), sexIds = new Set(surveys.map((s) => s.id)), onsite = (onsiteAll || []).filter((o) => sexIds.has(o.survey_id));
   // 같은 아이템으로 묶은 이름표: 예전 이름(브랜드|제품명) → 묶은 이름. 고객 화면에서 예전 이름으로 적어도 같은 아이템이 됨
   const parseAlias = (v) => { try { return JSON.parse(v || '{}') || {}; } catch (e) { return {}; } };
   let ALIAS = parseAlias(aliasRow?.value);

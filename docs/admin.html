@@ -15,6 +15,9 @@
 body { margin:0; background:var(--bg); color:var(--fg); font-family:"Noto Sans KR", system-ui, sans-serif; font-size:15px; line-height:1.55; }
 .wrap { max-width:1280px; margin:0 auto; padding-block:24px 64px; padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); display:flex; flex-direction:column; gap:20px; }
 h1 { font-family:"Noto Serif KR", serif; font-weight:500; font-size:1.6rem; margin:0; }
+.sexsw { display:inline-flex; vertical-align:middle; margin-left:16px; padding:3px; gap:2px; border:1px solid var(--line); border-radius:10px; background:var(--panel); font-family:"Noto Sans KR", system-ui, sans-serif; }
+.sexsw button { font:inherit; font-size:.92rem; font-weight:500; min-width:64px; min-height:36px; padding:4px 14px; border:0; border-radius:7px; background:transparent; color:var(--muted); cursor:pointer; } .sexsw button[aria-pressed="true"] { background:var(--accent); color:var(--accent-fg); }
+@media (max-width:560px) { .sexsw { display:flex; width:max-content; margin:8px 0 4px; } .sexsw button { min-height:44px; } }
 h2 { font-size:1.05rem; margin:0 0 8px; } h3 { font-size:.95rem; margin:0 0 6px; }
 p { margin:0; }
 .muted { color:var(--muted); } .cap { font-size:.82rem; color:var(--muted); }
@@ -123,8 +126,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1><a href="admin.html" id="home" class="home" title="처음 화면으로">남코녀 컨설팅 대시보드</a></h1><p class="cap">설문이 들어오면 AI 계획서가 자동으로 만들어지고, 이 화면에 바로 나타나요.</p></div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><a href="coordi.html" class="btn" style="font-size:.88rem;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);text-decoration:none">👕 코디 아이템</a><div id="who" class="cap"></div></div>
+    <div><h1><a href="admin.html" id="home" class="home" title="처음 화면으로">남코녀 컨설팅 대시보드</a><span class="sexsw" id="sexsw" role="group" aria-label="남자 여자 바꾸기" hidden><button type="button" data-sex="남" aria-pressed="true">남자</button><button type="button" data-sex="여" aria-pressed="false">여자</button></span></h1><p class="cap">설문이 들어오면 AI 계획서가 자동으로 만들어지고, 이 화면에 바로 나타나요.</p></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><a href="coordi.html" id="coordi" class="btn" style="font-size:.88rem;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);text-decoration:none">👕 코디 아이템</a><div id="who" class="cap"></div></div>
   </div>
 
   <section id="login" class="card login" hidden>
@@ -260,7 +263,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     ['color_temp', '온도', ['웜', '쿨', '뉴트럴']],
     ['style', '스타일', ['캐쥬얼', '댄디', '포멀', '스트리트', '아메카지']],
   ];
-  const state = { bookings: {}, sync: null, linked: false, surveys: [], plans: {}, onsite: {}, current: null, checks: [], local: {}, seen: {} };
+  const state = { bookings: {}, sync: null, linked: false, surveys: [], sex: '남', plans: {}, onsite: {}, current: null, checks: [], local: {}, seen: {} };
   // 마지막으로 만지거나 입력한 시각 (새 소식이 와도 입력 중이면 화면을 그대로 둠)
   ['input', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { window.__nkTouch = Math.max(window.__nkTouch || 0, Date.now()); }, true));
   const today = (plus = 0) => { const d = new Date(); d.setDate(d.getDate() + plus); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -299,10 +302,11 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     $('#who').replaceChildren(el('span', null, session.user.email + ' · '), Object.assign(el('button', 'btn', '비밀번호 설정'), { onclick: () => { $('#pwset-email').value = session.user.email; $('#pwset').hidden = false; $('#newpw').focus(); } }), el('span', null, ' '), Object.assign(el('button', 'btn', '로그아웃'), { onclick: logout }));
     const { data: adm } = await sb.from('admins').select('user_id').eq('user_id', session.user.id);
     if (!adm || !adm.length) { $('#noadmin').hidden = false; return; }
-    $('#app').hidden = false; $('#listbar').hidden = false;
+    $('#app').hidden = false; $('#listbar').hidden = false; $('#sexsw').hidden = false;
     addBackup(); addSheetLink(); addHmBoard(); watchVersion();
     setInterval(() => { if (!document.hidden) loadAll(true); }, 10 * 60000); // 시트 예약이 바뀐 것을 목록에 반영
     let hide = false; try { hide = localStorage.getItem('nk-list-hidden') === '1'; } catch {}
+    if (new URLSearchParams(location.search).get('g') === 'w') { setSex('여'); hide = false; history.replaceState(null, '', location.pathname); } // 여자 코디 아이템에서 돌아올 때
     setList(hide);
     await loadAll();
     subscribe();
@@ -328,13 +332,25 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const b = $('#toggleList'); b.textContent = hide ? '▶ 고객 목록 보이기' : '◀ 고객 목록 숨기기'; b.setAttribute('aria-expanded', String(!hide));
     try { localStorage.setItem('nk-list-hidden', hide ? '1' : '0'); } catch {}
   }
+  // 남자 / 여자 버전 (대표 요청, 2027-01-01): surveys.gender로 나눔. 화면을 열면 늘 남자. 할 일 · 설문 대기는 시트 예약(남자 고객)이라 남자 버전에만 나옴
+  const sexOf = (s) => s?.gender === '여' ? '여' : '남', mine = () => state.surveys.filter((s) => sexOf(s) === state.sex);
+  function setSex(v) { // 버튼 모양 · 목록 분류 · 코디 아이템 주소만 바꿈 (목록은 renderList가 그림)
+    state.sex = v; document.querySelectorAll('#sexsw button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sex === v)));
+    $('#filter').value = v === '여' ? 'all' : 'upcoming'; $('#nameq').value = ''; $('#coordi').href = v === '여' ? 'coordi.html?g=w' : 'coordi.html';
+  }
+  document.querySelectorAll('#sexsw button').forEach((b) => { b.onclick = async () => {
+    if (b.dataset.sex === state.sex) return;
+    if (window.__nkFlush) await window.__nkFlush();
+    setSex(b.dataset.sex); state.current = null; lastShown = null; $('#detail').replaceChildren(el('p', 'muted card', '왼쪽에서 고객을 골라 주세요.'));
+    if (state.sex === '여') setList(false); renderList();
+  }; });
   $('#toggleList').onclick = () => setList(!$('#app').classList.contains('collapsed'));
   // 제목 → 처음 화면 (고객 선택 해제, 목록 다시 보이기)
   $('#home').onclick = (e) => {
     if ($('#app').hidden) return; // 로그인 전에는 그냥 새로고침
     e.preventDefault();
     if (window.__nkFlush) window.__nkFlush();
-    state.current = null; renderList(); setList(false);
+    state.current = null; if (state.sex !== '남') setSex('남'); renderList(); setList(false);
     $('#detail').replaceChildren(el('p', 'muted card', '왼쪽에서 고객을 골라 주세요.'));
     window.scrollTo({ top: 0 });
   };
@@ -420,7 +436,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     try { state.alias = JSON.parse(al?.data?.value || '{}') || {}; } catch (e) { state.alias = {}; }
     { // 코디 페이지에서 묶을 때 남긴 원래 이름(orig)도 이름표로 씀
       const nz = (x) => String(x || '').toLowerCase().replace(/[\s·\-_/,.()]+/g, '');
-      for (const r0 of o.data || []) for (const r of (r0.report || {}).purchases || []) if (r.orig && (r.orig.item !== r.item || r.orig.brand !== r.brand)) { const k = nz(r.orig.brand) + '|' + nz(r.orig.item); if (!state.alias[k] && k !== nz(r.brand) + '|' + nz(r.item)) state.alias[k] = { brand: r.brand, item: r.item }; }
+      const wo = new Set((s.data || []).filter((x) => x.gender === '여').map((x) => x.id)); for (const r0 of o.data || []) if (!wo.has(r0.survey_id)) for (const r of (r0.report || {}).purchases || []) if (r.orig && (r.orig.item !== r.item || r.orig.brand !== r.brand)) { const k = nz(r.orig.brand) + '|' + nz(r.orig.item); if (!state.alias[k] && k !== nz(r.brand) + '|' + nz(r.item)) state.alias[k] = { brand: r.brand, item: r.item }; }
     }
     state.surveys = s.data || [];
     state.plans = Object.fromEntries((p.data || []).map((r) => [r.survey_id, r]));
@@ -428,7 +444,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     // 방금 입력해서 아직 서버에 덜 들어간 내 기록이 더 새로우면 내 것을 씀 (입력한 글자가 화면에서 사라지지 않게)
     for (const [k, r] of Object.entries(state.local)) { const d = state.onsite[k]; if (!d || Date.parse(r.updated_at) > Date.parse(d.updated_at)) state.onsite[k] = r; }
     // 설명 모드에서 '닫기'로 돌아오면 보던 고객을 다시 엶
-    if (!state.current) { try { const back = sessionStorage.getItem('nk_back'); sessionStorage.removeItem('nk_back'); if (back && state.surveys.some((x) => x.id === back)) state.current = back; } catch (e) {} }
+    if (!state.current) { try { const back = sessionStorage.getItem('nk_back'); sessionStorage.removeItem('nk_back'); if (back && state.surveys.some((x) => x.id === back)) { state.current = back; const v = sexOf(state.surveys.find((x) => x.id === back)); if (v !== state.sex) setSex(v); } } catch (e) {} }
     renderList();
     if (state.current && !soft) renderDetail(state.current);
   }
@@ -604,17 +620,17 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
   $('#nameq').oninput = renderList;
   function renderList() {
     const f = $('#filter').value, t = today(), week = today(7); // 다가오는 컨설팅 = 오늘부터 7일 뒤까지
-    let rows = state.surveys.slice();
+    const all = mine(); let rows = all.slice();
     const nq = ($('#nameq').value || '').replace(/\s+/g, '').toLowerCase(); // 이름 검색: 적으면 분류와 상관없이 전체 고객에서 찾음
     // 정렬: 일정 미정이 맨 위, 그다음 날짜가 나중인 고객부터
     const key = (s) => (s.consult_date || '') + ' ' + (s.consult_time || '');
     rows.sort((a, b) => (!a.consult_date) !== (!b.consult_date) ? (a.consult_date ? 1 : -1) : key(b).localeCompare(key(a)));
     // 리포트 전달: 대표님이 직접 표시 (지난 컨설팅 중 아직 표시 안 한 고객 = 전달 전)
     const unsent = (s) => !s.report_sent_at && s.consult_date && s.consult_date < t;
-    { const o1 = $('#filter option[value="unsent"]'); if (o1) o1.textContent = `리포트 전달 전 (${state.surveys.filter(unsent).length})`; const o2 = $('#filter option[value="sent"]'); if (o2) o2.textContent = `리포트 전달 완료 (${state.surveys.filter((s) => s.report_sent_at).length})`; }
-    const wait = waiting(); { const o3 = $('#filter option[value="wait"]'); if (o3) o3.textContent = `설문 대기 (${wait.length})`; }
+    { const o1 = $('#filter option[value="unsent"]'); if (o1) o1.textContent = `리포트 전달 전 (${all.filter(unsent).length})`; const o2 = $('#filter option[value="sent"]'); if (o2) o2.textContent = `리포트 전달 완료 (${all.filter((s) => s.report_sent_at).length})`; }
+    const wait = state.sex === '여' ? [] : waiting(); { const o3 = $('#filter option[value="wait"]'); if (o3) o3.textContent = `설문 대기 (${wait.length})`; }
     const isHM = (x) => /헤메/.test(x.service || ''); // 올인원 = 코디 + 헤메 + 촬영
-    { const o4 = $('#filter option[value="hm"]'); if (o4) o4.textContent = `올인원 (${state.surveys.filter(isHM).length + wait.filter(isHM).length})`; }
+    { const o4 = $('#filter option[value="hm"]'); if (o4) o4.textContent = `올인원 (${all.filter(isHM).length + wait.filter(isHM).length})`; }
     let wrows = nq ? wait.filter((b) => (b.name || '').replace(/ /g, '').toLowerCase().includes(nq) || [b.customer_no, b.booking_no].some((n) => n && n.toLowerCase() === nq)) : f === 'upcoming' ? wait.filter((b) => b.consult_date && b.consult_date >= t && b.consult_date <= week) : f === 'wait' || f === 'all' ? wait : f === 'hm' ? wait.filter(isHM) : [];
     if (!nq && f === 'wait') rows = [];
     else if (nq) rows = rows.filter((s) => (s.name || '').replace(/\s+/g, '').toLowerCase().includes(nq) || [s.sheet_customer_no, s.sheet_booking_no].some((n) => n && n.toLowerCase() === nq));
@@ -624,7 +640,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     else if (f === 'sent') rows = rows.filter((s) => s.report_sent_at);
     else if (f === 'hm') rows = rows.filter(isHM);
     const list = $('#list'); list.replaceChildren();
-    if (!rows.length && !wrows.length) list.append(el('p', 'cap', f === 'wait' && !nq ? '설문을 기다리는 예약이 없어요.' : nq ? '그 이름의 고객이 없어요.' : f === 'upcoming' ? '오늘부터 7일 안에 컨설팅이 없어요. 그 뒤 일정은 "전체"에서 볼 수 있어요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : f === 'hm' ? '올인원 고객이 없어요.' : '아직 설문이 없어요.'));
+    if (!rows.length && !wrows.length) list.append(el('p', 'cap', f === 'wait' && !nq ? '설문을 기다리는 예약이 없어요.' : nq ? (state.surveys.some((s) => sexOf(s) !== state.sex && (s.name || '').replace(/\s+/g, '').toLowerCase().includes(nq)) ? `그 이름은 ${state.sex === '여' ? '남자' : '여자'} 버전에 있어요. 위쪽에서 바꿔 주세요.` : '그 이름의 고객이 없어요.') : f === 'upcoming' ? '오늘부터 7일 안에 컨설팅이 없어요. 그 뒤 일정은 "전체"에서 볼 수 있어요.' : f === 'unsent' ? '지난 컨설팅은 모두 리포트를 전달했어요.' : f === 'sent' ? '아직 전달 완료로 표시한 고객이 없어요.' : f === 'hm' ? '올인원 고객이 없어요.' : '아직 설문이 없어요.'));
     wrows = wrows.sort((a, b) => key(b).localeCompare(key(a)));
     rows.forEach((s) => {
       while (wrows.length && s.consult_date && key(wrows[0]) > key(s)) list.append(waitItem(wrows.shift())); // 날짜 순서대로 사이에 끼움
@@ -787,7 +803,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const h = el('div'); h.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap';
     const OV = overlaps(), HM = hmTodo(), PAY = state.pay ? Object.values(state.bookings).filter((b) => /헤메/.test(b.service || '') && b.status !== '취소' && b.consult_date && b.consult_date >= PAY_START && b.consult_date <= t && hmPayOf(b).left.length).sort((x, y) => x.consult_date.localeCompare(y.consult_date)) : [], extra = OV.length + HM.out.length + PAY.length;
     const h2 = el('h2', null, top.length + extra ? `오늘 할 일 ${top.length + extra}개` : '오늘 할 일 끝!'); h2.style.margin = '0'; h.append(h2); if (late) h.append(el('span', 'pill bad', `마감 지남 ${late}명`)); if (doneNow) h.append(el('span', 'pill ok', `오늘 ${doneNow}명 끝냄`));
-    box.replaceChildren(h); box.hidden = false;
+    box.replaceChildren(h); box.hidden = state.sex === '여';
     const line = (r, isAfter) => {
       const g = gap(r.due), w = el('div', 'todo-r');
       const d = el('span', 'todo-d ' + (!open(r) ? 'ok' : g <= 0 ? 'bad' : g <= 2 ? 'warn' : 'muted'), !open(r) ? '완료' : isAfter ? (g < 0 ? `${-g}일 지남` : g === 0 ? '오늘까지' : g === 1 ? '내일까지' : `${md(r.due)}까지`) : g === 0 ? '오늘' : g === 1 ? '내일' : `${g}일 뒤`);
@@ -1250,7 +1266,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const buyKey = (b, i) => { let s = String(i || '').toLowerCase(); for (const [a, c] of BUY_SYN) s = s.replace(a, c); return buyNorm(b) + '|' + buyNorm(s); };
     const buyCat = new Map(), buyBrands = new Set(), buyItems = new Set(), buySizes = new Map();
     const buyHw = (v) => { const n = (String(v || '').match(/\d+(?:\.\d+)?/g) || []).map(Number); return n.length >= 2 && n[0] >= 140 && n[0] <= 210 && n[1] >= 35 && n[1] <= 160 ? `${n[0]}/${n[1]}` : ''; };
-    for (const [sid, row] of Object.entries(state.onsite)) for (const x of (row?.report?.purchases || [])) {
+    const mySex = sexOf(s), sexBy = new Map(state.surveys.map((y) => [y.id, sexOf(y)])); // 남자 옷과 여자 옷은 서로 추천하지 않음
+    for (const [sid, row] of Object.entries(state.onsite)) if ((sexBy.get(sid) || '남') === mySex) for (const x of (row?.report?.purchases || [])) {
       if (x.brand) buyBrands.add(x.brand.trim()); if (x.item) buyItems.add(x.item.trim());
       const k = buyKey(x.brand, x.item); if (sid !== id && x.photo && x.item && !buyCat.has(k)) buyCat.set(k, x.photo);
       if (sid !== id && x.item && x.size) { const hw = buyHw(state.surveys.find((y) => y.id === sid)?.height_weight); if (!buySizes.has(k)) buySizes.set(k, []); buySizes.get(k).push(`${String(x.size).trim()}${hw ? ` (${hw}${row.body_type ? ' ' + row.body_type : ''})` : ''}`); }
