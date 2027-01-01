@@ -1205,9 +1205,8 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     const tagRow = el('div'); tagRow.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
     const tagBtn = el('button', 'btn primary', '✨ 택 읽기 → 구매 리스트 채우기'); tagBtn.type = 'button'; const tagMsg = el('span', 'cap');
     // 가진 옷 사진을 여러 장 골라 한 번에 넣기 (여자 버전만, 대표 요청 2027-01-01). 사진 한 장 = 옷 한 벌
-    const clBtn = el('label', 'btn primary', '사진 업로드 → 구매 리스트 채우기'), clInp = el('input'); clInp.type = 'file'; clInp.accept = 'image/*'; clInp.multiple = true; clInp.hidden = true; clBtn.append(clInp);
-    clBtn.tabIndex = 0; clBtn.setAttribute('role', 'button'); clBtn.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clInp.click(); } };
-    tagRow.append(tagBtn, ...(sexOf(s) === '여' ? [clBtn] : []), tagMsg); s9.append(tagRow);
+    const clBtn = el('button', 'btn primary', '사진 업로드 → 구매 리스트 채우기'), clInp = el('input'); clInp.type = 'file'; clInp.accept = 'image/*'; clInp.multiple = true; clInp.hidden = true; clBtn.type = 'button'; clBtn.onclick = () => clInp.click();
+    tagRow.append(tagBtn, ...(sexOf(s) === '여' ? [clBtn, clInp] : []), tagMsg); s9.append(tagRow);
     const tagWarn = el('ul', 'cap ainote'); tagWarn.style.margin = '0'; s9.append(tagWarn);
     s9.append(el('p', 'sub', '구매 리스트 (리포트에 나가는 목록)'), el('p', 'cap', '택 사진·메모를 넣고 "택 읽기"를 누르면 AI가 아래에 덧붙여요. 이미 있는 줄은 그대로 두고 새 옷만 추가해요. 틀린 칸은 직접 고치세요. 팁을 적으면 아이템별 TIP으로 나가요.'));
     const buyBox = el('div'); buyBox.style.cssText = 'display:flex;flex-direction:column;gap:8px'; s9.append(buyBox);
@@ -1389,7 +1388,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     drawBoard();
     clInp.onchange = async () => {
       const files = [...clInp.files]; clInp.value = ''; if (!files.length || clInp.disabled) return;
-      clInp.disabled = tagBtn.disabled = true; clBtn.style.opacity = '.55'; tagWarn.replaceChildren();
+      clInp.disabled = clBtn.disabled = tagBtn.disabled = true; tagWarn.replaceChildren();
       const stay = (e) => { e.preventDefault(); e.returnValue = ''; }; addEventListener('beforeunload', stay); // 도중에 창을 닫으면 한 번 물어봄
       const warn = (t) => tagWarn.append(el('li', null, '🔶 ' + t)); let n = 0, unread = 0;
       try {
@@ -1410,7 +1409,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
         }
       } finally {
         if (!buyBox.querySelector('[data-buy]')) addBuy();
-        removeEventListener('beforeunload', stay); clInp.disabled = tagBtn.disabled = false; clBtn.style.opacity = ''; redrawBoard();
+        removeEventListener('beforeunload', stay); clInp.disabled = clBtn.disabled = tagBtn.disabled = false; redrawBoard();
         tagMsg.textContent = `${n}벌을 넣었어요.` + (unread ? ` 그중 ${unread}벌은 이름을 직접 적어 주세요.` : '') + (n ? ' 이름 옆 "내 옷장"에서 볼 수 있어요.' : '');
       }
     };
