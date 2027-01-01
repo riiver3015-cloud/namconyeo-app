@@ -247,10 +247,10 @@ if (PDF_MODE) {
     else if (s.sheet_customer_no) { const { data: o2s } = await sb.from('surveys').select('id,consult_date').eq('sheet_customer_no', s.sheet_customer_no).neq('id', s.id); for (const x of o2s || []) { const r2 = (await sb.from('onsite').select('report').eq('survey_id', x.id).maybeSingle()).data?.report || {}; if ((r2.purchases || []).length) visits.push({ date: x.consult_date, purchases: r2.purchases, outfits: r2.outfits || [] }); } }
     visits.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const nm = (t) => String(t || '').replace(/\s*\d{4}\/\d{3}\/\d{3}/, '').trim();
-    const CATS = ['아우터', '상의', '하의', '신발', '소품'];
-    const catOf = (t) => /코트|자켓|재킷|블루종|점퍼|패딩|아우터|카디건|가디건|무스탕|베스트|트러커|블레이저/.test(t) ? 0 : /스카프|머플러|목도리|벨트|가방|백팩|토트|크로스백|모자|볼캡|비니|양말|넥타이|장갑/.test(t) ? 4 : /슈즈|신발|부츠|스니커즈|로퍼|더비|첼시|샌들|구두|삼바/.test(t) ? 3 : /팬츠|바지|슬랙스|치노|트라우저|쇼츠|청바지|진(?![가-힣])/.test(t) ? 2 : 1;
+    const CATS = ['아우터', '원피스', '상의', '치마', '하의', '신발', '소품'], at = (c) => CATS.indexOf(c);
+    const catOf = (t) => /원피스/.test(t) ? at('원피스') : /스커트|치마/.test(t) ? at('치마') : /코트|자켓|재킷|블루종|점퍼|패딩|아우터|카디건|가디건|무스탕|베스트|트러커|블레이저/.test(t) ? at('아우터') : /스카프|머플러|목도리|벨트|가방|백팩|토트|크로스백|모자|볼캡|비니|양말|넥타이|장갑/.test(t) ? at('소품') : /슈즈|신발|부츠|스니커즈|로퍼|더비|첼시|샌들|구두|삼바/.test(t) ? at('신발') : /팬츠|바지|슬랙스|치노|트라우저|쇼츠|청바지|진(?![가-힣])/.test(t) ? at('하의') : at('상의');
     const items = [], byKey = {};
-    visits.forEach((v, vi) => (v.purchases || []).forEach((b, i) => { const it = { ...b, name: nm(b.item), cat: catOf(b.item || ''), date: v.date }; items.push(it); if (b.pid) byKey[vi + ':' + b.pid] = it; }));
+    visits.forEach((v, vi) => (v.purchases || []).forEach((b, i) => { const it = { ...b, name: nm(b.item), cat: at(b.cat) >= 0 ? at(b.cat) : catOf(b.item || ''), date: v.date }; items.push(it); if (b.pid) byKey[vi + ':' + b.pid] = it; }));
     if (!items.length) return null;
     const looks = visits.flatMap((v, vi) => (v.outfits || []).map((o) => ({ ...o, its: (o.items || []).map((k) => byKey[vi + ':' + k]).filter(Boolean).sort((a, b) => a.cat - b.cat) })).filter((o) => o.its.length));
     const ps = [...new Set(items.map((b) => b.photo).filter(Boolean))], us = await sign('survey-photos', ps), url = Object.fromEntries(ps.map((x, i) => [x, us[i]]));

@@ -1204,7 +1204,10 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     txt(sTag, 'tag_memo', '택 사진 없는 옷 메모', '예) 쿠에른 런던 7번 첼시부츠 260 29.8만', true);
     const tagRow = el('div'); tagRow.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
     const tagBtn = el('button', 'btn primary', '✨ 택 읽기 → 구매 리스트 채우기'); tagBtn.type = 'button'; const tagMsg = el('span', 'cap');
-    tagRow.append(tagBtn, tagMsg); s9.append(tagRow);
+    // 가진 옷 사진을 여러 장 골라 한 번에 넣기 (여자 버전만, 대표 요청 2027-01-01). 사진 한 장 = 옷 한 벌
+    const clBtn = el('label', 'btn primary', '사진 업로드 → 구매 리스트 채우기'), clInp = el('input'); clInp.type = 'file'; clInp.accept = 'image/*'; clInp.multiple = true; clInp.hidden = true; clBtn.append(clInp);
+    clBtn.tabIndex = 0; clBtn.setAttribute('role', 'button'); clBtn.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clInp.click(); } };
+    tagRow.append(tagBtn, ...(sexOf(s) === '여' ? [clBtn] : []), tagMsg); s9.append(tagRow);
     const tagWarn = el('ul', 'cap ainote'); tagWarn.style.margin = '0'; s9.append(tagWarn);
     s9.append(el('p', 'sub', '구매 리스트 (리포트에 나가는 목록)'), el('p', 'cap', '택 사진·메모를 넣고 "택 읽기"를 누르면 AI가 아래에 덧붙여요. 이미 있는 줄은 그대로 두고 새 옷만 추가해요. 틀린 칸은 직접 고치세요. 팁을 적으면 아이템별 TIP으로 나가요.'));
     const buyBox = el('div'); buyBox.style.cssText = 'display:flex;flex-direction:column;gap:8px'; s9.append(buyBox);
@@ -1281,6 +1284,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const tip = el('textarea'); tip.dataset.k = 'tip'; tip.placeholder = '스타일링 팁 (예: 구매하신 블랙 와이드 바지와 매치해주세요)'; tip.value = r.tip || '';
       const del = el('button', 'btn', '삭제'); del.type = 'button'; del.onclick = () => { w.remove(); queueSave(); };
       // 상품 사진 (AI가 찾아 붙이거나, 직접 올리기 / 링크 붙여 넣기)
+      const cat = mk('cat', ''); cat.type = 'hidden'; // 종류 (사진 업로드로 넣은 옷만. 비어 있으면 옷장이 이름으로 나눔)
       const pid = mk('pid', ''); pid.type = 'hidden'; if (!pid.value) pid.value = Math.random().toString(36).slice(2, 9);
       const ph = mk('photo', ''); ph.type = 'hidden';
       const th = el('div', 'bthumb');
@@ -1315,7 +1319,7 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
       const sizeHint = () => { const v = buySizes.get(buyKey(iBrand.value, iItem.value)) || []; hint.textContent = v.length && iItem.value.trim() ? '📏 다른 고객이 산 사이즈: ' + v.slice(0, 8).join(' · ') : ''; hint.hidden = !hint.textContent; };
       iBrand.addEventListener('change', sizeHint); iItem.addEventListener('change', sizeHint); sizeHint();
       iBrand.addEventListener('change', autoPhoto); iItem.addEventListener('change', autoPhoto);
-      w.append(th, iBrand, iItem, mk('size', '사이즈'), mk('price', '가격(숫자)', 'number'), del, tip, pid, ph, hint);
+      w.append(th, iBrand, iItem, mk('size', '사이즈'), mk('price', '가격(숫자)', 'number'), del, tip, pid, ph, cat, hint);
       buyBox.append(w);
       // 택 읽기로 들어온 줄 · 사진 없이 저장된 줄도 바로 예전 사진을 찾음 (대표 요청, 2026-12-06. 전에는 이름을 손으로 고칠 때만 찾았음)
       w.auto = ph.value ? Promise.resolve(false) : (toAlias(), sizeHint(), autoPhoto().catch(() => false));
@@ -1383,6 +1387,33 @@ dl.facts.edit dd input, dl.facts.edit dd textarea { font-size:.9rem; } dl.facts.
     let boardTimer = null; redrawBoard = () => { clearTimeout(boardTimer); boardTimer = setTimeout(drawBoard, 400); };
     buyBox.addEventListener('change', redrawBoard); new MutationObserver(redrawBoard).observe(buyBox, { childList: true });
     drawBoard();
+    clInp.onchange = async () => {
+      const files = [...clInp.files]; clInp.value = ''; if (!files.length || clInp.disabled) return;
+      clInp.disabled = tagBtn.disabled = true; clBtn.style.opacity = '.55'; tagWarn.replaceChildren();
+      const stay = (e) => { e.preventDefault(); e.returnValue = ''; }; addEventListener('beforeunload', stay); // 도중에 창을 닫으면 한 번 물어봄
+      const warn = (t) => tagWarn.append(el('li', null, '🔶 ' + t)); let n = 0, unread = 0;
+      try {
+        buyBox.querySelectorAll('[data-buy]').forEach((w) => { if (![...w.querySelectorAll('[data-k]')].some((i) => i.dataset.k !== 'pid' && i.value.trim())) w.remove(); });
+        for (let i = 0; i < files.length; i += 5) { // 다섯 장씩 올리고 읽고 저장. 중간에 끊겨도 앞의 옷은 남음
+          tagMsg.textContent = `사진을 올리고 읽는 중… (${i}/${files.length}벌, 다섯 벌에 30초쯤)`;
+          const part = files.slice(i, i + 5), ups = await Promise.all(part.map(async (file, k) => { try { return { no: i + k + 1, path: await upload(file, 'buy') }; } catch (e) { warn(`${i + k + 1}번째 사진(${file.name})을 올리지 못했어요. 이 사진만 다시 골라 주세요.`); return null; } }));
+          const ok = ups.filter(Boolean); if (!ok.length) continue;
+          let got = null; try { got = (await postAI('read_clothes', { paths: ok.map((x) => x.path) })).items || []; } catch (e) { warn(`AI가 읽지 못했어요: ${e.message}`); }
+          for (const [k, x] of ok.entries()) {
+            const t = got?.find((y) => y.no === k + 1);
+            if (t && !t.is_item) { warn(`${x.no}번째 사진은 옷이 아닌 것 같아 넣지 않았어요.`); sb.storage.from('survey-photos').remove([x.path]); continue; }
+            const name = t ? [t.item, t.color].filter(Boolean).join(' · ') : ''; if (!name) unread++;
+            addBuy({ photo: x.path, item: name || '이름을 적어 주세요', cat: t?.cat || '', brand: t?.brand || '', size: t?.size || '', price: t?.price > 0 ? String(t.price) : '' }); n++;
+            if (t?.unsure) warn(`${name}: ${t.unsure}`);
+          }
+          if (!await saveOnsite()) { warn('저장하지 못해서 멈췄어요. 위쪽 저장 안내를 확인해 주세요.'); break; }
+        }
+      } finally {
+        if (!buyBox.querySelector('[data-buy]')) addBuy();
+        removeEventListener('beforeunload', stay); clInp.disabled = tagBtn.disabled = false; clBtn.style.opacity = ''; redrawBoard();
+        tagMsg.textContent = `${n}벌을 넣었어요.` + (unread ? ` 그중 ${unread}벌은 이름을 직접 적어 주세요.` : '') + (n ? ' 이름 옆 "내 옷장"에서 볼 수 있어요.' : '');
+      }
+    };
     tagBtn.onclick = async () => {
       tagBtn.disabled = true; tagMsg.textContent = '저장하고 AI가 택을 읽는 중… (20초~1분)'; tagWarn.replaceChildren();
       try {

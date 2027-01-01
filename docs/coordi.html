@@ -116,6 +116,7 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
 
   // 종류는 제품명에 들어 있는 낱말로 나눔 (신발 → 아우터 → 하의 → 상의 → 소품 순서로 확인)
   const CATS = [
+    ['원피스', /원피스/], ['치마', /스커트|치마/],
     ['신발', /슈즈|스니커|로퍼|부츠|더비|운동화|구두|샌들|슬리퍼|에어포스|삼바|가젤|독일군|신발|뮬|2976|1461|첼시/],
     ['아우터', /자켓|재킷|코트|패딩|점퍼|블루종|가디건|카디건|블레이저|바람막이|후리스|플리스|야상|무스탕|트러커|집업|베스트|조끼|파카|아우터|하프코트|다운/],
     ['하의', /팬츠|바지|슬랙스|데님|청바지|진\b|진$|진 |치노|쇼츠|반바지|조거|트라우저|배럴/],
@@ -154,7 +155,7 @@ button.btn.main { background:var(--accent); color:var(--accent-fg); border-color
   const total = items.reduce((a, g) => a + g.rows.reduce((x, r) => x + (Number(r.price) || 0), 0), 0);
   [['아이템 종류', items.length + '개'], ['구매 건수', buys + '건'], ['구매 고객', buyers.size + '명'], ['구매 금액 합계', won(total) || '0원']].forEach(([k, v]) => { const d = el('div', 'stat'); d.append(el('span', 'cap', k), el('b', null, v)); $('#stats').append(d); });
   const state = { cat: '전체' };
-  const catNames = ['전체', '상의', '하의', '아우터', '신발', '소품', '기타'].filter((c) => c === '전체' || items.some((g) => g.cat === c));
+  const catNames = ['전체', '상의', '원피스', '치마', '하의', '아우터', '신발', '소품', '기타'].filter((c) => c === '전체' || items.some((g) => g.cat === c));
   catNames.forEach((c) => { const b = el('button', null, c === '전체' ? `전체 ${items.length}` : `${c} ${items.filter((g) => g.cat === c).length}`); b.type = 'button'; b.setAttribute('aria-pressed', String(c === state.cat)); b.onclick = () => { state.cat = c; [...$('#cats').children].forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); }; $('#cats').append(b); });
   { const bs = {}; items.forEach((g) => { const k = g.brand || '(브랜드 없음)'; bs[k] = (bs[k] || 0) + g.rows.length; }); const sel = $('#brand'); sel.append(Object.assign(el('option', null, '브랜드 전체'), { value: '' })); Object.entries(bs).sort((a, b) => b[1] - a[1]).forEach(([k, n]) => sel.append(Object.assign(el('option', null, `${k} (${n})`), { value: k }))); }
   const alertMsg = (m) => { const p = el('p', 'cap', m); p.style.color = 'var(--ok)'; $('#dl').insertBefore(p, $('#dl').children[1] || null); };
