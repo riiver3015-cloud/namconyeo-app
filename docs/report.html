@@ -652,7 +652,7 @@ if (PDF_MODE) {
       const g = el('div', 'hgtop'); const l = el('div', 'growimg'); if (top1) l.append(pic(top1, own[b.name] ? '내 얼굴로 미리 보기 (AI 합성)' : '참고 사진')); else g.style.gridTemplateColumns = 'minmax(0,1fr)';
       const r = el('div'); b.text.forEach((x) => r.append(el('p', 'hgtext', x))); g.append(...(top1 ? [l, r] : [r])); p.append(g);
       hd(p, '미용실에서 이 화면을 보여 주세요'); const c = el('div', 'hgcard'); const ph = el('div', 'hgrefs'); (refs[b.name] || []).forEach((u, i) => ph.append(pic(u, `참고 사진 ${i + 1}`)));
-      const q = el('div'); q.append(el('p', 'hgquote', b.ask)); const t = el('div'); table(t, b.order || []); q.append(t); c.append(ph, q); p.append(c);
+      const q = el('div'); q.append(el('p', 'hgquote', b.ask)); const t = el('div'); table(t, b.order || []); q.append(t); if (ph.children.length) c.append(ph, q); else { c.style.gridTemplateColumns = 'minmax(0,1fr)'; c.append(q); } p.append(c);
       hd(p, `아침 손질 ${b.time || ''}`.trim()); p.append(steps(b.care || []));
     }
     const half = (p, x, i, bad, big) => { const s1 = el('div', 'hghalf' + (big ? ' big' : '')); // big: 한 장에 2개 이하면 사진을 크게, 글은 아래에
